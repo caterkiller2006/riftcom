@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Riftcom — journal des changements</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1c2330;--muted:#5b6678;--line:#d9dee7;--code:#f1f4f9;--accent:#2457d6}
+@media(prefers-color-scheme:dark){:root{--bg:#0f141c;--fg:#dde3ee;--muted:#98a3b6;--line:#2a3342;--code:#18202c;--accent:#6aa0ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,"Segoe UI",Roboto,sans-serif}
+main{max-width:56rem;margin:0 auto;padding:2rem 1.25rem 4rem}
+header.top{border-bottom:1px solid var(--line);margin-bottom:1.5rem;padding-bottom:.75rem;color:var(--muted);font-size:.9rem}
+header.top a{margin-right:1rem}
+h1{font-size:2rem;margin:.2em 0 .4em}h2{font-size:1.45rem;margin:2.2em 0 .6em;padding-bottom:.25em;border-bottom:1px solid var(--line)}
+h3{font-size:1.15rem;margin:1.8em 0 .5em}
+a{color:var(--accent)}
+code{font:.9em ui-monospace,Consolas,"Cascadia Mono",monospace;background:var(--code);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code);padding:.9rem 1rem;border-radius:6px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}
+th,td{border:1px solid var(--line);padding:.4rem .7rem;text-align:left;vertical-align:top}
+th{background:var(--code)}
+li{margin:.25em 0}
+</style></head>
+<body><main>
+<header class="top"><strong>Riftcom 0.25.1</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
+<h1 id="journal-des-changements">Journal des changements</h1>
+<p>Numérotation : <code>0.&lt;jalon&gt;.&lt;correctif&gt;</code>. Le numéro de <strong>protocole</strong> réseau est indépendant : un client et un serveur ne se comprennent que s'il est identique.
+Quand le protocole change, <strong>mets le serveur à jour avant les clients</strong>. Le guide complet est dans <code>README</code>.</p>
+<h2 id="0251--dépôt-github-protocole-10-inchangé">0.25.1 — dépôt GitHub (protocole 10, inchangé)</h2>
+<ul>
+<li>La notification de nouvelle version interroge désormais le dépôt <code>caterkiller2006/riftcom</code>. <code>.gitignore</code> écarte aussi les raccourcis <code>.lnk</code>.</li>
+</ul>
+<h2 id="0250--publication-protocole-10-inchangé">0.25.0 — publication (protocole 10, inchangé)</h2>
+<ul>
+<li><strong>Projet prêt pour GitHub</strong> : licence MPL-2.0 (<code>LICENSE</code>), <code>SECURITY.md</code>, <code>CONTRIBUTING.md</code>, modèles de tickets, <code>.gitignore</code> (qui écarte clés et réglages locaux).</li>
+<li><strong>GitHub Actions</strong> : tests à chaque modification (<code>ci.yml</code>) ; à chaque étiquette <code>vX.Y.Z</code>, les installeurs Windows du client et de l'application serveur sont construits et publiés (<code>release.yml</code>).</li>
+<li><strong>Client : notification de nouvelle version</strong> — bandeau dans l'application (Télécharger / Ignorer cette version / Plus tard), vérification au plus une fois par jour, réglable et testable à la demande dans les Réglages. La mise à jour automatique en un clic viendra ensuite.</li>
+</ul>
+<h2 id="0243--installeur-protocole-10-inchangé">0.24.3 — installeur (protocole 10, inchangé)</h2>
+<ul>
+<li><strong>L'épingle de la barre des tâches survit aux mises à jour</strong> (client et application serveur) : l'installeur met le raccourci épinglé de côté avant de désinstaller l'ancienne version, puis le remet en place. La protection s'applique à partir de la mise à jour <em>suivante</em> (c'est le désinstalleur de l'ancienne version qui doit la connaître).</li>
+</ul>
+<h2 id="0242--correctifs-et-améliorations-protocole-10-inchangé">0.24.2 — correctifs et améliorations (protocole 10, inchangé)</h2>
+<p><strong>Application serveur</strong>
+- <strong>Une clé d'API = sa propre identité</strong> : son <strong>nom devient son pseudo</strong> sur le serveur et on choisit son <strong>rôle</strong> à la création (plus de rôle « api » obligatoire). Plusieurs API se distinguent dans les journaux et dans la liste des connectés.
+  Une pastille indique si la connexion de chaque clé fonctionne. Pour des droits particuliers, créer d'abord un rôle dans l'Admin Node.
+- <strong>Les appels d'API sont dans le journal du serveur</strong>, avec le nom de la clé.
+- <strong>Journaux sur disque avec rotation</strong> (<code>logs\</code>, 5 Mo par fichier, 6 fichiers au plus, soit 30 Mo) et bouton <strong>Ouvrir le dossier des journaux</strong>.
+- Les clés d'API déjà créées continuent de fonctionner (rôle « api » ; elles se reconnectent avec leur nom comme pseudo).</p>
+<p><strong>Client</strong>
+- <strong>Connexion directe</strong> : bouton <em>Enregistrer ce serveur dans le Server Hub…</em> qui ouvre le Hub avec le formulaire rempli.
+- <strong>Le bandeau audio du bas (micro, casque, seuil, volume, déconnexion) reste visible sur toutes les pages</strong> : Whisper, Server Hub et Admin Node.
+- <strong>Liste des salons</strong> : les utilisateurs sont triés par poids de leur rôle le plus élevé (un admin au-dessus d'un pilote), puis par ordre alphabétique.
+- <strong>Server Hub</strong> : on peut se connecter à un autre serveur sans repasser par le client vocal ; un avertissement précise que cela déconnecte du serveur actuel.</p>
+<h2 id="0241--correctif-protocole-10-inchangé">0.24.1 — correctif (protocole 10, inchangé)</h2>
+<ul>
+<li><strong>Menu réduit : logo et icônes corrigés</strong> (le logo n'est plus déformé, les icônes sont centrées dans leur surlignage ; pastille de messages privés conservée).</li>
+<li><strong>Anglais : la confirmation d'une empreinte modifiée</strong> acceptait seulement « REMPLACER » alors que l'écran demandait « REPLACE » : les deux sont acceptés.</li>
+<li><strong>Documentation</strong> : README et journal des changements réécrits, en français et en anglais. Les installeurs les copient à côté du programme (pages HTML) et proposent de les ouvrir en fin d'installation.</li>
+</ul>
+<h2 id="0240--jalon-24-protocole-10-inchangé">0.24.0 — jalon 24 (protocole 10, inchangé)</h2>
+<p><strong>Disposition réglable</strong>
+- Le menu de gauche peut être <strong>réduit aux icônes</strong> ; le volet de droite (inspecteur) peut être <strong>masqué</strong>.
+- Les <strong>séparateurs se déplacent à la souris</strong> (menu, liste des salons, inspecteur) ; double-clic = taille d'origine ; flèches du clavier ; les choix sont retenus.</p>
+<h2 id="0231--correctif-protocole-10-inchangé">0.23.1 — correctif (protocole 10, inchangé)</h2>
+<ul>
+<li><strong>Corrigé : couleurs de rôle, indentations et pastilles disparues</strong> dans l'Admin Node et ailleurs (conséquence technique des thèmes).</li>
+<li><strong>Nom et couleur du rôle administrateur modifiables</strong> : un rôle qui a toutes les permissions peut renommer et recolorer n'importe quel rôle, y compris le sien (« Amiral », « Big boss »…).
+  Sa priorité et ses droits restent figés ; le serveur refuse tout autre changement.</li>
+<li>Mettre à jour le serveur pour profiter du renommage des rôles.</li>
+</ul>
+<h2 id="0230--jalon-23-protocole-10-inchangé">0.23.0 — jalon 23 (protocole 10, inchangé)</h2>
+<p><strong>Thèmes</strong>
+- Quatre thèmes fournis (<strong>Riftcom sombre</strong>, <strong>Cendre</strong>, <strong>Indigo</strong>, <strong>Clair</strong>), choix dans Réglages avec aperçu immédiat.
+- <strong>Thèmes personnalisés</strong> : un dossier avec un fichier <code>theme.css</code>, sans aucun outil ni recompilation ; bouton « Dossier des thèmes » dans Réglages. Guide dans le README.
+- <strong>Couleurs de rôle toujours lisibles</strong> : le texte d'un rôle presque noir (ou presque blanc, ou pastel) est éclairci ou assombri selon le thème, la pastille garde la vraie couleur.</p>
+<h2 id="0220--jalon-22-protocole-10-inchangé">0.22.0 — jalon 22 (protocole 10, inchangé)</h2>
+<ul>
+<li><strong>Sélection de plusieurs personnes</strong> : Ctrl + clic (ajouter / retirer) et Maj + clic (plage).</li>
+<li><strong>Chuchotements</strong> : ajouter une sélection, un salon (ses occupants) à un profil, ou créer un profil avec ces personnes (16 destinataires au plus).</li>
+<li><strong>Rôles en lot</strong> : donner ou retirer un rôle à une sélection, aux occupants d'un salon, ou à une seule personne, avec compte rendu.</li>
+</ul>
+<h2 id="0210--jalon-21-protocole-10-inchangé">0.21.0 — jalon 21 (protocole 10, inchangé)</h2>
+<ul>
+<li><strong>API REST intégrée à l'application serveur</strong> : carte « API REST (HTTPS) » du tableau de bord (activation, port, accès réseau, clés d'API créées et retirées d'un clic,
+  empreinte du certificat). Elle redémarre avec le serveur et se donne seule son rôle <code>api</code>. <code>riftcom-api</code> reste disponible en programme autonome.</li>
+</ul>
+<h2 id="0200--jalon-20-protocole-10-inchangé">0.20.0 — jalon 20 (protocole 10, inchangé)</h2>
+<ul>
+<li><strong>Messages privés</strong> : l'avatar de l'interlocuteur s'affiche.</li>
+<li><strong>Touches</strong> : les noms suivent la disposition réelle du clavier (AZERTY compris : « &amp; », « é », « ! »…) ; davantage de touches utilisables (Pause, Verr. Num, touches multimédia…).</li>
+<li><strong>Mot de passe retenu</strong> : plus d'échec silencieux (le coffre de Windows est relu après enregistrement, et les problèmes sont expliqués).</li>
+<li><strong>Réduction de bruit</strong> (option dans Réglages, calcul local, désactivée par défaut).</li>
+</ul>
+<h2 id="0190--jalon-19-protocole-10-inchangé">0.19.0 — jalon 19 (protocole 10, inchangé)</h2>
+<ul>
+<li><strong>API REST en HTTPS : <code>riftcom-api</code></strong> : salons, utilisateurs, rôles, clés de privilège, export / import ; clés d'API révocables ; le serveur revérifie chaque action.</li>
+<li><strong>Partage de profils de chuchotement</strong> : export et import (sans les touches).</li>
+</ul>
+<h2 id="0180--jalon-18-protocole-10">0.18.0 — jalon 18 (protocole 10)</h2>
+<ul>
+<li><strong>Le projet devient Riftcom</strong> : nouveau nom, nouvelles icônes. Les données de l'ancienne installation sont <strong>copiées</strong> au premier lancement (identité, serveurs connus, réglages ;
+  côté serveur : clé, salons, rôles, identités). Les installeurs désinstallent OpenVox sans toucher aux données.</li>
+<li><strong>Raccourcis combinés</strong> (jusqu'à 4 touches) pour le push-to-talk et les chuchotements ; nouveaux raccourcis <strong>Couper le micro</strong> et <strong>Sourdine</strong>.</li>
+<li><strong>Un administrateur peut s'attribuer des rôles</strong> de priorité inférieure à la sienne.</li>
+<li><strong>Clés de privilège depuis l'application</strong> (Admin Node › Clés et import/export).</li>
+<li><strong>Export / import JSON des salons</strong>, fusion ou remplacement, tout ou rien.</li>
+<li><strong><code>riftcom-ctl</code></strong> : outil en ligne de commande pour automatiser un serveur ; rôle <code>api</code> par défaut.</li>
+<li>Protocole 10 : reconstruire serveur et clients ensemble.</li>
+</ul>
+<h2 id="0170--jalon-17-protocole-9">0.17.0 — jalon 17 (protocole 9)</h2>
+<ul>
+<li><strong>Rôles relus depuis <code>riftcom_identities.json</code></strong> : une modification à la main est prise en compte tout de suite, sans redémarrage, y compris pour les personnes connectées.</li>
+<li><strong>Un administrateur peut ajouter un rôle à un autre administrateur</strong> (jamais en retirer).</li>
+<li><strong>Réduit au silence</strong> : micro barré en rouge. <strong>« X a coupé votre son »</strong> : tu es prévenu quand quelqu'un te coupe chez lui.</li>
+<li><strong>Niveau du micro</strong> réglable (0 à 300 %), avec essai en direct.</li>
+<li>Protocole 9.</li>
+</ul>
+<h2 id="0161--correctifs-protocole-8-inchangé">0.16.1 — correctifs (protocole 8, inchangé)</h2>
+<ul>
+<li>Serveur Windows : faux avertissement « le pare-feu ne laisse pas passer le port » corrigé.</li>
+<li>Serveur Windows : le sélecteur de langue ne revient plus sur l'ancienne langue.</li>
+</ul>
+<h2 id="0160--jalon-16-protocole-8-inchangé">0.16.0 — jalon 16 (protocole 8, inchangé)</h2>
+<ul>
+<li><strong>Server Hub</strong> : mot de passe facultatif par serveur (gardé dans le coffre d'identifiants de Windows, jamais dans les réglages) ; <strong>serveur préféré</strong> et connexion automatique au lancement.</li>
+<li>Serveur Windows : la liste des rôles se met à jour en direct ; moins de signalements antivirus (plus de PowerShell ni de commande encodée).</li>
+</ul>
+<h2 id="0150--jalon-15-protocole-8-inchangé">0.15.0 — jalon 15 (protocole 8, inchangé)</h2>
+<ul>
+<li><strong>Traduction français / anglais</strong> du client et de l'application serveur (automatique, français ou anglais), extensible par un fichier de dictionnaire. Les pseudos, noms de salons et de rôles et les messages ne sont jamais traduits.</li>
+<li>Icône propre au serveur. Installeurs en français et en anglais.</li>
+</ul>
+<h2 id="0140--jalon-14-protocole-8-inchangé">0.14.0 — jalon 14 (protocole 8, inchangé)</h2>
+<ul>
+<li><strong>Riftcom Server pour Windows</strong> : application sans console, icône dans la zone de notifications, assistant au premier lancement, tableau de bord, règle de pare-feu automatique, installeur.
+  Reprise des données d'une installation par script (<code>C:\Riftcom\data</code>).</li>
+<li>Client : « Réduire dans la zone de notifications ».</li>
+</ul>
+<h2 id="0130--jalon-13-protocole-8">0.13.0 — jalon 13 (protocole 8)</h2>
+<ul>
+<li><strong>Zone de notifications</strong> : le client peut être réduit sans se déconnecter (voix, push-to-talk et chuchotements continuent).</li>
+<li><strong>Server Hub</strong> : liste de tes serveurs.</li>
+<li><strong>Bannis</strong> : liste et « Lever le ban » dans l'Admin Node.</li>
+</ul>
+<h2 id="0120--jalon-12-protocole-7">0.12.0 — jalon 12 (protocole 7)</h2>
+<ul>
+<li><strong>Déplacer un rôle entier</strong> vers un salon.</li>
+<li><strong>Changer son pseudo</strong> soi-même (le pseudo de l'écran de connexion reste prioritaire, sauf pseudo imposé).</li>
+<li><strong>Avatars</strong> (images recadrées et réduites, gardées en mémoire sur le serveur seulement).</li>
+</ul>
+<h2 id="0110--jalon-11-protocole-6">0.11.0 — jalon 11 (protocole 6)</h2>
+<ul>
+<li><strong>Déplacements forcés</strong> (une ou plusieurs personnes, même vers un salon fermé ou plein) et <strong>mise au silence imposée</strong> (une personne, un salon, un rôle) ; sélection multiple et glisser-déposer.</li>
+<li>Nouvelles permissions <code>move_users</code> et <code>mute_users</code> à accorder dans l'Admin Node sur un serveur existant.</li>
+</ul>
+<h2 id="0100--jalon-10-protocole-5">0.10.0 — jalon 10 (protocole 5)</h2>
+<ul>
+<li><strong>Admin Node</strong> : gestion des salons et éditeur graphique de rôles et permissions, avec garde-fous côté serveur.</li>
+<li>Mots de passe de salon enregistrés hachés.</li>
+</ul>
+<h2 id="090--jalon-9-protocole-4">0.9.0 — jalon 9 (protocole 4)</h2>
+<ul>
+<li>Destinataires de chuchotement retenus par <strong>identifiant</strong> (renommer ne casse plus rien).</li>
+<li><strong>Messages privés</strong> en onglets, sans conservation côté serveur.</li>
+<li>Numéros de version affichés (client et serveur).</li>
+</ul>
+<h2 id="avant">Avant</h2>
+<p>Jalons 1 à 8 : protocole et relais UDP chiffré, client console, mot de passe, salons et chat, application de bureau, push-to-talk, reconnexion automatique, identités, rôles et permissions,
+chuchotements et annonces forcées, avertissement de version incompatible, déploiement Windows.</p>
+</main></body></html>

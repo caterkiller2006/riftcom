@@ -1,0 +1,17 @@
+target/
+node_modules/
+gen/
+*.log
+# Données et secrets locaux : ne jamais les publier
+identity.key
+riftcom_server.key
+riftcom_api*.key
+riftcom_*.json
+server_settings.json
+settings.json
+ui/_shot.html
+
+# Raccourcis et scripts personnels du mainteneur
+*.lnk
+/build.bat
+/salon.json

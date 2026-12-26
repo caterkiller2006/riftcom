@@ -1,0 +1,36 @@
+/* Thème « Riftcom sombre » — Le thème d'origine : bleu nuit et accent bleu ciel.
+   Format des couleurs : trois nombres « R G B ». Voir le README (« Créer un thème »). */
+:root {
+  color-scheme: dark;
+  /* Fonds : page, panneaux, éléments en relief, survol */
+  --bg-base: 15 17 23;
+  --bg-surface: 22 25 34;
+  --bg-elevated: 30 34 46;
+  --bg-hover: 38 43 59;
+  /* Bordures */
+  --border-subtle: 35 40 54;
+  --border-strong: 47 54 74;
+  /* Texte : du plus marqué au plus discret ; barre de niveau éteinte */
+  --text-1: 255 255 255;
+  --text-2: 226 232 240;
+  --text-2b: 203 213 225;
+  --text-3: 148 163 184;
+  --text-4: 100 116 139;
+  --text-5: 71 85 105;
+  --level-off: 51 65 85;
+  /* Accent : bouton plein, teinte, texte accentué (2 niveaux), texte sur l'accent */
+  --accent: 59 130 246;
+  --accent-soft: 14 165 233;
+  --accent-text: 56 189 248;
+  --accent-text-hi: 125 211 252;
+  --on-accent: 255 255 255;
+  /* États (vert, rouge, ambre, violet) : nuance de texte normale puis claire */
+  --ok: 52 211 153;
+  --ok-hi: 110 231 183;
+  --err: 251 113 133;
+  --err-hi: 253 164 175;
+  --warn: 251 191 36;
+  --warn-hi: 252 211 77;
+  --violet: 167 139 250;
+  --violet-hi: 196 181 253;
+}

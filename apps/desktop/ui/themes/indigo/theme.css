@@ -1,0 +1,39 @@
+/* Thème « Indigo » — Fonds anthracite et accent indigo.
+   Format des couleurs : trois nombres « R G B ». Voir le README (« Créer un thème »). */
+:root {
+  color-scheme: dark;
+  /* Fonds : page, panneaux, éléments en relief, survol */
+  --bg-base: 49 50 55;
+  --bg-surface: 30 31 34;
+  --bg-elevated: 64 66 73;
+  --bg-hover: 78 80 88;
+  /* Bordures */
+  --border-subtle: 58 60 66;
+  --border-strong: 78 80 88;
+  /* Texte : du plus marqué au plus discret ; barre de niveau éteinte */
+  --text-1: 242 243 245;
+  --text-2: 219 222 225;
+  --text-2b: 196 200 206;
+  --text-3: 181 186 193;
+  --text-4: 148 155 164;
+  --text-5: 109 113 123;
+  --level-off: 78 80 88;
+  /* Accent : bouton plein, teinte, texte accentué (2 niveaux), texte sur l'accent */
+  --accent: 88 101 242;
+  --accent-soft: 88 101 242;
+  --accent-text: 160 172 255;
+  --accent-text-hi: 194 202 255;
+  --on-accent: 255 255 255;
+  /* États (vert, rouge, ambre, violet) : nuance de texte normale puis claire */
+  --ok: 52 211 153;
+  --ok-hi: 110 231 183;
+  --err: 251 113 133;
+  --err-hi: 253 164 175;
+  --warn: 251 191 36;
+  --warn-hi: 252 211 77;
+  --violet: 167 139 250;
+  --violet-hi: 196 181 253;
+}
+
+/* Réglage avancé (facultatif) : un thème peut aussi cibler des éléments précis. Ici, le bouton de navigation actif est plein. */
+#nav-voice[class*="bg-sky-500"] { background: rgb(var(--accent)); border-color: transparent; color: rgb(var(--on-accent)); }

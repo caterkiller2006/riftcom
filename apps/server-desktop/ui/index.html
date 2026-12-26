@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Riftcom Server</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <!-- ============ Assistant du premier lancement ============ -->
+  <section id="wizard" class="hide">
+    <h1>Bienvenue dans Riftcom Server</h1>
+    <p>Deux questions, et ton serveur est prêt. Tu pourras tout changer ensuite depuis cette fenêtre.</p>
+    <div id="w-imported" class="msg ok hide">Ancienne installation détectée (C:\Riftcom) : ses données seront reprises (copie, rien n'est effacé).</div>
+    <div class="steps"><i id="st1" class="on"></i><i id="st2"></i><i id="st3"></i></div>
+
+    <div id="w1" class="card">
+      <h2>1. Mot de passe du serveur</h2>
+      <p>Les utilisateurs devront le saisir pour se connecter.</p>
+      <label for="w-pass">Mot de passe (4 caractères au moins)</label>
+      <input id="w-pass" type="password" autocomplete="new-password">
+      <label for="w-pass2">Confirmer</label>
+      <input id="w-pass2" type="password" autocomplete="new-password">
+      <label class="chk"><input id="w-open" type="checkbox"><span>Serveur ouvert, sans mot de passe<small>À éviter hors d'un réseau privé : n'importe qui connaissant l'adresse pourra entrer.</small></span></label>
+      <div id="w1-err" class="msg bad hide"></div>
+      <div class="row"><span class="grow"></span><button id="w1-next" class="primary">Suivant</button></div>
+    </div>
+
+    <div id="w2" class="card hide">
+      <h2>2. Port réseau</h2>
+      <p>Port UDP utilisé par Riftcom. TeamSpeak 3 utilise 9987 : si les deux tournent sur cette machine, prends un autre port, par exemple 9999.</p>
+      <label for="w-port">Port UDP</label>
+      <input id="w-port" type="number" min="1024" max="65535" value="9987">
+      <label class="chk"><input id="w-auto" type="checkbox" checked><span>Lancer Riftcom Server avec Windows<small>Réduit dans la zone de notifications, sans fenêtre.</small></span></label>
+      <div class="msg warn">À l'étape suivante, Windows va te demander l'autorisation d'ouvrir ce port dans le pare-feu : accepte.</div>
+      <div id="w2-err" class="msg bad hide"></div>
+      <div class="row"><button id="w2-back">Retour</button><span class="grow"></span><button id="w2-go" class="primary">Installer et démarrer</button></div>
+    </div>
+
+    <div id="w3" class="card hide">
+      <h2>3. C'est prêt</h2>
+      <div id="w3-body"></div>
+      <div class="row"><span class="grow"></span><button id="w3-done" class="primary">Terminer</button></div>
+    </div>
+  </section>
+
+  <!-- ============ Tableau de bord ============ -->
+  <section id="dash" class="hide">
+    <div class="row" style="margin-bottom:14px">
+      <span id="d-dot" class="dot"></span>
+      <img src="icon.png" alt="" width="36" height="36" style="border-radius:9px">
+      <div class="grow"><h1 id="d-title" style="margin:0">Riftcom Server</h1><div id="d-sub" style="color:var(--mute);font-size:12px"></div></div>
+      <button id="d-hide" class="small" title="Le serveur continue de tourner">Réduire</button>
+    </div>
+    <div id="d-error" class="msg bad hide"></div>
+    <div id="d-fw" class="msg warn hide"></div>
+
+    <div class="card">
+      <h2>Ton serveur</h2>
+      <label>Empreinte (à communiquer à tes utilisateurs)</label>
+      <div class="row"><div id="d-fp" class="mono grow">—</div><button id="d-fp-copy" class="small">Copier</button></div>
+      <div id="d-adminkey" class="hide">
+        <label>Clé de privilège administrateur (premier démarrage, à usage unique)</label>
+        <div class="row"><div id="d-token" class="mono grow"></div><button id="d-token-copy" class="small">Copier</button></div>
+        <p style="margin-top:6px;font-size:12px">À saisir dans le champ « Clé de privilège » du client, à ta première connexion.</p>
+      </div>
+    </div>
+
+    <div class="card" id="settings">
+      <h2>Réglages</h2>
+      <div class="row wrap">
+        <div style="width:140px"><label for="d-port" style="margin-top:0">Port UDP</label><input id="d-port" type="number" min="1024" max="65535"></div>
+        <div class="grow"><label for="d-pass" style="margin-top:0">Mot de passe</label><input id="d-pass" type="password" autocomplete="new-password" placeholder="(laisser vide pour ne pas le changer)"></div>
+      </div>
+      <label class="chk"><input id="d-open" type="checkbox"><span>Serveur ouvert, sans mot de passe</span></label>
+      <label class="chk"><input id="d-auto" type="checkbox"><span>Lancer avec Windows (réduit dans la zone de notifications)</span></label>
+      <div style="margin-top:12px"><label for="d-lang" style="margin-top:0">Langue</label><select id="d-lang"></select></div>
+      <label class="chk"><input id="d-logchat" type="checkbox"><span>Écrire le contenu du chat dans le journal<small>Désactivé par défaut, par respect de la vie privée de tes utilisateurs.</small></span></label>
+      <div id="d-apply-msg" class="msg hide"></div>
+      <div class="row"><span class="grow" style="color:var(--mute);font-size:12px">Appliquer redémarre le serveur : les utilisateurs se reconnectent tout seuls en quelques secondes.</span><button id="d-apply" class="primary">Appliquer</button></div>
+    </div>
+
+    <div class="card">
+      <h2>Clé de privilège</h2>
+      <p>Pour donner un rôle à quelqu'un : crée une clé à usage unique et envoie-la lui.</p>
+      <div class="row"><select id="d-role" class="grow"></select><button id="d-mk">Créer une clé</button></div>
+      <div id="d-newtoken" class="hide" style="margin-top:10px"><div class="row"><div id="d-newtoken-v" class="mono grow"></div><button id="d-newtoken-copy" class="small">Copier</button></div></div>
+    </div>
+
+    <div class="card" id="api-card">
+      <h2>API REST (HTTPS)</h2>
+      <p>Pour automatiser le serveur depuis un autre programme : lister et gérer salons, rôles et utilisateurs. Elle tourne dans cette application, rien d'autre à lancer.</p>
+      <label class="chk"><input id="a-enabled" type="checkbox"><span>Activer l'API</span></label>
+      <div class="row" style="margin-top:8px">
+        <div style="width:140px"><label for="a-port" style="margin-top:0">Port TCP</label><input id="a-port" type="number" min="1024" max="65535"></div>
+        <label class="chk grow" style="margin-top:20px"><input id="a-net" type="checkbox"><span>Accessible depuis le réseau<small>Sinon, seulement depuis cet ordinateur. Si coché, ouvre aussi le port TCP dans le pare-feu.</small></span></label>
+      </div>
+      <div id="a-msg" class="msg hide"></div>
+      <div class="row"><span class="grow"></span><button id="a-apply">Appliquer</button></div>
+      <div id="a-live" class="hide" style="margin-top:10px">
+        <div class="msg ok" id="a-url"></div>
+        <div style="color:var(--mute);font-size:12px;margin-top:8px">Empreinte du certificat (à vérifier côté client) :</div>
+        <div class="row"><div id="a-fp" class="mono grow"></div><button id="a-fp-copy" class="small">Copier</button></div>
+      </div>
+      <h2 style="margin-top:16px">Clés d'API</h2>
+      <div id="a-keys"></div>
+      <div class="row" style="margin-top:8px"><input id="a-keyname" class="grow" placeholder="Nom de la clé (ex. domotique)" maxlength="40"><select id="a-keyrole" title="Rôle exercé par cette clé"></select><button id="a-keynew">Créer une clé</button></div>
+      <div style="color:var(--mute);font-size:12px;margin-top:6px">Le nom de la clé devient son pseudo sur le serveur (visible dans le journal) ; le rôle fixe ses droits. Pour des droits particuliers, crée d'abord un rôle dans l'Admin Node du client : il apparaîtra ici.</div>
+      <div id="a-newkey" class="hide" style="margin-top:10px">
+        <div class="msg warn">Note cette clé maintenant : elle ne sera plus jamais affichée.</div>
+        <div class="row"><div id="a-newkey-v" class="mono grow"></div><button id="a-newkey-copy" class="small">Copier</button></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <details id="d-logs-box"><summary>Journal du serveur</summary><pre id="d-logs" style="margin-top:10px"></pre></details>
+    </div>
+
+    <div class="row wrap">
+      <button id="d-data" class="small">Ouvrir le dossier des données</button>
+      <button id="d-logs-dir" class="small" title="Fichiers de journal (6 au plus, 5 Mo chacun)">Ouvrir le dossier des journaux</button>
+      <button id="d-fw-open" class="small">Réparer la règle de pare-feu</button>
+      <span class="grow"></span>
+      <button id="d-quit" class="small">Quitter (arrête le serveur)</button>
+    </div>
+    <div class="msg warn" style="margin-top:14px;font-size:12px">Sauvegarde le dossier des données (bouton ci-dessus) : <b>riftcom_server.key</b> est l'identité du serveur, ne la partage jamais. Si tu la perds, tous tes utilisateurs devront revalider le serveur.</div>
+    <div class="foot" id="d-ver"></div>
+  </section>
+</main>
+<script src="lang/en.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

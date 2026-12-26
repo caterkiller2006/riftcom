@@ -1,0 +1,155 @@
+# Journal des changements
+
+Numérotation : `0.<jalon>.<correctif>`. Le numéro de **protocole** réseau est indépendant : un client et un serveur ne se comprennent que s'il est identique.
+Quand le protocole change, **mets le serveur à jour avant les clients**. Le guide complet est dans `README`.
+
+## 0.25.1 — dépôt GitHub (protocole 10, inchangé)
+
+- La notification de nouvelle version interroge désormais le dépôt `caterkiller2006/riftcom`. `.gitignore` écarte aussi les raccourcis `.lnk`.
+
+## 0.25.0 — publication (protocole 10, inchangé)
+
+- **Projet prêt pour GitHub** : licence MPL-2.0 (`LICENSE`), `SECURITY.md`, `CONTRIBUTING.md`, modèles de tickets, `.gitignore` (qui écarte clés et réglages locaux).
+- **GitHub Actions** : tests à chaque modification (`ci.yml`) ; à chaque étiquette `vX.Y.Z`, les installeurs Windows du client et de l'application serveur sont construits et publiés (`release.yml`).
+- **Client : notification de nouvelle version** — bandeau dans l'application (Télécharger / Ignorer cette version / Plus tard), vérification au plus une fois par jour, réglable et testable à la demande dans les Réglages. La mise à jour automatique en un clic viendra ensuite.
+
+## 0.24.3 — installeur (protocole 10, inchangé)
+
+- **L'épingle de la barre des tâches survit aux mises à jour** (client et application serveur) : l'installeur met le raccourci épinglé de côté avant de désinstaller l'ancienne version, puis le remet en place. La protection s'applique à partir de la mise à jour *suivante* (c'est le désinstalleur de l'ancienne version qui doit la connaître).
+
+## 0.24.2 — correctifs et améliorations (protocole 10, inchangé)
+
+**Application serveur**
+- **Une clé d'API = sa propre identité** : son **nom devient son pseudo** sur le serveur et on choisit son **rôle** à la création (plus de rôle « api » obligatoire). Plusieurs API se distinguent dans les journaux et dans la liste des connectés.
+  Une pastille indique si la connexion de chaque clé fonctionne. Pour des droits particuliers, créer d'abord un rôle dans l'Admin Node.
+- **Les appels d'API sont dans le journal du serveur**, avec le nom de la clé.
+- **Journaux sur disque avec rotation** (`logs\`, 5 Mo par fichier, 6 fichiers au plus, soit 30 Mo) et bouton **Ouvrir le dossier des journaux**.
+- Les clés d'API déjà créées continuent de fonctionner (rôle « api » ; elles se reconnectent avec leur nom comme pseudo).
+
+**Client**
+- **Connexion directe** : bouton *Enregistrer ce serveur dans le Server Hub…* qui ouvre le Hub avec le formulaire rempli.
+- **Le bandeau audio du bas (micro, casque, seuil, volume, déconnexion) reste visible sur toutes les pages** : Whisper, Server Hub et Admin Node.
+- **Liste des salons** : les utilisateurs sont triés par poids de leur rôle le plus élevé (un admin au-dessus d'un pilote), puis par ordre alphabétique.
+- **Server Hub** : on peut se connecter à un autre serveur sans repasser par le client vocal ; un avertissement précise que cela déconnecte du serveur actuel.
+
+## 0.24.1 — correctif (protocole 10, inchangé)
+
+- **Menu réduit : logo et icônes corrigés** (le logo n'est plus déformé, les icônes sont centrées dans leur surlignage ; pastille de messages privés conservée).
+- **Anglais : la confirmation d'une empreinte modifiée** acceptait seulement « REMPLACER » alors que l'écran demandait « REPLACE » : les deux sont acceptés.
+- **Documentation** : README et journal des changements réécrits, en français et en anglais. Les installeurs les copient à côté du programme (pages HTML) et proposent de les ouvrir en fin d'installation.
+
+## 0.24.0 — jalon 24 (protocole 10, inchangé)
+
+**Disposition réglable**
+- Le menu de gauche peut être **réduit aux icônes** ; le volet de droite (inspecteur) peut être **masqué**.
+- Les **séparateurs se déplacent à la souris** (menu, liste des salons, inspecteur) ; double-clic = taille d'origine ; flèches du clavier ; les choix sont retenus.
+
+## 0.23.1 — correctif (protocole 10, inchangé)
+
+- **Corrigé : couleurs de rôle, indentations et pastilles disparues** dans l'Admin Node et ailleurs (conséquence technique des thèmes).
+- **Nom et couleur du rôle administrateur modifiables** : un rôle qui a toutes les permissions peut renommer et recolorer n'importe quel rôle, y compris le sien (« Amiral », « Big boss »…).
+  Sa priorité et ses droits restent figés ; le serveur refuse tout autre changement.
+- Mettre à jour le serveur pour profiter du renommage des rôles.
+
+## 0.23.0 — jalon 23 (protocole 10, inchangé)
+
+**Thèmes**
+- Quatre thèmes fournis (**Riftcom sombre**, **Cendre**, **Indigo**, **Clair**), choix dans Réglages avec aperçu immédiat.
+- **Thèmes personnalisés** : un dossier avec un fichier `theme.css`, sans aucun outil ni recompilation ; bouton « Dossier des thèmes » dans Réglages. Guide dans le README.
+- **Couleurs de rôle toujours lisibles** : le texte d'un rôle presque noir (ou presque blanc, ou pastel) est éclairci ou assombri selon le thème, la pastille garde la vraie couleur.
+
+## 0.22.0 — jalon 22 (protocole 10, inchangé)
+
+- **Sélection de plusieurs personnes** : Ctrl + clic (ajouter / retirer) et Maj + clic (plage).
+- **Chuchotements** : ajouter une sélection, un salon (ses occupants) à un profil, ou créer un profil avec ces personnes (16 destinataires au plus).
+- **Rôles en lot** : donner ou retirer un rôle à une sélection, aux occupants d'un salon, ou à une seule personne, avec compte rendu.
+
+## 0.21.0 — jalon 21 (protocole 10, inchangé)
+
+- **API REST intégrée à l'application serveur** : carte « API REST (HTTPS) » du tableau de bord (activation, port, accès réseau, clés d'API créées et retirées d'un clic,
+  empreinte du certificat). Elle redémarre avec le serveur et se donne seule son rôle `api`. `riftcom-api` reste disponible en programme autonome.
+
+## 0.20.0 — jalon 20 (protocole 10, inchangé)
+
+- **Messages privés** : l'avatar de l'interlocuteur s'affiche.
+- **Touches** : les noms suivent la disposition réelle du clavier (AZERTY compris : « & », « é », « ! »…) ; davantage de touches utilisables (Pause, Verr. Num, touches multimédia…).
+- **Mot de passe retenu** : plus d'échec silencieux (le coffre de Windows est relu après enregistrement, et les problèmes sont expliqués).
+- **Réduction de bruit** (option dans Réglages, calcul local, désactivée par défaut).
+
+## 0.19.0 — jalon 19 (protocole 10, inchangé)
+
+- **API REST en HTTPS : `riftcom-api`** : salons, utilisateurs, rôles, clés de privilège, export / import ; clés d'API révocables ; le serveur revérifie chaque action.
+- **Partage de profils de chuchotement** : export et import (sans les touches).
+
+## 0.18.0 — jalon 18 (protocole 10)
+
+- **Le projet devient Riftcom** : nouveau nom, nouvelles icônes. Les données de l'ancienne installation sont **copiées** au premier lancement (identité, serveurs connus, réglages ;
+  côté serveur : clé, salons, rôles, identités). Les installeurs désinstallent OpenVox sans toucher aux données.
+- **Raccourcis combinés** (jusqu'à 4 touches) pour le push-to-talk et les chuchotements ; nouveaux raccourcis **Couper le micro** et **Sourdine**.
+- **Un administrateur peut s'attribuer des rôles** de priorité inférieure à la sienne.
+- **Clés de privilège depuis l'application** (Admin Node › Clés et import/export).
+- **Export / import JSON des salons**, fusion ou remplacement, tout ou rien.
+- **`riftcom-ctl`** : outil en ligne de commande pour automatiser un serveur ; rôle `api` par défaut.
+- Protocole 10 : reconstruire serveur et clients ensemble.
+
+## 0.17.0 — jalon 17 (protocole 9)
+
+- **Rôles relus depuis `riftcom_identities.json`** : une modification à la main est prise en compte tout de suite, sans redémarrage, y compris pour les personnes connectées.
+- **Un administrateur peut ajouter un rôle à un autre administrateur** (jamais en retirer).
+- **Réduit au silence** : micro barré en rouge. **« X a coupé votre son »** : tu es prévenu quand quelqu'un te coupe chez lui.
+- **Niveau du micro** réglable (0 à 300 %), avec essai en direct.
+- Protocole 9.
+
+## 0.16.1 — correctifs (protocole 8, inchangé)
+
+- Serveur Windows : faux avertissement « le pare-feu ne laisse pas passer le port » corrigé.
+- Serveur Windows : le sélecteur de langue ne revient plus sur l'ancienne langue.
+
+## 0.16.0 — jalon 16 (protocole 8, inchangé)
+
+- **Server Hub** : mot de passe facultatif par serveur (gardé dans le coffre d'identifiants de Windows, jamais dans les réglages) ; **serveur préféré** et connexion automatique au lancement.
+- Serveur Windows : la liste des rôles se met à jour en direct ; moins de signalements antivirus (plus de PowerShell ni de commande encodée).
+
+## 0.15.0 — jalon 15 (protocole 8, inchangé)
+
+- **Traduction français / anglais** du client et de l'application serveur (automatique, français ou anglais), extensible par un fichier de dictionnaire. Les pseudos, noms de salons et de rôles et les messages ne sont jamais traduits.
+- Icône propre au serveur. Installeurs en français et en anglais.
+
+## 0.14.0 — jalon 14 (protocole 8, inchangé)
+
+- **Riftcom Server pour Windows** : application sans console, icône dans la zone de notifications, assistant au premier lancement, tableau de bord, règle de pare-feu automatique, installeur.
+  Reprise des données d'une installation par script (`C:\Riftcom\data`).
+- Client : « Réduire dans la zone de notifications ».
+
+## 0.13.0 — jalon 13 (protocole 8)
+
+- **Zone de notifications** : le client peut être réduit sans se déconnecter (voix, push-to-talk et chuchotements continuent).
+- **Server Hub** : liste de tes serveurs.
+- **Bannis** : liste et « Lever le ban » dans l'Admin Node.
+
+## 0.12.0 — jalon 12 (protocole 7)
+
+- **Déplacer un rôle entier** vers un salon.
+- **Changer son pseudo** soi-même (le pseudo de l'écran de connexion reste prioritaire, sauf pseudo imposé).
+- **Avatars** (images recadrées et réduites, gardées en mémoire sur le serveur seulement).
+
+## 0.11.0 — jalon 11 (protocole 6)
+
+- **Déplacements forcés** (une ou plusieurs personnes, même vers un salon fermé ou plein) et **mise au silence imposée** (une personne, un salon, un rôle) ; sélection multiple et glisser-déposer.
+- Nouvelles permissions `move_users` et `mute_users` à accorder dans l'Admin Node sur un serveur existant.
+
+## 0.10.0 — jalon 10 (protocole 5)
+
+- **Admin Node** : gestion des salons et éditeur graphique de rôles et permissions, avec garde-fous côté serveur.
+- Mots de passe de salon enregistrés hachés.
+
+## 0.9.0 — jalon 9 (protocole 4)
+
+- Destinataires de chuchotement retenus par **identifiant** (renommer ne casse plus rien).
+- **Messages privés** en onglets, sans conservation côté serveur.
+- Numéros de version affichés (client et serveur).
+
+## Avant
+
+Jalons 1 à 8 : protocole et relais UDP chiffré, client console, mot de passe, salons et chat, application de bureau, push-to-talk, reconnexion automatique, identités, rôles et permissions,
+chuchotements et annonces forcées, avertissement de version incompatible, déploiement Windows.

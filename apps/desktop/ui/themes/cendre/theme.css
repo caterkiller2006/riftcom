@@ -1,0 +1,36 @@
+/* Thème « Cendre » — Gris doux et bleu acier, pour les longues sessions.
+   Format des couleurs : trois nombres « R G B ». Voir le README (« Créer un thème »). */
+:root {
+  color-scheme: dark;
+  /* Fonds : page, panneaux, éléments en relief, survol */
+  --bg-base: 46 49 54;
+  --bg-surface: 34 38 41;
+  --bg-elevated: 58 63 69;
+  --bg-hover: 70 75 82;
+  /* Bordures */
+  --border-subtle: 59 64 71;
+  --border-strong: 80 86 96;
+  /* Texte : du plus marqué au plus discret ; barre de niveau éteinte */
+  --text-1: 242 243 245;
+  --text-2: 219 222 225;
+  --text-2b: 196 201 208;
+  --text-3: 166 173 183;
+  --text-4: 139 146 157;
+  --text-5: 109 116 128;
+  --level-off: 74 79 88;
+  /* Accent : bouton plein, teinte, texte accentué (2 niveaux), texte sur l'accent */
+  --accent: 59 143 184;
+  --accent-soft: 59 143 184;
+  --accent-text: 124 195 230;
+  --accent-text-hi: 168 216 240;
+  --on-accent: 255 255 255;
+  /* États (vert, rouge, ambre, violet) : nuance de texte normale puis claire */
+  --ok: 52 211 153;
+  --ok-hi: 110 231 183;
+  --err: 251 113 133;
+  --err-hi: 253 164 175;
+  --warn: 251 191 36;
+  --warn-hi: 252 211 77;
+  --violet: 167 139 250;
+  --violet-hi: 196 181 253;
+}

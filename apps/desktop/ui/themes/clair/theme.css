@@ -1,0 +1,36 @@
+/* Thème « Clair » — Fonds clairs, texte bleu nuit et accent bleu soutenu.
+   Format des couleurs : trois nombres « R G B ». Voir le README (« Créer un thème »). */
+:root {
+  color-scheme: light;
+  /* Fonds : page, panneaux, éléments en relief, survol */
+  --bg-base: 244 246 250;
+  --bg-surface: 255 255 255;
+  --bg-elevated: 238 241 246;
+  --bg-hover: 227 232 240;
+  /* Bordures */
+  --border-subtle: 213 219 230;
+  --border-strong: 185 194 211;
+  /* Texte : du plus marqué au plus discret ; barre de niveau éteinte */
+  --text-1: 22 27 38;
+  --text-2: 47 58 82;
+  --text-2b: 59 70 94;
+  --text-3: 71 80 102;
+  --text-4: 107 116 136;
+  --text-5: 138 147 166;
+  --level-off: 207 214 227;
+  /* Accent : bouton plein, teinte, texte accentué (2 niveaux), texte sur l'accent */
+  --accent: 36 87 214;
+  --accent-soft: 36 87 214;
+  --accent-text: 29 79 196;
+  --accent-text-hi: 22 63 160;
+  --on-accent: 255 255 255;
+  /* États (vert, rouge, ambre, violet) : nuance de texte normale puis claire */
+  --ok: 21 128 61;
+  --ok-hi: 22 101 52;
+  --err: 198 40 40;
+  --err-hi: 153 27 27;
+  --warn: 163 90 0;
+  --warn-hi: 133 77 14;
+  --violet: 109 63 201;
+  --violet-hi: 91 33 182;
+}

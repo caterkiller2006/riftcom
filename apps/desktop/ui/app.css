@@ -1,0 +1,104 @@
+/* Polices embarquées : aucune requête vers Internet. */
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/inter-400.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 500; font-display: swap; src: url('fonts/inter-500.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/inter-600.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 700; font-display: swap; src: url('fonts/inter-700.woff2') format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/jetbrains-mono-400.woff2') format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 500; font-display: swap; src: url('fonts/jetbrains-mono-500.woff2') format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/jetbrains-mono-600.woff2') format('woff2'); }
+
+/*
+ * Variables de thème. Ces valeurs (thème « Riftcom sombre ») s'appliquent tant qu'aucun thème ne les remplace :
+ * un thème est un fichier CSS qui redéfinit tout ou partie de ces variables dans :root (voir README, « Créer un thème »).
+ * Chaque couleur s'écrit sous la forme « R G B » (trois nombres séparés par des espaces).
+ */
+:root {
+  color-scheme: dark;
+  /* Fonds : page, panneaux, éléments en relief (champs, cartes), survol. */
+  --bg-base: 15 17 23; --bg-surface: 22 25 34; --bg-elevated: 30 34 46; --bg-hover: 38 43 59;
+  /* Bordures : fines, et marquées. */
+  --border-subtle: 35 40 54; --border-strong: 47 54 74;
+  /* Texte : principal, secondaire (2 et 2b), discret, très discret, très très discret ; barre de niveau éteinte. */
+  --text-1: 255 255 255; --text-2: 226 232 240; --text-2b: 203 213 225; --text-3: 148 163 184; --text-4: 100 116 139; --text-5: 71 85 105; --level-off: 51 65 85;
+  /* Accent : boutons pleins, teinte (fonds légers, bordures, anneaux), texte accentué (2 niveaux), texte posé sur l'accent. */
+  --accent: 59 130 246; --accent-soft: 14 165 233; --accent-text: 56 189 248; --accent-text-hi: 125 211 252; --on-accent: 255 255 255;
+  /* États : vert, rouge, ambre, violet (nuance de texte normale et claire). Gardent leur sens dans tous les thèmes. */
+  --ok: 52 211 153; --ok-hi: 110 231 183; --err: 251 113 133; --err-hi: 253 164 175;
+  --warn: 251 191 36; --warn-hi: 252 211 77; --violet: 167 139 250; --violet-hi: 196 181 253;
+  /* Polices. */
+  --font-sans: 'Inter'; --font-mono: 'JetBrains Mono';
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: rgb(var(--bg-base)); }
+::-webkit-scrollbar-thumb { background: rgb(var(--border-subtle)); border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: rgb(var(--border-strong)); }
+
+/* Pastille de couleur d'un rôle : un fin contour la garde visible même si sa couleur est proche du fond. */
+.role-dot { box-shadow: 0 0 0 1px rgb(var(--text-4) / 0.55); }
+
+/* Anneau « en train de parler » */
+@keyframes speaking-pulse {
+  0%, 100% { box-shadow: 0 0 0 2px #10b981, 0 0 8px rgba(16, 185, 129, 0.6); }
+  50% { box-shadow: 0 0 0 2px #34d399, 0 0 14px rgba(16, 185, 129, 0.85); }
+}
+.speaking-ring { animation: speaking-pulse 1.4s ease-in-out infinite; }
+
+/* Curseurs */
+input[type="range"] { -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; }
+input[type="range"]:disabled { opacity: 0.4; cursor: not-allowed; }
+input[type="range"]::-webkit-slider-runnable-track { height: 5px; border-radius: 9999px; background: rgb(var(--border-strong)); }
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 50%;
+  background: rgb(var(--accent-text)); border: 2px solid rgb(var(--bg-base)); margin-top: -4.5px;
+  box-shadow: 0 0 6px rgb(var(--accent-text) / 0.5); transition: transform 0.15s ease;
+}
+input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+
+/* Firefox / WebKit sans préfixe (WebView2 et WebKitGTK utilisent les règles -webkit- ci-dessus) */
+input[type="range"]::-moz-range-track { height: 5px; border-radius: 9999px; background: rgb(var(--border-strong)); }
+input[type="range"]::-moz-range-thumb {
+  width: 12px; height: 12px; border-radius: 50%; background: rgb(var(--accent-text)); border: 2px solid rgb(var(--bg-base));
+  box-shadow: 0 0 6px rgb(var(--accent-text) / 0.5);
+}
+
+select option { background: rgb(var(--bg-surface)); color: rgb(var(--text-2)); }
+
+/* Notifications */
+@keyframes slideInRight { from { transform: translateX(120%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+@keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+.toast-enter { animation: slideInRight 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.toast-exit { animation: fadeOut 0.25s ease forwards; }
+
+.view-fade { animation: fadeIn 0.2s ease-out; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ---- Disposition : largeurs réglables (variables posées par app.js), menu réduit aux icônes, volet de droite masquable ---- */
+#nav-aside { width: var(--nav-w, 14rem); }
+#list-pane { width: var(--list-w, 18rem); }
+#insp-pane { width: var(--insp-w, 18rem); }
+@media (max-width: 767px) { #nav-aside { width: 4rem; } }
+.nav-collapsed #nav-aside { width: 4rem; }
+/* Menu réduit (choix de l'utilisateur ou fenêtre étroite) : logo non déformé, icônes centrées dans leur surlignage. */
+.nav-collapsed #nav-aside > div > div:first-child { padding-left: 0; padding-right: 0; justify-content: center; gap: 0; }
+.nav-collapsed #nav-aside img { max-width: none; width: 2.25rem; height: 2.25rem; flex: none; object-fit: contain; }
+.nav-collapsed #nav-aside nav, .nav-collapsed #nav-aside > div:last-child { padding-left: .5rem; padding-right: .5rem; }
+.nav-collapsed #nav-aside button { justify-content: center; gap: 0; padding-left: 0; padding-right: 0; position: relative; }
+.nav-collapsed #nav-aside #dm-badge { position: absolute; top: 2px; right: 2px; min-width: 14px; height: 14px; font-size: 9px; padding: 0 3px; }
+@media (max-width: 767px) {
+  #nav-aside > div > div:first-child { padding-left: 0; padding-right: 0; justify-content: center; gap: 0; }
+  #nav-aside img { max-width: none; width: 2.25rem; height: 2.25rem; flex: none; object-fit: contain; }
+  #nav-aside nav, #nav-aside > div:last-child { padding-left: .5rem; padding-right: .5rem; }
+  #nav-aside button { justify-content: center; gap: 0; padding-left: 0; padding-right: 0; position: relative; }
+  #nav-aside #dm-badge { position: absolute; top: 2px; right: 2px; min-width: 14px; height: 14px; font-size: 9px; padding: 0 3px; }
+}
+.nav-collapsed [data-nav-label] { display: none !important; }
+.nav-collapsed .splitter[data-split="nav"] { display: none; }
+.nav-collapsed .nav-chevron { transform: rotate(180deg); }
+.insp-hidden #insp-pane, .insp-hidden .splitter[data-split="insp"] { display: none !important; }
+@media (max-width: 767px) { .splitter[data-split="nav"] { display: none; } }
+/* Séparateur : invisible, large de 0 ; une zone de saisie de 8 px s'allume au survol. */
+.splitter { position: relative; width: 0; flex: none; z-index: 30; cursor: col-resize; outline: none; }
+.splitter::before { content: ''; position: absolute; top: 0; bottom: 0; left: -4px; width: 8px; transition: background-color .15s; }
+.splitter:hover::before, .splitter.active::before, .splitter:focus-visible::before { background: rgb(var(--accent-soft) / 0.4); }
+body.resizing, body.resizing * { cursor: col-resize !important; user-select: none !important; }

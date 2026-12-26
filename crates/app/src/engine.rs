@@ -1,0 +1,1202 @@
+//! Le moteur : une session à la fois, pilotée par un thread « superviseur » qui possède aussi les flux audio
+//! (les flux `cpal` ne peuvent pas changer de thread). Les commandes simples (chat, muet…) agissent
+//! directement sur la `Session` ; la connexion, la déconnexion et les changements de périphériques
+//! passent par le superviseur.
+
+use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::{Arc, Mutex};
+use std::thread::{self, JoinHandle};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+use cpal::traits::{DeviceTrait, HostTrait};
+use riftcom_client::net::{self, ConnectError, TxControls};
+use riftcom_client::session::Session;
+use riftcom_client::state::Event;
+use riftcom_client::trust::{KnownServers, Trust};
+use riftcom_client::audio;
+use riftcom_client::identity_store;
+use riftcom_protocol::{fingerprint, perm, DenyReason, PasswordChange, Secret, SilenceTarget, WhisperTarget, NO_PARENT};
+use serde::Deserialize;
+
+use crate::dto::*;
+use crate::ptt::{self, KeySource, PttWatcher, SystemKeys};
+use crate::settings::Settings;
+
+type Emit = Arc<dyn Fn(UiEvent) + Send + Sync>;
+
+/// Délai laissé à l'utilisateur pour répondre à une question d'empreinte.
+const TRUST_TIMEOUT: Duration = Duration::from_secs(120);
+const STATE_THROTTLE: Duration = Duration::from_millis(50);
+const MIC_PERIOD: Duration = Duration::from_millis(100);
+const PERIODIC_REFRESH: Duration = Duration::from_secs(1);
+const PTT_POLL: Duration = Duration::from_millis(10);
+/// Délais entre les tentatives de reconnexion (le dernier se répète).
+const RECONNECT_DELAYS_S: [u64; 7] = [2, 3, 5, 8, 13, 20, 30];
+
+#[derive(Debug, Clone)]
+pub struct EngineConfig {
+    /// Dossier des réglages et des empreintes de serveurs.
+    pub config_dir: PathBuf,
+    /// `false` : aucun accès aux périphériques audio (tests, machines sans son).
+    pub audio: bool,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct ConnectRequest {
+    pub address: String,
+    pub nick: String,
+    #[serde(default)]
+    pub password: String,
+    /// Clé de privilège (usage unique) : donne un rôle à ton identité sur ce serveur.
+    #[serde(default)]
+    pub token: String,
+}
+
+enum Cmd {
+    Connect(ConnectRequest),
+    Disconnect,
+    ApplyAudio,
+    Shutdown,
+}
+
+struct Shared {
+    emit: Emit,
+    cfg: EngineConfig,
+    settings: Mutex<Settings>,
+    session: Mutex<Option<Arc<Session>>>,
+    server_label: Mutex<String>,
+    trust_reply: Mutex<Option<Sender<bool>>>,
+    dirty: AtomicBool,
+    /// Touche de push-to-talk en vigueur (`None` : détection de voix).
+    ptt_key: Arc<Mutex<Option<String>>>,
+    /// Touches des profils de chuchotement : (numéro de profil, touche).
+    whisper_keys: Arc<Mutex<Vec<(u8, String)>>>,
+    /// Raccourcis de bascule (micro, son).
+    shortcuts: Arc<Mutex<Vec<(ptt::Shortcut, String)>>>,
+    /// Dernier mot de passe de salon saisi, mémorisé s'il a permis d'entrer (pour la reconnexion).
+    pending_channel_pw: Mutex<Option<(u32, String)>>,
+    /// Pseudo demandé avec `set_nick`, en attente de la confirmation du serveur (avant de l'enregistrer dans les réglages).
+    pending_nick: Mutex<Option<String>>,
+}
+
+fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+fn unix_now() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+}
+
+pub struct Engine {
+    shared: Arc<Shared>,
+    cmd: Sender<Cmd>,
+    thread: Mutex<Option<JoinHandle<()>>>,
+}
+
+impl Engine {
+    pub fn start(cfg: EngineConfig, emit: impl Fn(UiEvent) + Send + Sync + 'static) -> Engine {
+        // Première utilisation après le passage d'OpenVox à Riftcom : reprise de l'ancien dossier (identité, réglages…).
+        if cfg.config_dir == riftcom_client::trust::config_dir() {
+            riftcom_client::trust::migrate_legacy_config_default();
+        }
+        let settings = Settings::load(&cfg.config_dir);
+        let initial_ptt = settings.effective_ptt_key();
+        let initial_whisper_keys = settings.whisper_keys();
+        let initial_shortcuts = settings.shortcuts();
+        let shared = Arc::new(Shared {
+            emit: Arc::new(emit),
+            cfg,
+            settings: Mutex::new(settings),
+            session: Mutex::new(None),
+            server_label: Mutex::new(String::new()),
+            trust_reply: Mutex::new(None),
+            dirty: AtomicBool::new(false),
+            ptt_key: Arc::new(Mutex::new(initial_ptt)),
+            whisper_keys: Arc::new(Mutex::new(initial_whisper_keys)),
+            shortcuts: Arc::new(Mutex::new(initial_shortcuts)),
+            pending_channel_pw: Mutex::new(None),
+            pending_nick: Mutex::new(None),
+        });
+        let (tx, rx) = mpsc::channel();
+        let s = shared.clone();
+        let thread = thread::Builder::new().name("riftcom-engine".into()).spawn(move || supervisor(s, rx)).expect("thread du moteur");
+        Engine { shared, cmd: tx, thread: Mutex::new(Some(thread)) }
+    }
+
+    // ------------------------------------------------------------ connexion
+
+    pub fn connect(&self, req: ConnectRequest) {
+        let _ = self.cmd.send(Cmd::Connect(req));
+    }
+
+    pub fn disconnect(&self) {
+        let _ = self.cmd.send(Cmd::Disconnect);
+    }
+
+    /// Réponse de l'utilisateur à une question d'empreinte (`UiEvent::Trust`).
+    pub fn trust_decision(&self, accept: bool) {
+        if let Some(tx) = lock(&self.shared.trust_reply).take() {
+            let _ = tx.send(accept);
+        }
+    }
+
+    fn session(&self) -> Result<Arc<Session>, String> {
+        lock(&self.shared.session).clone().ok_or_else(|| "Pas connecté à un serveur.".to_string())
+    }
+
+    // ------------------------------------------------------------ commandes en cours de session
+
+    pub fn say(&self, text: &str) -> Result<(), String> {
+        self.session()?.say(text);
+        Ok(())
+    }
+
+    /// Message privé à une personne, désignée par son identifiant (`UserDto::uid`) : on retrouve sa session actuelle au
+    /// moment de l'envoi, ce qui marche même si elle s'est reconnectée ou a changé de pseudo.
+    pub fn send_private(&self, uid: &str, text: &str) -> Result<(), String> {
+        let session = self.session()?;
+        let uid = crate::settings::uid_from_hex(uid).ok_or("Destinataire inconnu.")?;
+        let text = text.trim();
+        if text.is_empty() {
+            return Err("Message vide.".into());
+        }
+        let target = session.snapshot().session_of_uid(uid).ok_or("Cet utilisateur n'est plus connecté : message non envoyé.")?;
+        session.send_private(target, text);
+        Ok(())
+    }
+
+    pub fn join_channel(&self, channel: u32, password: &str) -> Result<(), String> {
+        let session = self.session()?;
+        *lock(&self.shared.pending_channel_pw) = (!password.is_empty()).then(|| (channel, password.to_string()));
+        session.join_channel_with_password(channel, password);
+        Ok(())
+    }
+
+    /// Exclut un utilisateur (selon tes permissions et ton rôle). Le serveur répond par une notice.
+    pub fn kick(&self, session: u32, reason: &str) -> Result<(), String> {
+        self.session()?.kick(session, reason);
+        Ok(())
+    }
+
+    pub fn ban(&self, session: u32, reason: &str) -> Result<(), String> {
+        self.session()?.ban(session, reason);
+        Ok(())
+    }
+
+    /// Impose un pseudo ; vide : lève l'imposition.
+    pub fn rename_user(&self, session: u32, nick: &str) -> Result<(), String> {
+        self.session()?.rename_user(session, nick);
+        Ok(())
+    }
+
+    pub fn set_group(&self, session: u32, group: &str, member: bool) -> Result<(), String> {
+        self.session()?.set_group(session, group, member);
+        Ok(())
+    }
+
+    // ------------------------------------------------------------ administration (le serveur vérifie les droits)
+
+    /// Crée (`id` = 0) ou modifie un salon. `password` : `None` = inchangé, `Some("")` = retirer, sinon nouveau mot de passe.
+    #[allow(clippy::too_many_arguments)]
+    pub fn save_channel(&self, id: u32, parent: Option<u32>, name: &str, max_users: u16, bitrate_kbps: u16, password: Option<&str>, groups: Vec<String>) -> Result<(), String> {
+        let change = match password {
+            None => PasswordChange::Keep,
+            Some("") => PasswordChange::Clear,
+            Some(p) => PasswordChange::Set(Secret(p.to_string())),
+        };
+        self.session()?.save_channel(id, parent.unwrap_or(NO_PARENT), name.trim(), max_users, bitrate_kbps, change, groups);
+        Ok(())
+    }
+
+    pub fn move_channel(&self, id: u32, parent: Option<u32>, index: u16) -> Result<(), String> {
+        self.session()?.move_channel(id, parent.unwrap_or(NO_PARENT), index);
+        Ok(())
+    }
+
+    pub fn delete_channel(&self, id: u32) -> Result<(), String> {
+        self.session()?.delete_channel(id);
+        Ok(())
+    }
+
+    pub fn set_default_channel(&self, id: u32) -> Result<(), String> {
+        self.session()?.set_default_channel(id);
+        Ok(())
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn save_group(&self, is_new: bool, name: &str, display: &str, color: &str, priority: u16, permissions: Vec<String>) -> Result<(), String> {
+        self.session()?.save_group(is_new, name.trim(), display.trim(), color.trim(), priority, permissions);
+        Ok(())
+    }
+
+    /// Déplace ces utilisateurs (par session) dans un salon, même fermé. Le serveur vérifie droits et priorités.
+    pub fn move_users(&self, sessions: Vec<u32>, channel: u32) -> Result<(), String> {
+        if sessions.is_empty() {
+            return Err("Aucun utilisateur sélectionné.".into());
+        }
+        self.session()?.move_users(sessions, channel);
+        Ok(())
+    }
+
+    /// Demande au serveur la liste des bannis (permission « ban ») ; elle arrive ensuite dans `StateDto::bans`.
+    pub fn request_bans(&self) -> Result<(), String> {
+        self.session()?.request_bans();
+        Ok(())
+    }
+
+    /// Demande une clé de privilège à usage unique pour ce rôle (le serveur vérifie droits et priorité) ; elle arrive par
+    /// `UiEvent::TokenCreated`.
+    pub fn create_token(&self, group: &str) -> Result<(), String> {
+        self.session()?.create_token(group.trim());
+        Ok(())
+    }
+
+    /// Demande la liste des salons en JSON (`UiEvent::ChannelsExported`), avec ou sans mots de passe hachés.
+    pub fn export_channels(&self, passwords: bool) -> Result<(), String> {
+        self.session()?.request_channels_export(passwords);
+        Ok(())
+    }
+
+    /// Envoie une liste de salons en JSON ; `replace` supprime les salons absents du fichier. Résultat : `UiEvent::ChannelsImported`.
+    pub fn import_channels(&self, json: &str, replace: bool) -> Result<(), String> {
+        if json.trim().is_empty() {
+            return Err("Le fichier est vide.".into());
+        }
+        if !self.session()?.import_channels(json, replace) {
+            return Err(format!("Fichier trop gros (maximum {} Ko).", riftcom_protocol::MAX_DOC / 1024));
+        }
+        Ok(())
+    }
+
+    /// Lève le bannissement d'une personne (identifiant en hexadécimal, comme dans `BanDto::uid`).
+    pub fn unban(&self, uid: &str) -> Result<(), String> {
+        let uid = crate::settings::uid_from_hex(uid).ok_or("Identifiant invalide.")?;
+        self.session()?.unban(uid);
+        Ok(())
+    }
+
+    /// Déplace tous les membres connectés d'un rôle (nom interne) dans un salon, même fermé.
+    pub fn move_group(&self, group: &str, channel: u32) -> Result<(), String> {
+        self.session()?.move_group(group, channel);
+        Ok(())
+    }
+
+    /// Change mon pseudo. Le serveur peut refuser (pseudo imposé, trop de changements) : il répond alors par une notice.
+    /// Une fois accepté, le pseudo est aussi mémorisé dans les réglages : c'est celui de l'écran de connexion.
+    pub fn set_nick(&self, nick: &str) -> Result<(), String> {
+        let nick = nick.trim();
+        if !riftcom_protocol::validate_nick(nick) {
+            return Err("Pseudo invalide (1 à 32 caractères, sans caractère spécial).".into());
+        }
+        let session = self.session()?;
+        *lock(&self.shared.pending_nick) = Some(nick.to_string());
+        session.set_nick(nick);
+        Ok(())
+    }
+
+    /// Choisit mon avatar (image PNG, JPEG ou WebP déjà réduite par l'interface, 48 Ko au plus), en base64.
+    /// Il est gardé sur cet ordinateur et renvoyé automatiquement à chaque connexion.
+    pub fn set_avatar(&self, data_b64: &str) -> Result<(), String> {
+        let data = crate::b64::decode(data_b64).ok_or("Image illisible.")?;
+        let hash = crate::avatars::validate(&data)?;
+        crate::avatars::save_own(&self.shared.cfg.config_dir, &data)?;
+        crate::avatars::store_cached(&self.shared.cfg.config_dir, &hash, &data);
+        if let Ok(session) = self.session() {
+            session.set_avatar(&data);
+        }
+        Ok(())
+    }
+
+    /// Retire mon avatar.
+    pub fn clear_avatar(&self) {
+        crate::avatars::remove_own(&self.shared.cfg.config_dir);
+        if let Ok(session) = self.session() {
+            session.set_avatar(&[]);
+        }
+    }
+
+    /// Retire l'avatar d'un autre utilisateur (modération).
+    pub fn remove_avatar(&self, session: u32) -> Result<(), String> {
+        self.session()?.remove_avatar(session);
+        Ok(())
+    }
+
+    /// Image d'un avatar (empreinte en hexadécimal) sous forme d'URL « data: », si elle est déjà en cache.
+    pub fn avatar_data(&self, hash_hex: &str) -> Option<String> {
+        let hash = crate::avatars::hex_to_hash(hash_hex)?;
+        let data = crate::avatars::load_cached(&self.shared.cfg.config_dir, &hash)?;
+        let mime = riftcom_protocol::sniff_image(&data)?;
+        Some(format!("data:{mime};base64,{}", crate::b64::encode(&data)))
+    }
+
+    /// Réduit au silence ou rétablit : `kind` = « user » (session), « channel » (numéro) ou « group » (nom interne).
+    pub fn silence(&self, kind: &str, id: &str, on: bool) -> Result<(), String> {
+        let target = match kind {
+            "user" => SilenceTarget::User(id.parse().map_err(|_| "Utilisateur invalide.".to_string())?),
+            "channel" => SilenceTarget::Channel(id.parse().map_err(|_| "Salon invalide.".to_string())?),
+            "group" => SilenceTarget::Group(id.to_string()),
+            _ => return Err("Cible inconnue.".into()),
+        };
+        self.session()?.silence(target, on);
+        Ok(())
+    }
+
+    pub fn delete_group(&self, name: &str) -> Result<(), String> {
+        self.session()?.delete_group(name);
+        Ok(())
+    }
+
+    pub fn set_muted(&self, muted: bool) -> Result<(), String> {
+        self.session()?.set_muted(muted);
+        self.shared.dirty.store(true, Ordering::Relaxed);
+        Ok(())
+    }
+
+    pub fn set_deafened(&self, deafened: bool) -> Result<(), String> {
+        self.session()?.set_deafened(deafened);
+        self.shared.dirty.store(true, Ordering::Relaxed);
+        Ok(())
+    }
+
+    pub fn set_user_volume(&self, session: u32, percent: u32) -> Result<(), String> {
+        self.session()?.set_user_volume(session, percent);
+        self.shared.dirty.store(true, Ordering::Relaxed);
+        Ok(())
+    }
+
+    pub fn set_user_muted(&self, session: u32, muted: bool) -> Result<(), String> {
+        self.session()?.set_user_muted_locally(session, muted);
+        self.shared.dirty.store(true, Ordering::Relaxed);
+        Ok(())
+    }
+
+    /// Essai du niveau du micro pendant qu'on règle (non enregistré : `save_settings` le fait, et « Annuler » rétablit l'ancien).
+    pub fn preview_mic_gain(&self, percent: u32) {
+        if let Ok(session) = self.session() {
+            session.tx_controls().set_gain_percent(percent);
+        }
+    }
+
+    /// Essai de la réduction de bruit pendant qu'on règle (même principe que le niveau du micro).
+    pub fn preview_noise_suppression(&self, on: bool) {
+        if let Ok(session) = self.session() {
+            session.tx_controls().set_noise_suppression(on);
+        }
+    }
+
+    /// Volume général (0 à 100) ; mémorisé dans les réglages.
+    pub fn set_master_volume(&self, percent: u32) {
+        let percent = percent.min(100);
+        {
+            let mut s = lock(&self.shared.settings);
+            s.master_volume = percent;
+            let _ = s.save(&self.shared.cfg.config_dir);
+        }
+        if let Ok(session) = self.session() {
+            session.set_master_volume(percent);
+            self.shared.dirty.store(true, Ordering::Relaxed);
+        }
+    }
+
+    // ------------------------------------------------------------ réglages
+
+    pub fn settings(&self) -> Settings {
+        lock(&self.shared.settings).clone()
+    }
+
+    pub fn update_settings(&self, new: Settings) -> Result<(), String> {
+        let new = new.sanitized();
+        let devices_changed = {
+            let mut cur = lock(&self.shared.settings);
+            let changed = cur.input_device != new.input_device || cur.output_device != new.output_device;
+            *cur = new.clone();
+            changed
+        };
+        new.save(&self.shared.cfg.config_dir).map_err(|e| format!("Impossible d'enregistrer les réglages : {e}"))?;
+        if let Ok(session) = self.session() {
+            session.tx_controls().set_vad(new.vad);
+            session.tx_controls().set_gain_percent(new.mic_gain);
+            session.tx_controls().set_noise_suppression(new.noise_suppression);
+            session.set_master_volume(new.master_volume);
+        }
+        *lock(&self.shared.ptt_key) = new.effective_ptt_key();
+        *lock(&self.shared.whisper_keys) = new.whisper_keys();
+        *lock(&self.shared.shortcuts) = new.shortcuts();
+        self.shared.dirty.store(true, Ordering::Relaxed); // profils de chuchotement à ré-enregistrer
+        if devices_changed {
+            let _ = self.cmd.send(Cmd::ApplyAudio);
+        }
+        Ok(())
+    }
+
+    /// Attend (10 s au plus) que l'utilisateur appuie sur une touche, un bouton de souris ou une combinaison, puis la
+    /// relâche, et la signale par `UiEvent::KeyCaptured` (« V », « LControl+V »…). Échap annule.
+    pub fn capture_key(&self) {
+        let emit = self.shared.emit.clone();
+        let _ = thread::Builder::new().name("riftcom-capture".into()).spawn(move || {
+            let result = match SystemKeys::new() {
+                None => KeyCaptureDto { key: None, message: Some("Impossible de lire le clavier sur ce système.".into()) },
+                Some(mut src) => {
+                    let key = ptt::capture_combo(&mut src, Duration::from_secs(10), Duration::from_millis(15), &AtomicBool::new(false));
+                    let message = key.is_none().then(|| "Aucune touche choisie.".to_string());
+                    KeyCaptureDto { key, message }
+                }
+            };
+            emit(UiEvent::KeyCaptured(result));
+        });
+    }
+
+    pub fn list_devices(&self) -> DevicesDto {
+        let host = cpal::default_host();
+        let names = |it: Result<Vec<cpal::Device>, _>| -> Vec<String> {
+            it.map(|v: Vec<cpal::Device>| v.iter().filter_map(|d| d.name().ok()).collect()).unwrap_or_default()
+        };
+        DevicesDto {
+            inputs: names(host.input_devices().map(|i| i.collect())),
+            outputs: names(host.output_devices().map(|i| i.collect())),
+            default_input: host.default_input_device().and_then(|d| d.name().ok()),
+            default_output: host.default_output_device().and_then(|d| d.name().ok()),
+        }
+    }
+
+    /// État actuel (pour initialiser l'interface).
+    pub fn state(&self) -> StateDto {
+        match self.session() {
+            Ok(s) => build_state(&self.shared, &s),
+            Err(_) => StateDto { master_volume: lock(&self.shared.settings).master_volume, ..StateDto::default() },
+        }
+    }
+
+    pub fn shutdown(&self) {
+        // Une question d'empreinte sans réponse bloquerait le superviseur : on la refuse pour pouvoir quitter tout de suite.
+        self.trust_decision(false);
+        let _ = self.cmd.send(Cmd::Shutdown);
+        if let Some(t) = lock(&self.thread).take() {
+            let _ = t.join();
+        }
+    }
+}
+
+impl Drop for Engine {
+    fn drop(&mut self) {
+        self.shutdown();
+    }
+}
+
+// ====================================================================== superviseur
+
+/// Flux audio (leurs `Drop` arrêtent capture et lecture).
+struct AudioRig {
+    _input: Option<cpal::Stream>,
+    _output: Option<cpal::Stream>,
+    stop: Arc<AtomicBool>,
+    worker: Option<JoinHandle<()>>,
+}
+
+impl Drop for AudioRig {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Relaxed);
+        if let Some(w) = self.worker.take() {
+            let _ = w.join();
+        }
+    }
+}
+
+fn start_audio(session: &Arc<Session>, settings: &Settings) -> (AudioRig, Vec<String>) {
+    let mut warnings = Vec::new();
+    let stop = Arc::new(AtomicBool::new(false));
+    let mut rig = AudioRig { _input: None, _output: None, stop: stop.clone(), worker: None };
+
+    match audio::pick_output(settings.output_device.as_deref()).and_then(|d| {
+        let cfg = audio::output_config(&d)?;
+        audio::start_playback(&d, &cfg, session.playout())
+    }) {
+        Ok(stream) => rig._output = Some(stream),
+        Err(e) => warnings.push(format!("Sortie audio indisponible, tu ne pourras pas entendre : {e}")),
+    }
+
+    let input = audio::pick_input(settings.input_device.as_deref()).and_then(|d| {
+        let cfg = audio::input_config(&d)?;
+        let (ptx, prx) = mpsc::channel::<Vec<f32>>();
+        let stream = audio::start_capture(&d, &cfg, ptx)?;
+        let tx = session.transmitter(cfg.sample_rate().0, settings.vad, false)?;
+        Ok((stream, prx, tx))
+    });
+    match input {
+        Ok((stream, prx, mut tx)) => {
+            rig._input = Some(stream);
+            let stop = stop.clone();
+            rig.worker = thread::Builder::new()
+                .name("riftcom-mic".into())
+                .spawn(move || {
+                    while !stop.load(Ordering::Relaxed) {
+                        if let Ok(chunk) = prx.recv_timeout(Duration::from_millis(200)) {
+                            tx.feed(&chunk);
+                        }
+                    }
+                })
+                .ok();
+        }
+        Err(e) => warnings.push(format!("Micro indisponible, tu es en écoute seule : {e}")),
+    }
+    (rig, warnings)
+}
+
+/// Ce qu'on rétablit après une reconnexion automatique.
+struct Restore {
+    channel: Option<u32>,
+    passwords: HashMap<u32, String>,
+    muted: bool,
+    deafened: bool,
+}
+
+struct Reconnect {
+    req: ConnectRequest,
+    attempt: u32,
+    next_try: Instant,
+    restore: Restore,
+}
+
+struct Running {
+    session: Arc<Session>,
+    rig: Option<AudioRig>,
+    _ptt: Option<PttWatcher>,
+    controls: Arc<TxControls>,
+    req: ConnectRequest,
+    restore: Option<Restore>,
+    /// Mots de passe des salons protégés où l'on est entré.
+    passwords: HashMap<u32, String>,
+    prev_users: HashMap<u32, (String, u32)>,
+    last_speaking: HashSet<u32>,
+    last_self_speaking: bool,
+    last_state_emit: Instant,
+    last_mic_emit: Instant,
+    last_periodic: Instant,
+    /// Profils de chuchotement déjà enregistrés sur le serveur (index = numéro − 1).
+    whisper_sent: Vec<Option<(bool, Vec<WhisperTarget>)>>,
+    whisper_status: Vec<WhisperStatusDto>,
+    /// Dernière annonce forcée entendue (pour le bandeau).
+    announce: Option<(u32, Instant)>,
+    last_announce_shown: Option<u32>,
+    last_whisper_slot: u8,
+}
+
+enum Outcome {
+    Connected(Box<Running>),
+    /// Échec qui peut passer (réseau, serveur plein) : on réessaiera en cas de reconnexion.
+    Retry(String),
+    /// Échec définitif (mot de passe, identité du serveur, saisie invalide).
+    Fatal(String),
+}
+
+fn empty_state(shared: &Shared) -> UiEvent {
+    UiEvent::State(StateDto { master_volume: lock(&shared.settings).master_volume, ..StateDto::default() })
+}
+
+fn supervisor(shared: Arc<Shared>, rx: Receiver<Cmd>) {
+    let mut running: Option<Running> = None;
+    let mut reconnect: Option<Reconnect> = None;
+    loop {
+        match rx.recv_timeout(Duration::from_millis(25)) {
+            Ok(Cmd::Connect(req)) => {
+                reconnect = None;
+                if let Some(r) = running.take() {
+                    teardown(&shared, r, Some("Déconnecté."));
+                }
+                match do_connect(&shared, req, None) {
+                    Outcome::Connected(r) => running = Some(*r),
+                    Outcome::Retry(m) | Outcome::Fatal(m) => status(&shared, "disconnected", m),
+                }
+            }
+            Ok(Cmd::Disconnect) => {
+                if reconnect.take().is_some() {
+                    status(&shared, "disconnected", "Déconnecté.");
+                    (shared.emit)(empty_state(&shared));
+                }
+                if let Some(r) = running.take() {
+                    teardown(&shared, r, Some("Déconnecté."));
+                }
+            }
+            Ok(Cmd::ApplyAudio) => {
+                if let Some(r) = running.as_mut() {
+                    r.rig = None; // arrête l'ancien avant d'ouvrir le nouveau
+                    if shared.cfg.audio {
+                        let settings = lock(&shared.settings).clone();
+                        let (rig, warnings) = start_audio(&r.session, &settings);
+                        for w in warnings {
+                            (shared.emit)(UiEvent::Notice(w));
+                        }
+                        r.rig = Some(rig);
+                    }
+                }
+            }
+            Ok(Cmd::Shutdown) | Err(mpsc::RecvTimeoutError::Disconnected) => break,
+            Err(mpsc::RecvTimeoutError::Timeout) => {}
+        }
+
+        // Session en cours : événements, état ; liaison perdue -> reconnexion automatique.
+        let (lost, kicked) = match running.as_mut() {
+            Some(r) => {
+                let kicked = pump(&shared, r);
+                (r.session.is_lost(), kicked)
+            }
+            None => (false, None),
+        };
+        // Exclu par le serveur : session terminée, et surtout pas de reconnexion automatique.
+        if let Some(message) = kicked {
+            if let Some(r) = running.take() {
+                teardown(&shared, r, Some(&message));
+            }
+            continue;
+        }
+        if lost {
+            if let Some(r) = running.take() {
+                let restore = Restore {
+                    channel: r.session.snapshot().current_channel(),
+                    passwords: r.passwords.clone(),
+                    muted: r.session.is_muted(),
+                    deafened: r.session.is_deafened(),
+                };
+                let req = r.req.clone();
+                teardown(&shared, r, None);
+                let delay = RECONNECT_DELAYS_S[0];
+                status(&shared, "reconnecting", format!("Connexion perdue. Nouvelle tentative dans {delay} s…"));
+                reconnect = Some(Reconnect { req, attempt: 0, next_try: Instant::now() + Duration::from_secs(delay), restore });
+            }
+        }
+
+        // Tentative de reconnexion due ?
+        let due = reconnect.as_ref().is_some_and(|rc| Instant::now() >= rc.next_try);
+        if due {
+            let mut rc = reconnect.take().expect("reconnexion en cours");
+            status(&shared, "reconnecting", "Reconnexion en cours…");
+            let restore = Restore {
+                channel: rc.restore.channel,
+                passwords: rc.restore.passwords.clone(),
+                muted: rc.restore.muted,
+                deafened: rc.restore.deafened,
+            };
+            match do_connect(&shared, rc.req.clone(), Some(restore)) {
+                Outcome::Connected(r) => running = Some(*r),
+                Outcome::Retry(m) => {
+                    rc.attempt += 1;
+                    let delay = RECONNECT_DELAYS_S[(rc.attempt as usize).min(RECONNECT_DELAYS_S.len() - 1)];
+                    rc.next_try = Instant::now() + Duration::from_secs(delay);
+                    status(&shared, "reconnecting", format!("{m} Nouvelle tentative dans {delay} s… (essai {})", rc.attempt + 1));
+                    reconnect = Some(rc);
+                }
+                Outcome::Fatal(m) => {
+                    status(&shared, "disconnected", m);
+                    (shared.emit)(empty_state(&shared));
+                }
+            }
+        }
+    }
+    if let Some(r) = running.take() {
+        teardown(&shared, r, Some("Déconnecté."));
+    }
+}
+
+fn status(shared: &Shared, phase: &str, message: impl Into<String>) {
+    (shared.emit)(UiEvent::Status(StatusDto { phase: phase.into(), message: message.into() }));
+}
+
+/// Établit une session. `restore` : `Some` pour une reconnexion automatique (pas de message « Connexion à… »,
+/// et l'état précédent sera rétabli une fois l'état initial reçu).
+fn do_connect(shared: &Arc<Shared>, req: ConnectRequest, restore: Option<Restore>) -> Outcome {
+    let fresh = restore.is_none();
+    let address = req.address.trim().to_string();
+    let nick = req.nick.trim().to_string();
+    if address.is_empty() {
+        return Outcome::Fatal("Indique l'adresse du serveur.".into());
+    }
+    if nick.is_empty() {
+        return Outcome::Fatal("Choisis un pseudo.".into());
+    }
+    if fresh {
+        status(shared, "connecting", format!("Connexion à {address}…"));
+        let mut s = lock(&shared.settings);
+        s.nick = nick.clone();
+        s.address = address.clone();
+        let _ = s.save(&shared.cfg.config_dir);
+    }
+
+    let known = KnownServers::at(shared.cfg.config_dir.join("known_servers.txt"));
+    let mut trust = |host: &str, key: &[u8; 32]| -> bool {
+        let fp = fingerprint(key);
+        let (kind, expected) = match known.check(host, &fp) {
+            Trust::Known => return true,
+            Trust::Unknown => ("unknown", None),
+            Trust::Mismatch { expected } => ("mismatch", Some(expected)),
+        };
+        let (tx, rx) = mpsc::channel();
+        *lock(&shared.trust_reply) = Some(tx); // posé AVANT d'avertir l'interface : pas de réponse perdue
+        (shared.emit)(UiEvent::Trust(TrustPrompt { host: host.into(), fingerprint: fp.clone(), kind: kind.into(), expected }));
+        let accepted = rx.recv_timeout(TRUST_TIMEOUT).unwrap_or(false);
+        *lock(&shared.trust_reply) = None;
+        if accepted {
+            let saved = if kind == "unknown" { known.remember(host, &fp) } else { known.replace(host, &fp) };
+            if let Err(e) = saved {
+                (shared.emit)(UiEvent::Notice(format!("Impossible de mémoriser l'empreinte : {e}")));
+            }
+        }
+        accepted
+    };
+
+    let identity = match identity_store::load_or_create(&shared.cfg.config_dir.join("identity.key")) {
+        Ok(i) => i,
+        Err(e) => return Outcome::Fatal(format!("Identité illisible : {e}")),
+    };
+    let conn = match net::connect(&address, &nick, 0, &req.password, &identity, &req.token, &mut trust) {
+        Ok(c) => c,
+        Err(e) => {
+            let retryable = matches!(e, ConnectError::Io(_) | ConnectError::Timeout(_) | ConnectError::Denied(DenyReason::ServerFull));
+            let msg = format!("Connexion impossible : {e}");
+            return if retryable && !fresh { Outcome::Retry(msg) } else { Outcome::Fatal(msg) };
+        }
+    };
+    let session = match Session::start(conn, false) {
+        Ok(s) => Arc::new(s),
+        Err(e) => return Outcome::Fatal(format!("Connexion impossible : {e}")),
+    };
+
+    let settings = lock(&shared.settings).clone();
+    session.tx_controls().set_vad(settings.vad);
+    session.tx_controls().set_gain_percent(settings.mic_gain);
+    session.tx_controls().set_noise_suppression(settings.noise_suppression);
+    session.set_master_volume(settings.master_volume);
+    let (rig, ptt) = if shared.cfg.audio {
+        let (rig, warnings) = start_audio(&session, &settings);
+        for w in warnings {
+            (shared.emit)(UiEvent::Notice(w));
+        }
+        let notice_emit = shared.emit.clone();
+        let wants_ptt = lock(&shared.ptt_key).is_some() || !lock(&shared.shortcuts).is_empty();
+        let shortcut_session = session.clone();
+        let shortcut_shared = shared.clone();
+        let watcher = Some(PttWatcher::spawn(
+            || SystemKeys::new().map(|s| Box::new(s) as Box<dyn KeySource>),
+            move || {
+                if wants_ptt {
+                    notice_emit(UiEvent::Notice("Push-to-talk et raccourcis indisponibles : le clavier ne peut pas être lu sur ce système.".into()));
+                }
+            },
+            shared.ptt_key.clone(),
+            shared.whisper_keys.clone(),
+            shared.shortcuts.clone(),
+            move |sc| {
+                match sc {
+                    ptt::Shortcut::ToggleMute => shortcut_session.set_muted(!shortcut_session.is_muted()),
+                    ptt::Shortcut::ToggleDeafen => shortcut_session.set_deafened(!shortcut_session.is_deafened()),
+                }
+                shortcut_shared.dirty.store(true, Ordering::Relaxed);
+            },
+            session.tx_controls(),
+            PTT_POLL,
+        ));
+        (Some(rig), watcher)
+    } else {
+        (None, None)
+    };
+    *lock(&shared.server_label) = address.clone();
+    *lock(&shared.session) = Some(session.clone());
+    *lock(&shared.pending_channel_pw) = None;
+    status(shared, "connected", format!("Connecté à {address}"));
+
+    let now = Instant::now();
+    let mut r = Running {
+        controls: session.tx_controls(),
+        session,
+        rig,
+        _ptt: ptt,
+        req: ConnectRequest { address, nick, password: req.password, token: String::new() },
+        restore,
+        passwords: HashMap::new(),
+        prev_users: HashMap::new(),
+        last_speaking: HashSet::new(),
+        last_self_speaking: false,
+        last_state_emit: now - STATE_THROTTLE,
+        last_mic_emit: now,
+        last_periodic: now,
+        whisper_sent: vec![None; 8],
+        whisper_status: Vec::new(),
+        announce: None,
+        last_announce_shown: None,
+        last_whisper_slot: 0,
+    };
+    emit_state(shared, &mut r);
+    Outcome::Connected(Box::new(r))
+}
+
+/// Ferme la session. `message` : `Some` pour informer l'interface (déconnexion définitive),
+/// `None` pour une fermeture silencieuse (une reconnexion automatique suit).
+fn teardown(shared: &Arc<Shared>, r: Running, message: Option<&str>) {
+    *lock(&shared.session) = None;
+    let Running { session, rig, .. } = r;
+    drop(rig); // arrête audio et thread micro
+    session.shutdown();
+    if let Some(m) = message {
+        status(shared, "disconnected", m);
+        (shared.emit)(empty_state(shared));
+    }
+}
+
+// ====================================================================== état et événements
+
+fn build_state(shared: &Shared, session: &Session) -> StateDto {
+    let st = session.snapshot();
+    let speaking = session.speaking();
+    let self_speaking = session.tx_controls().is_speaking();
+    let playout = session.playout();
+    let playout = lock(&playout);
+    let channels = st
+        .channels
+        .values()
+        .map(|c| ChannelDto {
+            id: c.id,
+            parent: (c.parent != NO_PARENT).then_some(c.parent),
+            name: c.name.clone(),
+            max_users: c.max_users,
+            bitrate_kbps: c.bitrate_kbps,
+            has_password: c.has_password,
+            restricted: c.restricted,
+            position: c.position,
+            is_default: c.is_default,
+            access_groups: st.channel_access.get(&c.id).cloned().unwrap_or_default(),
+        })
+        .collect();
+    let users = st
+        .users
+        .values()
+        .map(|u| {
+            let pref = playout.user_pref(u.session);
+            UserDto {
+                session: u.session,
+                uid: crate::settings::uid_to_hex(u.uid),
+                nick: u.nick.clone(),
+                channel: u.channel,
+                muted: if u.session == st.me { session.is_muted() } else { u.muted },
+                deafened: if u.session == st.me { session.is_deafened() } else { u.deafened },
+                speaking: if u.session == st.me { self_speaking } else { speaking.contains(&u.session) },
+                volume: (pref.gain * 100.0).round() as u32,
+                local_muted: pref.muted,
+                loss_percent: playout.loss_percent(u.session),
+                groups: u.groups.clone(),
+                silenced: st.silenced.contains(&u.session),
+                muted_you: st.muted_by.contains(&u.session),
+                avatar: st.avatars.get(&u.session).map(crate::avatars::hash_to_hex).unwrap_or_default(),
+            }
+        })
+        .collect();
+    StateDto {
+        connected: true,
+        server: lock(&shared.server_label).clone(),
+        server_fingerprint: session.server_fingerprint().to_string(),
+        server_version: st.server_version.clone(),
+        me: st.me,
+        current_channel: st.current_channel(),
+        channels,
+        users,
+        bans: st
+            .bans
+            .iter()
+            .map(|b| BanDto { uid: crate::settings::uid_to_hex(b.uid), nick: b.nick.clone(), reason: b.reason.clone(), by: b.by.clone(), at: b.at })
+            .collect(),
+        muted: session.is_muted(),
+        deafened: session.is_deafened(),
+        rtt_ms: session.rtt_ms(),
+        avg_loss_percent: playout.average_loss_percent(),
+        master_volume: (playout.master() * 100.0).round() as u32,
+        groups: {
+            let mut g: Vec<GroupDto> = st
+                .groups
+                .values()
+                .map(|g| GroupDto { name: g.name.clone(), display: g.display.clone(), color: g.color.clone(), priority: g.priority, permissions: st.group_perms.get(&g.name).cloned().unwrap_or_default() })
+                .collect();
+            g.sort_by(|a, b| b.priority.cmp(&a.priority).then_with(|| a.name.cmp(&b.name)));
+            g
+        },
+        my_groups: st.my_groups.clone(),
+        permissions: st.my_permissions.iter().cloned().collect(),
+        my_priority: st.my_priority(),
+        announcement: None,
+        whispering: None,
+        whispers: Vec::new(),
+    }
+}
+
+const ANNOUNCE_LINGER: Duration = Duration::from_millis(2500);
+
+/// Envoie au serveur les profils qui ont changé (nouveaux destinataires en ligne, droits modifiés, réglages…).
+fn sync_whispers(shared: &Shared, r: &mut Running) {
+    let settings = lock(&shared.settings).clone();
+    let st = r.session.snapshot();
+    let fingerprint = r.session.server_fingerprint().to_string();
+    let (may_whisper, may_force) = (st.can(perm::WHISPER), st.can(perm::WHISPER_FORCED));
+    let mut status = Vec::new();
+    for i in 0..8usize {
+        let wanted = settings.whisper_profiles.get(i).and_then(|p| {
+            let targets = crate::targets::resolve(p, &fingerprint, &st);
+            (may_whisper && !targets.is_empty()).then(|| (p.forced && may_force, targets))
+        });
+        if wanted != r.whisper_sent[i] {
+            match &wanted {
+                Some((forced, targets)) => r.session.set_whisper(i as u8 + 1, *forced, targets.clone()),
+                None => r.session.set_whisper(i as u8 + 1, false, Vec::new()),
+            }
+            r.whisper_sent[i] = wanted;
+        }
+        if let Some(p) = settings.whisper_profiles.get(i) {
+            status.push(WhisperStatusDto { slot: i as u8 + 1, name: p.name.clone(), forced: p.forced && may_force, key: p.key.clone(), active: r.whisper_sent[i].is_some() });
+        }
+    }
+    r.whisper_status = status;
+}
+
+/// Reconnaît les destinataires des profils (anciens profils par nom, pseudos et noms de salons changés) et enregistre les
+/// réglages si quelque chose a bougé. Ne fait rien tant que l'état initial du serveur n'est pas complet.
+fn refresh_whisper_targets(shared: &Shared, r: &Running) {
+    let st = r.session.snapshot();
+    if !st.synced {
+        return;
+    }
+    let fingerprint = r.session.server_fingerprint().to_string();
+    let snapshot = {
+        let mut settings = lock(&shared.settings);
+        crate::targets::refresh(&mut settings, &fingerprint, &st).then(|| settings.clone())
+    };
+    if let Some(settings) = snapshot {
+        let _ = settings.save(&shared.cfg.config_dir); // échec d'écriture : sans gravité, ce sera refait
+        (shared.emit)(UiEvent::SettingsChanged);
+    }
+}
+
+fn current_announcement(r: &Running, state: &StateDto) -> Option<AnnouncementDto> {
+    let (session, at) = r.announce?;
+    if at.elapsed() >= ANNOUNCE_LINGER {
+        return None;
+    }
+    let user = state.users.iter().find(|u| u.session == session);
+    let role = user.and_then(|u| state.groups.iter().find(|g| u.groups.contains(&g.name)).cloned());
+    Some(AnnouncementDto { session, nick: user.map_or_else(|| "?".to_string(), |u| u.nick.clone()), role })
+}
+
+impl Running {
+    /// Nom du profil de chuchotement dont la touche est tenue en ce moment.
+    fn controls_slot_name(&self, shared: &Shared) -> Option<String> {
+        let slot = self.controls.whisper_slot() as usize;
+        (slot != 0).then(|| lock(&shared.settings).whisper_profiles.get(slot - 1).map(|p| p.name.clone())).flatten()
+    }
+}
+
+fn emit_state(shared: &Shared, r: &mut Running) {
+    r.session.apply_channel_bitrate();
+    refresh_whisper_targets(shared, r);
+    let mut state = build_state(shared, &r.session);
+    sync_whispers(shared, r);
+    state.whispers = r.whisper_status.clone();
+    state.announcement = current_announcement(r, &state);
+    state.whispering = r.controls_slot_name(shared);
+    {
+        let mut pending = lock(&shared.pending_channel_pw);
+        if let Some((id, pw)) = pending.clone() {
+            if state.current_channel == Some(id) {
+                r.passwords.insert(id, pw);
+                *pending = None;
+            }
+        }
+    }
+    r.prev_users = state.users.iter().map(|u| (u.session, (u.nick.clone(), u.channel))).collect();
+    r.last_state_emit = Instant::now();
+    (shared.emit)(UiEvent::State(state));
+}
+
+fn system(shared: &Shared, text: String, channel: Option<u32>) {
+    (shared.emit)(UiEvent::System { text, channel, at: unix_now() });
+}
+
+/// Après une reconnexion automatique : retour dans le salon d'avant et états muet/sourd d'avant.
+fn restore_after_reconnect(shared: &Shared, r: &mut Running) {
+    let Some(rs) = r.restore.take() else { return };
+    let mut channel_for_log = r.session.snapshot().current_channel();
+    if let Some(ch) = rs.channel {
+        if Some(ch) != channel_for_log {
+            let pw = rs.passwords.get(&ch).cloned().unwrap_or_default();
+            r.session.join_channel_with_password(ch, &pw);
+        }
+        channel_for_log = Some(ch);
+    }
+    r.passwords = rs.passwords;
+    if rs.deafened {
+        r.session.set_deafened(true);
+    } else if rs.muted {
+        r.session.set_muted(true);
+    }
+    system(shared, "Connexion rétablie.".to_string(), channel_for_log);
+}
+
+/// Traite les événements du serveur. Renvoie un message si le serveur a exclu cet utilisateur.
+fn pump(shared: &Shared, r: &mut Running) -> Option<String> {
+    let mut kicked = None;
+    let mut changed = shared.dirty.swap(false, Ordering::Relaxed);
+    if r.restore.is_some() && r.session.snapshot().synced {
+        restore_after_reconnect(shared, r);
+        changed = true;
+    }
+    while let Some(ev) = r.session.next_event(Duration::ZERO) {
+        let st = r.session.snapshot();
+        let me = st.me;
+        match ev {
+            Event::BansChanged => changed = true,
+            Event::TokenCreated { group, token } => (shared.emit)(UiEvent::TokenCreated { group, token }),
+            Event::ChannelsExported { json } => (shared.emit)(UiEvent::ChannelsExported { json }),
+            Event::ChannelsImported { ok, text } => (shared.emit)(UiEvent::ChannelsImported { ok, text }),
+            Event::AvatarChanged { session, hash } => {
+                changed = true;
+                if let Some(h) = hash {
+                    if crate::avatars::has_cached(&shared.cfg.config_dir, &h) {
+                        (shared.emit)(UiEvent::Avatar(crate::avatars::hash_to_hex(&h)));
+                    } else {
+                        r.session.request_avatar(h);
+                    }
+                }
+                let _ = session;
+            }
+            Event::AvatarReceived { hash, data } => {
+                crate::avatars::store_cached(&shared.cfg.config_dir, &hash, &data);
+                (shared.emit)(UiEvent::Avatar(crate::avatars::hash_to_hex(&hash)));
+            }
+            Event::Synced => {
+                changed = true;
+                // Mon avatar est renvoyé à chaque connexion (le serveur ne garde rien).
+                if let Some(data) = crate::avatars::load_own(&shared.cfg.config_dir) {
+                    r.session.set_avatar(&data);
+                }
+                if let Some(ch) = st.current_channel() {
+                    system(shared, format!("Vous avez rejoint le salon « {} ».", st.channel_name(ch)), Some(ch));
+                }
+            }
+            Event::ChannelsChanged => changed = true,
+            Event::UserJoined { nick, channel, .. } => {
+                changed = true;
+                system(shared, format!("{nick} s'est connecté dans « {} ».", st.channel_name(channel)), Some(channel));
+            }
+            Event::UserLeft { session, nick } => {
+                changed = true;
+                let ch = r.prev_users.get(&session).map(|(_, c)| *c);
+                system(shared, format!("{nick} s'est déconnecté."), ch);
+            }
+            Event::UserMoved { session, nick, channel } => {
+                changed = true;
+                let name = st.channel_name(channel);
+                if session == me {
+                    system(shared, format!("Vous avez rejoint le salon « {name} »."), Some(channel));
+                } else {
+                    if let Some((_, old)) = r.prev_users.get(&session) {
+                        system(shared, format!("{nick} est parti vers « {name} »."), Some(*old));
+                        system(shared, format!("{nick} est arrivé de « {} ».", st.channel_name(*old)), Some(channel));
+                    } else {
+                        system(shared, format!("{nick} est arrivé dans « {name} »."), Some(channel));
+                    }
+                }
+            }
+            Event::UserState { session, nick, muted, deafened } => {
+                changed = true;
+                if session != me {
+                    let what = if deafened { "a coupé son casque" } else if muted { "a coupé son micro" } else { "est de retour" };
+                    system(shared, format!("{nick} {what}."), st.users.get(&session).map(|u| u.channel));
+                }
+            }
+            Event::MutedByUser { session, nick, on } => {
+                changed = true;
+                let what = if on { "a coupé votre son de son côté." } else { "a rétabli votre son." };
+                system(shared, format!("{nick} {what}"), st.users.get(&session).map(|u| u.channel));
+            }
+            Event::UserSilenced { session, nick, on } => {
+                changed = true;
+                let what = if on { "a été réduit au silence par un administrateur" } else { "peut de nouveau parler" };
+                let who = if session == me { "Vous".to_string() } else { nick };
+                let what = if session == me { if on { "avez été réduit au silence par un administrateur" } else { "pouvez de nouveau parler" } } else { what };
+                system(shared, format!("{who} {what}."), st.users.get(&session).map(|u| u.channel));
+            }
+            Event::Chat(m) => {
+                (shared.emit)(UiEvent::Chat(ChatDto {
+                    session: m.session,
+                    nick: m.nick,
+                    channel: m.channel,
+                    channel_name: st.channel_name(m.channel),
+                    at: m.at,
+                    text: m.text,
+                }));
+            }
+            Event::Private(m) => {
+                (shared.emit)(UiEvent::Private(PrivateDto {
+                    session: m.session,
+                    uid: if m.uid == 0 { String::new() } else { crate::settings::uid_to_hex(m.uid) },
+                    nick: m.nick,
+                    at: m.at,
+                    text: m.text,
+                }));
+            }
+            Event::Notice(t) => (shared.emit)(UiEvent::Notice(t)),
+            Event::RolesChanged => changed = true,
+            Event::UserRenamed { session, old, nick } => {
+                changed = true;
+                let ch = st.users.get(&session).map(|u| u.channel);
+                system(shared, format!("{old} s'appelle maintenant « {nick} »."), ch);
+                if session == me && lock(&shared.pending_nick).take().as_deref() == Some(nick.as_str()) {
+                    // C'est bien le changement que j'ai demandé : ce pseudo sera celui de l'écran de connexion.
+                    let snapshot = {
+                        let mut s = lock(&shared.settings);
+                        s.nick = nick;
+                        s.clone()
+                    };
+                    let _ = snapshot.save(&shared.cfg.config_dir);
+                    (shared.emit)(UiEvent::SettingsChanged);
+                }
+            }
+            Event::Kicked { reason, banned } => {
+                let why = if reason.is_empty() { String::new() } else { format!(" Motif : {reason}") };
+                kicked = Some(format!("Tu as été {} du serveur.{why}", if banned { "banni" } else { "exclu" }));
+            }
+        }
+    }
+    // Annonce forcée : bandeau tant qu'on l'entend (et un instant après), puis il disparaît tout seul.
+    if let Some(&s) = r.session.forced_speakers().first() {
+        r.announce = Some((s, Instant::now()));
+    }
+    let shown = r.announce.filter(|(_, t)| t.elapsed() < ANNOUNCE_LINGER).map(|(s, _)| s);
+    if shown != r.last_announce_shown {
+        r.last_announce_shown = shown;
+        changed = true;
+    }
+    let slot = r.controls.whisper_slot();
+    if slot != r.last_whisper_slot {
+        r.last_whisper_slot = slot;
+        changed = true;
+    }
+    let speaking = r.session.speaking();
+    let self_speaking = r.controls.is_speaking();
+    if speaking != r.last_speaking || self_speaking != r.last_self_speaking {
+        r.last_speaking = speaking;
+        r.last_self_speaking = self_speaking;
+        changed = true;
+    }
+    if r.last_periodic.elapsed() >= PERIODIC_REFRESH {
+        r.last_periodic = Instant::now();
+        changed = true; // latence, pertes…
+    }
+    if changed && r.last_state_emit.elapsed() >= STATE_THROTTLE {
+        emit_state(shared, r);
+    } else if changed {
+        shared.dirty.store(true, Ordering::Relaxed); // sera émis au prochain tour
+    }
+    if shared.cfg.audio && r.last_mic_emit.elapsed() >= MIC_PERIOD {
+        r.last_mic_emit = Instant::now();
+        (shared.emit)(UiEvent::Mic(MicDto { level: r.controls.level(), speaking: self_speaking }));
+    }
+    kicked
+}

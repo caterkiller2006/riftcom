@@ -1,0 +1,16 @@
+//! Client Riftcom, jalon 2 : micro -> Opus -> UDP, et UDP -> Opus -> haut-parleurs.
+//!
+//! Tout ce qui ne touche pas aux cartes son vit dans des modules purs et testables
+//! (`codec`, `resample`, `reorder`, `playout`, `net`) ; seul `audio` parle à `cpal`.
+
+pub mod audio;
+pub mod codec;
+pub mod control;
+pub mod identity_store;
+pub mod net;
+pub mod playout;
+pub mod reorder;
+pub mod resample;
+pub mod session;
+pub mod state;
+pub mod trust;

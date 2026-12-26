@@ -1,0 +1,12 @@
+{
+  "name": "riftcom-desktop-ui",
+  "private": true,
+  "version": "0.25.1",
+  "description": "Outils de construction de l'interface (le CSS compilé est déjà fourni dans ui/tailwind.css)",
+  "scripts": {
+    "build:css": "tailwindcss -c tailwind.config.js -i styles/input.css -o ui/tailwind.css --minify"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
+  }
+}

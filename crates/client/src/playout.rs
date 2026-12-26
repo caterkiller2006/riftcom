@@ -1,0 +1,439 @@
+//! Lecture : un décodeur + une file d'attente par locuteur, mixés à la volée.
+//! Les échantillons sont à 48 kHz mono ; la conversion vers la carte son est faite dans `audio`.
+
+use std::collections::{HashMap, VecDeque};
+use std::time::{Duration, Instant};
+
+use crate::codec::{Decoder, FRAME};
+use crate::reorder::{Action, Reorder};
+
+/// Tampon de gigue : on attend 60 ms avant de lancer un flux.
+pub const PREBUFFER: usize = FRAME * 3;
+/// Au-delà de 160 ms en attente, on jette le plus ancien (la latence ne doit pas dériver).
+pub const MAX_QUEUE: usize = FRAME * 8;
+pub const MAX_STREAMS: usize = 64;
+const STREAM_IDLE: Duration = Duration::from_secs(5);
+const FLUSH_AFTER: Duration = Duration::from_millis(100);
+
+struct Stream {
+    decoder: Decoder,
+    reorder: Reorder,
+    queue: VecDeque<f32>,
+    playing: bool,
+    last_rx: Instant,
+    received: u32,
+    lost: u32,
+    /// Annonce prioritaire : jouée même casque coupé, et sans tenir compte des réglages locaux du locuteur.
+    forced: bool,
+}
+
+/// Clé d'un flux : (session de l'émetteur, chuchoté ?). Un chuchotement a son propre décodeur, distinct de la voix normale
+/// du même émetteur. (Les numéros de session sont des u32 aléatoires : aucun bit ne peut servir de drapeau.)
+type StreamKey = (u32, bool);
+
+/// Réglages locaux par locuteur (ne concernent que ce que NOUS entendons).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct UserPref {
+    /// 1.0 = volume d'origine ; jusqu'à 2.0.
+    pub gain: f32,
+    pub muted: bool,
+}
+
+impl Default for UserPref {
+    fn default() -> Self {
+        Self { gain: 1.0, muted: false }
+    }
+}
+
+#[derive(Default)]
+pub struct Playout {
+    streams: HashMap<StreamKey, Stream>,
+    deaf: bool,
+    prefs: HashMap<u32, UserPref>,
+    /// Volume général de sortie (0.0 à 1.0) ; `None` = plein volume.
+    master: Option<f32>,
+}
+
+impl Playout {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn active_streams(&self) -> usize {
+        self.streams.len()
+    }
+
+    pub fn set_user_gain(&mut self, session: u32, gain: f32) {
+        self.prefs.entry(session).or_default().gain = gain.clamp(0.0, 2.0);
+    }
+
+    pub fn set_user_muted(&mut self, session: u32, muted: bool) {
+        self.prefs.entry(session).or_default().muted = muted;
+    }
+
+    pub fn user_pref(&self, session: u32) -> UserPref {
+        self.prefs.get(&session).copied().unwrap_or_default()
+    }
+
+    /// Volume général de sortie, de 0.0 à 1.0.
+    pub fn set_master(&mut self, gain: f32) {
+        self.master = Some(gain.clamp(0.0, 1.0));
+    }
+
+    pub fn master(&self) -> f32 {
+        self.master.unwrap_or(1.0)
+    }
+
+    /// Pourcentage de trames perdues (récentes) pour ce locuteur, si on l'entend.
+    pub fn loss_percent(&self, session: u32) -> Option<f32> {
+        let s = self.streams.get(&(session, false))?;
+        let total = s.received + s.lost;
+        (total > 0).then(|| s.lost as f32 * 100.0 / total as f32)
+    }
+
+    /// Perte moyenne sur l'ensemble des locuteurs entendus.
+    pub fn average_loss_percent(&self) -> f32 {
+        let (lost, total) = self.streams.values().fold((0u32, 0u32), |(l, t), s| (l + s.lost, t + s.received + s.lost));
+        if total == 0 { 0.0 } else { lost as f32 * 100.0 / total as f32 }
+    }
+
+    /// Casque coupé : plus rien n'est joué, et ce qui était en attente est jeté.
+    pub fn set_deaf(&mut self, deaf: bool) {
+        self.deaf = deaf;
+        if deaf {
+            self.streams.retain(|_, s| s.forced); // les annonces forcées continuent
+        }
+    }
+
+    /// Sessions dont un paquet vocal est arrivé il y a moins de `within`.
+    pub fn speaking(&self, within: Duration) -> Vec<u32> {
+        let mut v: Vec<u32> = self.streams.iter().filter(|(_, s)| s.last_rx.elapsed() < within).map(|(k, _)| k.0).collect();
+        v.sort_unstable();
+        v.dedup();
+        v
+    }
+
+    /// Locuteurs dont on entend une annonce forcée à l'instant.
+    pub fn forced_speakers(&self, within: Duration) -> Vec<u32> {
+        self.streams.iter().filter(|(_, s)| s.forced && s.last_rx.elapsed() < within).map(|(k, _)| k.0).collect()
+    }
+
+    /// Traite un paquet vocal. Renvoie `true` si un nouveau locuteur vient d'apparaître.
+    pub fn on_voice(&mut self, session: u32, seq: u32, payload: &[u8], now: Instant) -> bool {
+        if self.deaf {
+            return false;
+        }
+        self.ingest((session, false), false, seq, payload, now)
+    }
+
+    /// Voix chuchotée. Casque coupé : ignorée, SAUF si c'est une annonce forcée.
+    pub fn on_whisper(&mut self, speaker: u32, seq: u32, forced: bool, payload: &[u8], now: Instant) -> bool {
+        if self.deaf && !forced {
+            return false;
+        }
+        self.ingest((speaker, true), forced, seq, payload, now)
+    }
+
+    fn ingest(&mut self, key: StreamKey, forced: bool, seq: u32, payload: &[u8], now: Instant) -> bool {
+        let mut created = false;
+        if !self.streams.contains_key(&key) {
+            if self.streams.len() >= MAX_STREAMS {
+                return false;
+            }
+            let Ok(decoder) = Decoder::new() else { return false };
+            self.streams.insert(
+                key,
+                Stream { decoder, reorder: Reorder::default(), queue: VecDeque::new(), playing: false, last_rx: now, received: 0, lost: 0, forced },
+            );
+            created = true;
+        }
+        let s = self.streams.get_mut(&key).unwrap();
+        s.last_rx = now;
+        s.forced = forced;
+
+        let Action::Play { lost } = s.reorder.on_packet(seq, now) else { return created };
+        s.received += 1;
+        s.lost += lost;
+        if s.received + s.lost > 500 {
+            s.received /= 2; // fenêtre glissante approximative
+            s.lost /= 2;
+        }
+        let mut pcm = [0f32; FRAME];
+        for i in 0..lost {
+            // Dernière trame manquante : reconstruite par FEC depuis ce paquet ; les autres : PLC.
+            let res = if i + 1 == lost {
+                s.decoder.decode(Some(payload), true, &mut pcm)
+            } else {
+                s.decoder.decode(None, false, &mut pcm)
+            };
+            if res.is_ok() {
+                s.queue.extend(pcm.iter());
+            }
+        }
+        if s.decoder.decode(Some(payload), false, &mut pcm).is_ok() {
+            s.queue.extend(pcm.iter());
+        }
+        if s.queue.len() > MAX_QUEUE {
+            let excess = s.queue.len() - MAX_QUEUE;
+            s.queue.drain(..excess);
+        }
+        if !s.playing && s.queue.len() >= PREBUFFER {
+            s.playing = true;
+        }
+        created
+    }
+
+    /// Remplit `out` (48 kHz mono) avec la somme des locuteurs en cours de lecture.
+    pub fn mix(&mut self, out: &mut [f32]) {
+        out.fill(0.0);
+        let prefs = &self.prefs;
+        for (session, s) in self.streams.iter_mut() {
+            // Une annonce forcée ignore volume et sourdine locaux du locuteur (le volume général reste celui de l'utilisateur).
+            let pref = if s.forced { UserPref::default() } else { prefs.get(&session.0).copied().unwrap_or_default() };
+            let gain = if pref.muted { 0.0 } else { pref.gain };
+            // Fin de prise de parole : on vide ce qui reste même sous le seuil de pré-tampon.
+            if !s.playing && !s.queue.is_empty() && s.last_rx.elapsed() > FLUSH_AFTER {
+                s.playing = true;
+            }
+            if !s.playing {
+                continue;
+            }
+            for o in out.iter_mut() {
+                match s.queue.pop_front() {
+                    Some(v) => *o += v * gain,
+                    None => {
+                        s.playing = false; // sous-alimentation : on re-remplit le tampon
+                        break;
+                    }
+                }
+            }
+        }
+        let master = self.master.unwrap_or(1.0);
+        for o in out.iter_mut() {
+            *o = (*o * master).clamp(-1.0, 1.0);
+        }
+    }
+
+    /// Retire les locuteurs silencieux depuis longtemps.
+    pub fn prune(&mut self, now: Instant) {
+        self.streams.retain(|_, s| now.saturating_duration_since(s.last_rx) < STREAM_IDLE || !s.queue.is_empty());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::codec::{Encoder, MAX_ENCODED};
+
+    fn packets(n: usize) -> Vec<Vec<u8>> {
+        let mut enc = Encoder::new().unwrap();
+        let mut buf = [0u8; MAX_ENCODED];
+        (0..n)
+            .map(|k| {
+                let mut f = [0f32; FRAME];
+                for (i, s) in f.iter_mut().enumerate() {
+                    let t = (k * FRAME + i) as f32 / 48_000.0;
+                    *s = 0.3 * (2.0 * std::f32::consts::PI * 440.0 * t).sin();
+                }
+                let n = enc.encode(&f, &mut buf).unwrap();
+                buf[..n].to_vec()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn waits_for_prebuffer_then_plays() {
+        let pk = packets(5);
+        let t0 = Instant::now();
+        let mut p = Playout::new();
+        let mut out = vec![0f32; FRAME];
+        assert!(p.on_voice(7, 0, &pk[0], t0));
+        p.mix(&mut out);
+        assert!(out.iter().all(|v| *v == 0.0), "ne doit pas jouer avant le pré-tampon");
+        for (i, pkt) in pk.iter().enumerate().take(3).skip(1) {
+            assert!(!p.on_voice(7, i as u32, pkt, t0));
+        }
+        p.mix(&mut out);
+        assert!(out.iter().any(|v| v.abs() > 0.1));
+    }
+
+    #[test]
+    fn two_speakers_are_mixed_and_clamped() {
+        let pk = packets(3);
+        let t0 = Instant::now();
+        let mut p = Playout::new();
+        for s in [1u32, 2] {
+            for (i, pkt) in pk.iter().enumerate() {
+                p.on_voice(s, i as u32, pkt, t0);
+            }
+        }
+        assert_eq!(p.active_streams(), 2);
+        let mut out = vec![0f32; FRAME];
+        p.mix(&mut out);
+        assert!(out.iter().all(|v| v.abs() <= 1.0));
+        assert!(out.iter().any(|v| v.abs() > 0.3)); // deux fois ~0.3
+    }
+
+    fn fill(p: &mut Playout, session: u32, n: u32) {
+        let pk = packets(1);
+        for i in 0..n {
+            p.on_voice(session, i, &pk[0], Instant::now());
+        }
+    }
+
+    fn peak(p: &mut Playout) -> f32 {
+        let mut out = vec![0f32; FRAME];
+        p.mix(&mut out);
+        out.iter().fold(0.0f32, |m, v| m.max(v.abs()))
+    }
+
+    #[test]
+    fn per_user_gain_mute_and_master_volume() {
+        let mut full = Playout::new();
+        fill(&mut full, 1, 4);
+        let base = peak(&mut full);
+        assert!(base > 0.2);
+
+        let mut half = Playout::new();
+        half.set_user_gain(1, 0.5);
+        fill(&mut half, 1, 4);
+        let h = peak(&mut half);
+        assert!((h - base * 0.5).abs() < 0.03, "gain 0.5 : {h} vs {base}");
+
+        let mut muted = Playout::new();
+        muted.set_user_muted(1, true);
+        fill(&mut muted, 1, 4);
+        assert_eq!(peak(&mut muted), 0.0);
+        assert_eq!(muted.user_pref(1), UserPref { gain: 1.0, muted: true });
+
+        let mut quiet = Playout::new();
+        quiet.set_master(0.25);
+        fill(&mut quiet, 1, 4);
+        assert!((peak(&mut quiet) - base * 0.25).abs() < 0.03);
+        assert_eq!(quiet.master(), 0.25);
+
+        // Gain borné à 200 %.
+        let mut p = Playout::new();
+        p.set_user_gain(7, 9.0);
+        assert_eq!(p.user_pref(7).gain, 2.0);
+    }
+
+    #[test]
+    fn forced_announcements_bypass_deafness_local_mute_and_gain_but_normal_whispers_do_not() {
+        let t = Instant::now();
+        let pk = packets(1);
+        let feed = |p: &mut Playout, forced: bool| {
+            for i in 0..4u32 {
+                p.on_whisper(7, i, forced, &pk[0], t);
+            }
+        };
+        // Casque coupé + locuteur coupé chez nous + volume à 0 : l'annonce forcée passe quand même.
+        let mut p = Playout::new();
+        p.set_user_muted(7, true);
+        p.set_user_gain(7, 0.0);
+        p.set_deaf(true);
+        feed(&mut p, true);
+        assert!(peak(&mut p) > 0.2, "annonce forcée audible");
+        assert_eq!(p.forced_speakers(Duration::from_secs(1)), vec![7]);
+        assert_eq!(p.speaking(Duration::from_secs(1)), vec![7]);
+        // Un chuchotement ordinaire, lui, respecte le casque coupé…
+        let mut q = Playout::new();
+        q.set_deaf(true);
+        feed(&mut q, false);
+        assert_eq!(peak(&mut q), 0.0);
+        assert!(q.forced_speakers(Duration::from_secs(1)).is_empty());
+        // … et la sourdine locale, sans casque coupé.
+        let mut r = Playout::new();
+        r.set_user_muted(7, true);
+        feed(&mut r, false);
+        assert_eq!(peak(&mut r), 0.0);
+        // Le volume général de l'utilisateur s'applique toujours, même aux annonces forcées.
+        let mut m = Playout::new();
+        m.set_master(0.0);
+        feed(&mut m, true);
+        assert_eq!(peak(&mut m), 0.0);
+        // Activer le casque coupé efface les flux ordinaires mais garde l'annonce en cours.
+        let mut k = Playout::new();
+        feed(&mut k, true);
+        for i in 0..4u32 {
+            k.on_voice(8, i, &pk[0], t);
+        }
+        assert_eq!(k.active_streams(), 2);
+        k.set_deaf(true);
+        assert_eq!(k.active_streams(), 1);
+    }
+
+    #[test]
+    fn session_ids_may_use_any_bit_including_the_top_one() {
+        // Les numéros de session sont des u32 aléatoires : la moitié ont le bit 31 levé. Ils doivent rester exacts.
+        let t = Instant::now();
+        let pk = packets(1);
+        let ids = [3_726_700_662u32, 0x8000_0000, u32::MAX, 1, 0];
+        let mut p = Playout::new();
+        for id in ids {
+            p.on_voice(id, 0, &pk[0], t);
+            p.on_whisper(id, 0, true, &pk[0], t);
+        }
+        assert_eq!(p.active_streams(), ids.len() * 2, "aucune collision entre flux");
+        let mut want = ids.to_vec();
+        want.sort_unstable();
+        assert_eq!(p.speaking(Duration::from_secs(1)), want);
+        let mut forced = p.forced_speakers(Duration::from_secs(1));
+        forced.sort_unstable();
+        assert_eq!(forced, want);
+        assert!(p.loss_percent(3_726_700_662).is_some());
+    }
+
+    #[test]
+    fn a_whisper_and_normal_voice_from_the_same_speaker_use_separate_decoders() {
+        let t = Instant::now();
+        let pk = packets(1);
+        let mut p = Playout::new();
+        p.on_voice(3, 0, &pk[0], t);
+        p.on_whisper(3, 0, false, &pk[0], t);
+        assert_eq!(p.active_streams(), 2);
+        assert_eq!(p.speaking(Duration::from_secs(1)), vec![3], "un seul locuteur affiché");
+    }
+
+    #[test]
+    fn loss_statistics() {
+        let pk = packets(1);
+        let t0 = Instant::now();
+        let mut p = Playout::new();
+        assert_eq!(p.loss_percent(1), None);
+        p.on_voice(1, 0, &pk[0], t0);
+        p.on_voice(1, 1, &pk[0], t0);
+        p.on_voice(1, 4, &pk[0], t0); // 2 et 3 perdus
+        p.on_voice(1, 5, &pk[0], t0);
+        let l = p.loss_percent(1).unwrap();
+        assert!((l - 33.3).abs() < 0.5, "perte {l}");
+        assert!((p.average_loss_percent() - l).abs() < 0.01);
+    }
+
+    #[test]
+    fn queue_is_bounded_and_idle_streams_pruned() {
+        let pk = packets(1);
+        let t0 = Instant::now();
+        let mut p = Playout::new();
+        for i in 0..100u32 {
+            p.on_voice(1, i, &pk[0], t0);
+        }
+        assert!(p.streams[&(1, false)].queue.len() <= MAX_QUEUE);
+        let mut sink = vec![0f32; FRAME * 20];
+        p.mix(&mut sink); // vide la file
+        p.prune(t0 + Duration::from_secs(10));
+        assert_eq!(p.active_streams(), 0);
+    }
+
+    #[test]
+    fn late_packets_are_dropped() {
+        let pk = packets(3);
+        let t0 = Instant::now();
+        let mut p = Playout::new();
+        p.on_voice(1, 5, &pk[0], t0);
+        p.on_voice(1, 6, &pk[1], t0);
+        let before = p.streams[&(1, false)].queue.len();
+        p.on_voice(1, 4, &pk[2], t0);
+        assert_eq!(p.streams[&(1, false)].queue.len(), before);
+    }
+}

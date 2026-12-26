@@ -1,0 +1,29 @@
+[package]
+name = "riftcom-client"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "riftcom_client"
+path = "src/lib.rs"
+
+[[bin]]
+name = "riftcom-client"
+path = "src/main.rs"
+
+[[bin]]
+name = "riftcom-ctl"
+path = "src/ctl.rs"
+
+[dependencies]
+riftcom-protocol = { path = "../protocol" }
+# Opus en Rust pur : rien d'autre à installer (pas de CMake ni de libopus système).
+unsafe-libopus = "0.2"
+nnnoiseless = { version = "0.5", default-features = false }
+cpal = "=0.15.3"
+ctrlc = "3"
+
+[dev-dependencies]
+riftcom-server = { path = "../server" }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time"] }

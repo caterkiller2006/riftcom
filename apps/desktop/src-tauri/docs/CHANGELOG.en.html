@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Riftcom — changelog</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1c2330;--muted:#5b6678;--line:#d9dee7;--code:#f1f4f9;--accent:#2457d6}
+@media(prefers-color-scheme:dark){:root{--bg:#0f141c;--fg:#dde3ee;--muted:#98a3b6;--line:#2a3342;--code:#18202c;--accent:#6aa0ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,"Segoe UI",Roboto,sans-serif}
+main{max-width:56rem;margin:0 auto;padding:2rem 1.25rem 4rem}
+header.top{border-bottom:1px solid var(--line);margin-bottom:1.5rem;padding-bottom:.75rem;color:var(--muted);font-size:.9rem}
+header.top a{margin-right:1rem}
+h1{font-size:2rem;margin:.2em 0 .4em}h2{font-size:1.45rem;margin:2.2em 0 .6em;padding-bottom:.25em;border-bottom:1px solid var(--line)}
+h3{font-size:1.15rem;margin:1.8em 0 .5em}
+a{color:var(--accent)}
+code{font:.9em ui-monospace,Consolas,"Cascadia Mono",monospace;background:var(--code);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code);padding:.9rem 1rem;border-radius:6px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}
+th,td{border:1px solid var(--line);padding:.4rem .7rem;text-align:left;vertical-align:top}
+th{background:var(--code)}
+li{margin:.25em 0}
+</style></head>
+<body><main>
+<header class="top"><strong>Riftcom 0.25.1</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
+<h1 id="changelog">Changelog</h1>
+<p>Numbering: <code>0.&lt;milestone&gt;.&lt;fix&gt;</code>. The network <strong>protocol</strong> number is independent: a client and a server only understand each other if it is identical.
+When the protocol changes, <strong>update the server before the clients</strong>. The full guide is in <code>README</code>.</p>
+<h2 id="0251--github-repository-protocol-10-unchanged">0.25.1 — GitHub repository (protocol 10, unchanged)</h2>
+<ul>
+<li>The new-version notification now queries the <code>caterkiller2006/riftcom</code> repository. <code>.gitignore</code> also excludes <code>.lnk</code> shortcuts.</li>
+</ul>
+<h2 id="0250--publication-protocol-10-unchanged">0.25.0 — publication (protocol 10, unchanged)</h2>
+<ul>
+<li><strong>Project ready for GitHub</strong>: MPL-2.0 licence (<code>LICENSE</code>), <code>SECURITY.md</code>, <code>CONTRIBUTING.md</code>, issue templates, <code>.gitignore</code> (which keeps keys and local settings out).</li>
+<li><strong>GitHub Actions</strong>: tests on every change (<code>ci.yml</code>); for each <code>vX.Y.Z</code> tag, the Windows installers of the client and the server application are built and published (<code>release.yml</code>).</li>
+<li><strong>Client: new-version notification</strong> — banner inside the application (Download / Skip this version / Later), checked at most once a day, adjustable and testable on demand in Settings. One-click automatic update will follow.</li>
+</ul>
+<h2 id="0243--installer-protocol-10-unchanged">0.24.3 — installer (protocol 10, unchanged)</h2>
+<ul>
+<li><strong>The taskbar pin survives updates</strong> (client and server application): the installer sets the pinned shortcut aside before uninstalling the old version, then puts it back. Protection applies from the <em>next</em> update on (the old version's uninstaller has to know about it).</li>
+</ul>
+<h2 id="0242--fixes-and-improvements-protocol-10-unchanged">0.24.2 — fixes and improvements (protocol 10, unchanged)</h2>
+<p><strong>Server application</strong>
+- <strong>An API key = its own identity</strong>: its <strong>name becomes its nickname</strong> on the server and you pick its <strong>role</strong> at creation (the "api" role is no longer mandatory). Several APIs can be told apart in the logs and in the list of connected users.
+  A dot shows whether each key's connection works. For custom rights, create a role in the Admin Node first.
+- <strong>API calls are in the server log</strong>, with the key's name.
+- <strong>Logs on disk with rotation</strong> (<code>logs\</code>, 5 MB per file, 6 files at most, i.e. 30 MB) and an <strong>Open the logs folder</strong> button.
+- API keys created earlier keep working (role "api"; they reconnect with their name as nickname).</p>
+<p><strong>Client</strong>
+- <strong>Direct connection</strong>: <em>Save this server in the Server Hub…</em> button, which opens the Hub with the form filled in.
+- <strong>The audio bar at the bottom (mic, headset, threshold, volume, disconnect) stays visible on every page</strong>: Whisper, Server Hub and Admin Node.
+- <strong>Channel list</strong>: users are sorted by the weight of their highest role (an admin above a pilot), then alphabetically.
+- <strong>Server Hub</strong>: you can connect to another server without going back to the voice client; a warning says it disconnects you from the current one.</p>
+<h2 id="0241--fix-protocol-10-unchanged">0.24.1 — fix (protocol 10, unchanged)</h2>
+<ul>
+<li><strong>Collapsed menu: logo and icons fixed</strong> (the logo is no longer distorted, icons are centred in their highlight; the private-message badge is kept).</li>
+<li><strong>English: confirming a changed fingerprint</strong> only accepted "REMPLACER" although the screen asked for "REPLACE": both are now accepted.</li>
+<li><strong>Documentation</strong>: README and changelog rewritten, in French and English. The installers copy them next to the program (HTML pages) and offer to open them at the end of installation.</li>
+</ul>
+<h2 id="0240--milestone-24-protocol-10-unchanged">0.24.0 — milestone 24 (protocol 10, unchanged)</h2>
+<p><strong>Adjustable layout</strong>
+- The left menu can be <strong>collapsed to icons</strong>; the right panel (inspector) can be <strong>hidden</strong>.
+- <strong>Splitters can be dragged with the mouse</strong> (menu, channel list, inspector); double-click = original size; keyboard arrows; choices are remembered.</p>
+<h2 id="0231--fix-protocol-10-unchanged">0.23.1 — fix (protocol 10, unchanged)</h2>
+<ul>
+<li><strong>Fixed: role colours, indentation and dots had disappeared</strong> in the Admin Node and elsewhere (a technical side effect of themes).</li>
+<li><strong>Name and colour of the administrator role can be edited</strong>: a role with all permissions can rename and recolour any role, including its own ("Admiral", "Big boss"…).
+  Its priority and rights stay frozen; the server refuses anything else.</li>
+<li>Update the server to benefit from role renaming.</li>
+</ul>
+<h2 id="0230--milestone-23-protocol-10-unchanged">0.23.0 — milestone 23 (protocol 10, unchanged)</h2>
+<p><strong>Themes</strong>
+- Four built-in themes (<strong>Riftcom sombre</strong>, <strong>Cendre</strong>, <strong>Indigo</strong>, <strong>Clair</strong>), chosen in Settings with instant preview.
+- <strong>Custom themes</strong>: a folder with a <code>theme.css</code> file, no tools and no recompilation; "Themes folder" button in Settings. Guide in the README.
+- <strong>Role colours always readable</strong>: the text of an almost black (or almost white, or pastel) role is lightened or darkened according to the theme; the dot keeps the true colour.</p>
+<h2 id="0220--milestone-22-protocol-10-unchanged">0.22.0 — milestone 22 (protocol 10, unchanged)</h2>
+<ul>
+<li><strong>Selecting several people</strong>: Ctrl + click (add / remove) and Shift + click (range).</li>
+<li><strong>Whispers</strong>: add a selection or a channel (its occupants) to a profile, or create a profile with these people (16 recipients at most).</li>
+<li><strong>Bulk roles</strong>: give or remove a role for a selection, a channel's occupants, or a single person, with a summary.</li>
+</ul>
+<h2 id="0210--milestone-21-protocol-10-unchanged">0.21.0 — milestone 21 (protocol 10, unchanged)</h2>
+<ul>
+<li><strong>REST API built into the server application</strong>: "REST API (HTTPS)" card on the dashboard (enable, port, network access, API keys created and revoked with one click,
+  certificate fingerprint). It restarts with the server and gives itself the <code>api</code> role. <code>riftcom-api</code> remains available as a standalone program.</li>
+</ul>
+<h2 id="0200--milestone-20-protocol-10-unchanged">0.20.0 — milestone 20 (protocol 10, unchanged)</h2>
+<ul>
+<li><strong>Private messages</strong>: the other person's avatar is shown.</li>
+<li><strong>Keys</strong>: names follow the real keyboard layout (AZERTY included: "&amp;", "é", "!"…); more keys can be used (Pause, Num Lock, media keys…).</li>
+<li><strong>Remembered password</strong>: no more silent failure (the Windows vault is re-read after saving, and problems are explained).</li>
+<li><strong>Noise reduction</strong> (option in Settings, local computation, off by default).</li>
+</ul>
+<h2 id="0190--milestone-19-protocol-10-unchanged">0.19.0 — milestone 19 (protocol 10, unchanged)</h2>
+<ul>
+<li><strong>REST API over HTTPS: <code>riftcom-api</code></strong>: channels, users, roles, privilege keys, export / import; revocable API keys; the server re-checks every action.</li>
+<li><strong>Whisper profile sharing</strong>: export and import (without the keys).</li>
+</ul>
+<h2 id="0180--milestone-18-protocol-10">0.18.0 — milestone 18 (protocol 10)</h2>
+<ul>
+<li><strong>The project becomes Riftcom</strong>: new name, new icons. Data from the previous installation is <strong>copied</strong> at first launch (identity, known servers, settings;
+  server side: key, channels, roles, identities). The installers uninstall OpenVox without touching data.</li>
+<li><strong>Combined shortcuts</strong> (up to 4 keys) for push-to-talk and whispers; new <strong>Mute microphone</strong> and <strong>Deafen</strong> shortcuts.</li>
+<li><strong>An administrator can give themselves roles</strong> of lower priority than their own.</li>
+<li><strong>Privilege keys from the application</strong> (Admin Node › Keys and import/export).</li>
+<li><strong>Channel JSON export / import</strong>, merge or replace, all or nothing.</li>
+<li><strong><code>riftcom-ctl</code></strong>: command-line tool to automate a server; <code>api</code> role by default.</li>
+<li>Protocol 10: rebuild the server and clients together.</li>
+</ul>
+<h2 id="0170--milestone-17-protocol-9">0.17.0 — milestone 17 (protocol 9)</h2>
+<ul>
+<li><strong>Roles re-read from <code>riftcom_identities.json</code></strong>: a manual change is applied immediately, without restart, including for connected people.</li>
+<li><strong>An administrator can add a role to another administrator</strong> (never remove one).</li>
+<li><strong>Silenced</strong>: microphone crossed out in red. <strong>"X muted you"</strong>: you are told when someone mutes you on their side.</li>
+<li><strong>Microphone level</strong> adjustable (0 to 300 %), with live preview.</li>
+<li>Protocol 9.</li>
+</ul>
+<h2 id="0161--fixes-protocol-8-unchanged">0.16.1 — fixes (protocol 8, unchanged)</h2>
+<ul>
+<li>Windows server: false "the firewall does not let the port through" warning fixed.</li>
+<li>Windows server: the language selector no longer reverts to the previous language.</li>
+</ul>
+<h2 id="0160--milestone-16-protocol-8-unchanged">0.16.0 — milestone 16 (protocol 8, unchanged)</h2>
+<ul>
+<li><strong>Server Hub</strong>: optional password per server (kept in the Windows credential vault, never in settings); <strong>favourite server</strong> and automatic connection at launch.</li>
+<li>Windows server: the role list updates live; fewer antivirus alerts (no more PowerShell or encoded commands).</li>
+</ul>
+<h2 id="0150--milestone-15-protocol-8-unchanged">0.15.0 — milestone 15 (protocol 8, unchanged)</h2>
+<ul>
+<li><strong>French / English translation</strong> of the client and the server application (automatic, French or English), extensible with a dictionary file. Nicknames, channel and role names and messages are never translated.</li>
+<li>Dedicated server icon. Installers in French and English.</li>
+</ul>
+<h2 id="0140--milestone-14-protocol-8-unchanged">0.14.0 — milestone 14 (protocol 8, unchanged)</h2>
+<ul>
+<li><strong>Riftcom Server for Windows</strong>: no console, notification-area icon, first-run wizard, dashboard, automatic firewall rule, installer.
+  Data from a script-based installation (<code>C:\Riftcom\data</code>) is taken over.</li>
+<li>Client: "Minimize to the notification area".</li>
+</ul>
+<h2 id="0130--milestone-13-protocol-8">0.13.0 — milestone 13 (protocol 8)</h2>
+<ul>
+<li><strong>Notification area</strong>: the client can be minimised without disconnecting (voice, push-to-talk and whispers keep working).</li>
+<li><strong>Server Hub</strong>: list of your servers.</li>
+<li><strong>Bans</strong>: list and "Lift the ban" in the Admin Node.</li>
+</ul>
+<h2 id="0120--milestone-12-protocol-7">0.12.0 — milestone 12 (protocol 7)</h2>
+<ul>
+<li><strong>Move a whole role</strong> to a channel.</li>
+<li><strong>Change your own nickname</strong> (the nickname from the connect screen keeps priority, unless one is imposed).</li>
+<li><strong>Avatars</strong> (images cropped and reduced, kept in the server's memory only).</li>
+</ul>
+<h2 id="0110--milestone-11-protocol-6">0.11.0 — milestone 11 (protocol 6)</h2>
+<ul>
+<li><strong>Forced moves</strong> (one or more people, even into a closed or full channel) and <strong>imposed silence</strong> (a person, a channel, a role); multi-selection and drag and drop.</li>
+<li>New <code>move_users</code> and <code>mute_users</code> permissions to grant in the Admin Node on an existing server.</li>
+</ul>
+<h2 id="0100--milestone-10-protocol-5">0.10.0 — milestone 10 (protocol 5)</h2>
+<ul>
+<li><strong>Admin Node</strong>: channel management and graphical role and permission editor, with server-side safeguards.</li>
+<li>Channel passwords stored hashed.</li>
+</ul>
+<h2 id="090--milestone-9-protocol-4">0.9.0 — milestone 9 (protocol 4)</h2>
+<ul>
+<li>Whisper recipients remembered by <strong>identifier</strong> (renaming no longer breaks anything).</li>
+<li><strong>Private messages</strong> in tabs, nothing kept on the server.</li>
+<li>Version numbers displayed (client and server).</li>
+</ul>
+<h2 id="before">Before</h2>
+<p>Milestones 1 to 8: protocol and encrypted UDP relay, console client, password, channels and chat, desktop application, push-to-talk, automatic reconnection, identities, roles and permissions,
+whispers and forced announcements, incompatible-version warning, Windows deployment.</p>
+</main></body></html>
