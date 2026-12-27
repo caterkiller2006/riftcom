@@ -15,3 +15,4 @@ ui/_shot.html
 *.lnk
 /build.bat
 /salon.json
+/publier.bat

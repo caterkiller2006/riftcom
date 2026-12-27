@@ -877,7 +877,12 @@ fn roles_nicknames_and_avatars_work_from_the_engine() {
     bob.engine.set_avatar(&riftcom_app::b64::encode(&png)).unwrap();
     let st = admin.wait_state(|s| s.users.iter().any(|u| u.session == bob_session && !u.avatar.is_empty())).expect("avatar annoncé");
     let hex = st.users.iter().find(|u| u.session == bob_session).unwrap().avatar.clone();
-    assert!(admin.wait(Duration::from_secs(5), |e| matches!(e, UiEvent::Avatar(h) if *h == hex)).is_some(), "image reçue et mise en cache");
+    // On attend l'image elle-même, pas l'événement : sur une machine rapide, il a pu passer pendant l'attente de l'état.
+    let deadline = std::time::Instant::now() + Duration::from_secs(15);
+    while admin.engine.avatar_data(&hex).is_none() && std::time::Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    assert!(admin.engine.avatar_data(&hex).is_some(), "image reçue et mise en cache");
     let url = admin.engine.avatar_data(&hex).expect("image en cache");
     assert!(url.starts_with("data:image/png;base64,"));
     assert_eq!(riftcom_app::b64::decode(url.split(',').nth(1).unwrap()).unwrap(), png);
