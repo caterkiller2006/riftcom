@@ -1476,7 +1476,6 @@
       try {
         const last = Number(localStorage.getItem('riftcom.updateCheck') || 0);
         if (Date.now() - last < 23 * 3600 * 1000) return;
-        localStorage.setItem('riftcom.updateCheck', String(Date.now()));
       } catch (_) { /* pas de stockage : on vérifie à chaque lancement */ }
     }
     say('Vérification…');
@@ -1487,6 +1486,7 @@
       clearTimeout(timer);
       if (r.status === 404) { say('Aucune version publiée pour le moment.'); return; }
       if (!r.ok) throw new Error(String(r.status));
+      try { localStorage.setItem('riftcom.updateCheck', String(Date.now())); } catch (_) { /* tant pis */ } // « fait aujourd'hui » seulement après une vraie réponse
       const rel = await r.json();
       const version = String(rel.tag_name || '').replace(/^v/i, '');
       const current = $('app-version').textContent.replace(/^v/i, '');
@@ -2854,6 +2854,7 @@
     renderConnect();
     render();
     setTimeout(() => checkUpdates(false), 4000); // sans gêner le démarrage
+    setInterval(() => checkUpdates(false), 3600 * 1000); // l'application reste ouverte longtemps : on re-vérifie (au plus une fois par jour)
     if (!S.state.connected) ($('in-address').value ? $('in-password') : $('in-address')).focus();
     // Serveur préféré : connexion automatique au lancement (le Server Hub reste utilisable si elle échoue).
     if (!S.state.connected && S.settings.auto_connect && S.settings.favorite_server) {

@@ -3,6 +3,10 @@
 Numbering: `0.<milestone>.<fix>`. The network **protocol** number is independent: a client and a server only understand each other if it is identical.
 When the protocol changes, **update the server before the clients**. The full guide is in `README`.
 
+## 0.25.6 — version notification (protocol 10, unchanged)
+
+- The "once a day" check is no longer marked as done when GitHub did not answer or no release was published yet: a failure no longer blocks the notification for 23 hours. The client also re-checks hourly.
+
 ## 0.25.5 — server application (protocol 10, unchanged)
 
 - **The server application warns about new versions**: banner in the dashboard (Download / Skip this version / Later), checked at most once a day (the server re-checks hourly since it stays open for long), checkbox and "Check now" button.

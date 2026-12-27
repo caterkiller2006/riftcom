@@ -20,10 +20,14 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.25.5</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
+<header class="top"><strong>Riftcom 0.25.6</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
 <h1 id="journal-des-changements">Journal des changements</h1>
 <p>Numérotation : <code>0.&lt;jalon&gt;.&lt;correctif&gt;</code>. Le numéro de <strong>protocole</strong> réseau est indépendant : un client et un serveur ne se comprennent que s'il est identique.
 Quand le protocole change, <strong>mets le serveur à jour avant les clients</strong>. Le guide complet est dans <code>README</code>.</p>
+<h2 id="0256--notification-de-version-protocole-10-inchangé">0.25.6 — notification de version (protocole 10, inchangé)</h2>
+<ul>
+<li>Le contrôle « une fois par jour » n'est plus marqué comme fait quand GitHub n'a pas répondu ou qu'aucune version n'était encore publiée : un échec ne bloque plus la notification pendant 23 heures. Le client re-vérifie aussi toutes les heures.</li>
+</ul>
 <h2 id="0255--application-serveur-protocole-10-inchangé">0.25.5 — application serveur (protocole 10, inchangé)</h2>
 <ul>
 <li><strong>L'application serveur prévient des nouvelles versions</strong> : bandeau dans le tableau de bord (Télécharger / Ignorer cette version / Plus tard), vérification au plus une fois par jour (le serveur re-contrôle toutes les heures car il reste ouvert longtemps), case à cocher et bouton « Vérifier maintenant ».</li>

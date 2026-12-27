@@ -3,6 +3,10 @@
 Numérotation : `0.<jalon>.<correctif>`. Le numéro de **protocole** réseau est indépendant : un client et un serveur ne se comprennent que s'il est identique.
 Quand le protocole change, **mets le serveur à jour avant les clients**. Le guide complet est dans `README`.
 
+## 0.25.6 — notification de version (protocole 10, inchangé)
+
+- Le contrôle « une fois par jour » n'est plus marqué comme fait quand GitHub n'a pas répondu ou qu'aucune version n'était encore publiée : un échec ne bloque plus la notification pendant 23 heures. Le client re-vérifie aussi toutes les heures.
+
 ## 0.25.5 — application serveur (protocole 10, inchangé)
 
 - **L'application serveur prévient des nouvelles versions** : bandeau dans le tableau de bord (Télécharger / Ignorer cette version / Plus tard), vérification au plus une fois par jour (le serveur re-contrôle toutes les heures car il reste ouvert longtemps), case à cocher et bouton « Vérifier maintenant ».

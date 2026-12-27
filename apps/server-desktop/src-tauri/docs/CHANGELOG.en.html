@@ -20,10 +20,14 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.25.5</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
+<header class="top"><strong>Riftcom 0.25.6</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
 <h1 id="changelog">Changelog</h1>
 <p>Numbering: <code>0.&lt;milestone&gt;.&lt;fix&gt;</code>. The network <strong>protocol</strong> number is independent: a client and a server only understand each other if it is identical.
 When the protocol changes, <strong>update the server before the clients</strong>. The full guide is in <code>README</code>.</p>
+<h2 id="0256--version-notification-protocol-10-unchanged">0.25.6 — version notification (protocol 10, unchanged)</h2>
+<ul>
+<li>The "once a day" check is no longer marked as done when GitHub did not answer or no release was published yet: a failure no longer blocks the notification for 23 hours. The client also re-checks hourly.</li>
+</ul>
 <h2 id="0255--server-application-protocol-10-unchanged">0.25.5 — server application (protocol 10, unchanged)</h2>
 <ul>
 <li><strong>The server application warns about new versions</strong>: banner in the dashboard (Download / Skip this version / Later), checked at most once a day (the server re-checks hourly since it stays open for long), checkbox and "Check now" button.</li>

@@ -294,7 +294,6 @@ async function checkUpdates(manual) {
     try {
       const last = Number(localStorage.getItem('riftcom.srv.updateCheck') || 0);
       if (Date.now() - last < 23 * 3600 * 1000) return;
-      localStorage.setItem('riftcom.srv.updateCheck', String(Date.now()));
     } catch (e) { /* pas de stockage : on vérifie à chaque passage */ }
   }
   say('Vérification…');
@@ -305,6 +304,7 @@ async function checkUpdates(manual) {
     clearTimeout(timer);
     if (r.status === 404) { say('Aucune version publiée pour le moment.'); return; }
     if (!r.ok) throw new Error(String(r.status));
+    try { localStorage.setItem('riftcom.srv.updateCheck', String(Date.now())); } catch (e) { /* tant pis */ } // « fait aujourd'hui » seulement après une vraie réponse
     const rel = await r.json();
     const version = String(rel.tag_name || '').replace(/^v/i, '');
     const current = S.info ? String(S.info.version).replace(/^v/i, '') : '0';
