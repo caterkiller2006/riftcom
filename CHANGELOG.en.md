@@ -3,6 +3,12 @@
 Numbering: `0.<milestone>.<fix>`. The network **protocol** number is independent: a client and a server only understand each other if it is identical.
 When the protocol changes, **update the server before the clients**. The full guide is in `README`.
 
+## 0.26.0 — Spanish, Italian and German (protocol 10, unchanged)
+
+- **Three new languages** for the client and the server application: Spanish, Italian and German (Settings → Language). These are machine translations: proofreading by native speakers is welcome.
+- The README and this changelog exist in these languages; the installers offer the page in the Windows language (the installation wizard itself is also available in these languages). The notification-area icon menu is translated too.
+- Confirming a changed fingerprint accepts the word shown in the current language (REEMPLAZAR, SOSTITUISCI, ERSETZEN…), in addition to REMPLACER and REPLACE.
+
 ## 0.25.6 — version notification (protocol 10, unchanged)
 
 - The "once a day" check is no longer marked as done when GitHub did not answer or no release was published yet: a failure no longer blocks the notification for 23 hours. The client also re-checks hourly.

@@ -8,7 +8,7 @@
   <a href="https://github.com/caterkiller2006/riftcom/actions/workflows/ci.yml"><img src="https://github.com/caterkiller2006/riftcom/actions/workflows/ci.yml/badge.svg" alt="Tests"></a>
   <img src="https://img.shields.io/badge/Windows-client%20%2B%20server-2f7fd6" alt="Windows">
 </p>
-<p align="center"><a href="README.md">Français</a> · <a href="README.en.md">English</a> · <a href="CHANGELOG.en.md">Changelog</a></p>
+<p align="center"><a href="README.md">Français</a> · <a href="README.en.md">English</a> · <a href="README.es.md">Español</a> · <a href="README.it.md">Italiano</a> · <a href="README.de.md">Deutsch</a> · <a href="CHANGELOG.en.md">Changelog</a></p>
 
 <p align="center"><img src="docs/images/en-client.png" alt="The voice client: channels, users sorted by role, inspector" width="880"></p>
 
@@ -19,7 +19,7 @@
 - 🗣️ **Whispers** by hotkey (to people, channels or roles) and **forced announcements**.
 - 🛡️ **Roles and permissions** editable on the fly, administration from the client (*Admin Node*), bans, protected channels.
 - 🔌 **REST API** (HTTPS) and command line for automation.
-- 🎨 **Themes** (Riftcom dark, Cendre, Indigo, Clair…), interface in **French and English**.
+- 🎨 **Themes** (Riftcom dark, Cendre, Indigo, Clair…), interface in **French, English, Spanish, Italian and German**.
 
 | | |
 |---|---|
@@ -37,7 +37,7 @@ roles and permissions, all encrypted. It is written in Rust and released under t
 
 This document is for people who **use** Riftcom and people who **run** it. What changed in each version is listed in `CHANGELOG`.
 
-*Note: the application itself is available in French and English. User content (nicknames, channel and role names, chat messages) is never translated.*
+*Note: the application itself is available in French, English, Spanish, Italian and German (the Spanish, Italian and German translations are machine-made: proofreading by native speakers is welcome). User content (nicknames, channel and role names, chat messages) is never translated.*
 
 ## Contents
 
@@ -154,7 +154,7 @@ A **favourite server** (star) can be joined automatically at launch. If the vaul
 
 ### Language
 
-Settings → Language: automatic (Windows language), French or English. Nicknames, channel and role names and messages are **never** translated.
+Settings → Language: automatic (Windows language), French, English, Spanish, Italian or German. Nicknames, channel and role names and messages are **never** translated.
 More languages are added with a simple dictionary file (`ui/lang/`, see the README in it in the sources).
 
 ## Running a server

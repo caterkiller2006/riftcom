@@ -3,6 +3,12 @@
 Numérotation : `0.<jalon>.<correctif>`. Le numéro de **protocole** réseau est indépendant : un client et un serveur ne se comprennent que s'il est identique.
 Quand le protocole change, **mets le serveur à jour avant les clients**. Le guide complet est dans `README`.
 
+## 0.26.0 — espagnol, italien et allemand (protocole 10, inchangé)
+
+- **Trois nouvelles langues** pour le client et l'application serveur : espagnol, italien et allemand (Réglages → Langue). Ce sont des traductions automatiques : la relecture par des locuteurs natifs est la bienvenue.
+- Le README et ce journal existent dans ces langues ; les installeurs proposent la page dans la langue de Windows (l'assistant d'installation lui-même est aussi disponible dans ces langues). Le menu de l'icône est traduit lui aussi.
+- La confirmation d'une empreinte modifiée accepte le mot affiché dans la langue courante (REEMPLAZAR, SOSTITUISCI, ERSETZEN…), en plus de REMPLACER et REPLACE.
+
 ## 0.25.6 — notification de version (protocole 10, inchangé)
 
 - Le contrôle « une fois par jour » n'est plus marqué comme fait quand GitHub n'a pas répondu ou qu'aucune version n'était encore publiée : un échec ne bloque plus la notification pendant 23 heures. Le client re-vérifie aussi toutes les heures.

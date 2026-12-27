@@ -8,7 +8,7 @@
   <a href="https://github.com/caterkiller2006/riftcom/actions/workflows/ci.yml"><img src="https://github.com/caterkiller2006/riftcom/actions/workflows/ci.yml/badge.svg" alt="Tests"></a>
   <img src="https://img.shields.io/badge/Windows-client%20%2B%20serveur-2f7fd6" alt="Windows">
 </p>
-<p align="center"><a href="README.md">Français</a> · <a href="README.en.md">English</a> · <a href="CHANGELOG.md">Changelog</a></p>
+<p align="center"><a href="README.md">Français</a> · <a href="README.en.md">English</a> · <a href="README.es.md">Español</a> · <a href="README.it.md">Italiano</a> · <a href="README.de.md">Deutsch</a> · <a href="CHANGELOG.md">Journal des changements</a></p>
 
 <p align="center"><img src="docs/images/client.png" alt="Le client vocal : salons, utilisateurs triés par rôle, inspecteur" width="880"></p>
 
@@ -19,7 +19,7 @@
 - 🗣️ **Chuchotements** par touche (vers des personnes, des salons ou des rôles) et **annonces forcées**.
 - 🛡️ **Rôles et permissions** modifiables à chaud, administration depuis le client (*Admin Node*), bannissements, salons protégés.
 - 🔌 **API REST** (HTTPS) et ligne de commande pour automatiser.
-- 🎨 **Thèmes** (sombre, Cendre, Indigo, Clair…), interface en **français et anglais**.
+- 🎨 **Thèmes** (sombre, Cendre, Indigo, Clair…), interface en **français, anglais, espagnol, italien et allemand**.
 
 | | |
 |---|---|
@@ -36,6 +36,8 @@ Riftcom est une alternative **libre, légère et auto-hébergeable** à TeamSpea
 rôles et permissions, le tout chiffré. Il est écrit en Rust et distribué sous licence MPL-2.0.
 
 Ce document s'adresse à ceux qui **utilisent** Riftcom et à ceux qui **l'administrent**. Les nouveautés de chaque version sont dans `CHANGELOG`.
+
+*Remarque : l'application est disponible en français, anglais, espagnol, italien et allemand (les traductions espagnole, italienne et allemande sont automatiques : la relecture par des locuteurs natifs est la bienvenue). Les contenus des utilisateurs (pseudos, noms de salons et de rôles, messages) ne sont jamais traduits.*
 
 ## Sommaire
 
@@ -152,7 +154,7 @@ Un **serveur préféré** (étoile) peut être rejoint automatiquement au lancem
 
 ### Langue
 
-Réglages → Langue : automatique (langue de Windows), français ou anglais. Les pseudos, noms de salons et de rôles et les messages ne sont **jamais** traduits.
+Réglages → Langue : automatique (langue de Windows), français, anglais, espagnol, italien ou allemand. Les pseudos, noms de salons et de rôles et les messages ne sont **jamais** traduits.
 D'autres langues s'ajoutent avec un simple fichier de dictionnaire (`ui/lang/`, voir le LISEZMOI qui s'y trouve dans les sources).
 
 ## Administrer un serveur

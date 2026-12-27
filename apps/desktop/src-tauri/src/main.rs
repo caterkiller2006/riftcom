@@ -20,7 +20,13 @@ struct TrayItems {
 }
 
 fn tray_labels(lang: &str) -> (&'static str, &'static str) {
-    if lang == "en" { ("Open Riftcom", "Quit") } else { ("Ouvrir Riftcom", "Quitter") }
+    match lang {
+        "en" => ("Open Riftcom", "Quit"),
+        "es" => ("Abrir Riftcom", "Salir"),
+        "it" => ("Apri Riftcom", "Esci"),
+        "de" => ("Riftcom öffnen", "Beenden"),
+        _ => ("Ouvrir Riftcom", "Quitter"),
+    }
 }
 
 /// L'interface annonce la langue choisie : le menu de l'icône suit.

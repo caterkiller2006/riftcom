@@ -14,7 +14,7 @@
  */
 (function () {
   const SOURCE = 'fr';
-  const LANG_NAMES = { fr: 'Français', en: 'English' }; // noms affichés dans le sélecteur
+  const LANG_NAMES = { fr: 'Français', en: 'English', es: 'Español', it: 'Italiano', de: 'Deutsch' }; // noms affichés dans le sélecteur
   const ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
   const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'NOSCRIPT']);
   const dicts = (window.OV_LANGS = window.OV_LANGS || {});
@@ -130,7 +130,7 @@
     pref: () => pref,
     lang: () => lang,
     /** Date/heure : « fr-FR », « en-GB »… */
-    locale: () => (lang === 'fr' ? 'fr-FR' : lang === 'en' ? 'en-GB' : lang),
+    locale: () => ({ fr: 'fr-FR', en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE' }[lang] || lang),
     /** Choisit la langue (« auto », « fr », « en »…) ; l'interface se met à jour tout de suite. */
     set(p) {
       pref = p || 'auto';

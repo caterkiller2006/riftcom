@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Riftcom — Änderungsprotokoll</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1c2330;--muted:#5b6678;--line:#d9dee7;--code:#f1f4f9;--accent:#2457d6}
+@media(prefers-color-scheme:dark){:root{--bg:#0f141c;--fg:#dde3ee;--muted:#98a3b6;--line:#2a3342;--code:#18202c;--accent:#6aa0ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,"Segoe UI",Roboto,sans-serif}
+main{max-width:56rem;margin:0 auto;padding:2rem 1.25rem 4rem}
+header.top{border-bottom:1px solid var(--line);margin-bottom:1.5rem;padding-bottom:.75rem;color:var(--muted);font-size:.9rem}
+header.top a{margin-right:1rem}
+h1{font-size:2rem;margin:.2em 0 .4em}h2{font-size:1.45rem;margin:2.2em 0 .6em;padding-bottom:.25em;border-bottom:1px solid var(--line)}
+h3{font-size:1.15rem;margin:1.8em 0 .5em}
+a{color:var(--accent)}
+code{font:.9em ui-monospace,Consolas,"Cascadia Mono",monospace;background:var(--code);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code);padding:.9rem 1rem;border-radius:6px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}
+th,td{border:1px solid var(--line);padding:.4rem .7rem;text-align:left;vertical-align:top}
+th{background:var(--code)}
+li{margin:.25em 0}
+</style></head>
+<body><main>
+<header class="top"><strong>Riftcom 0.26.0</strong> &nbsp;·&nbsp; <a href="README.de.html">Anleitung (README)</a><a href="CHANGELOG.de.html">Änderungsprotokoll</a></header>
+<h1 id="änderungsprotokoll">Änderungsprotokoll</h1>
+<p>Nummerierung: <code>0.&lt;Meilenstein&gt;.&lt;Korrektur&gt;</code>. Die Nummer des Netzwerk-<strong>Protokolls</strong> ist unabhängig: Ein Client und ein Server verstehen sich nur, wenn sie übereinstimmt.
+Ändert sich das Protokoll, <strong>aktualisiere zuerst den Server, dann die Clients</strong>. Die vollständige Anleitung steht in der <code>README</code>.</p>
+<h2 id="0260--spanisch-italienisch-und-deutsch-protokoll-10-unverändert">0.26.0 — Spanisch, Italienisch und Deutsch (Protokoll 10, unverändert)</h2>
+<ul>
+<li><strong>Drei neue Sprachen</strong> für den Client und die Server-Anwendung: Spanisch, Italienisch und Deutsch (Einstellungen → Sprache). Es sind maschinelle Übersetzungen: Eine Durchsicht durch Muttersprachler ist willkommen.</li>
+<li>Die README und dieses Änderungsprotokoll gibt es in diesen Sprachen; die Installer bieten die Seite in der Windows-Sprache an (auch der Installationsassistent selbst ist in diesen Sprachen verfügbar). Das Menü des Symbols ist ebenfalls übersetzt.</li>
+<li>Beim Bestätigen eines geänderten Fingerabdrucks wird das in der aktuellen Sprache angezeigte Wort akzeptiert (REEMPLAZAR, SOSTITUISCI, ERSETZEN …), zusätzlich zu REMPLACER und REPLACE.</li>
+</ul>
+<h2 id="0256--versionshinweis-protokoll-10-unverändert">0.25.6 — Versionshinweis (Protokoll 10, unverändert)</h2>
+<ul>
+<li>Die Prüfung „einmal am Tag“ wird nicht mehr als erledigt markiert, wenn GitHub nicht geantwortet hat oder noch keine Version veröffentlicht war: Ein Fehler blockiert den Hinweis nicht mehr für 23 Stunden. Der Client prüft außerdem stündlich erneut.</li>
+</ul>
+<h2 id="0255--server-anwendung-protokoll-10-unverändert">0.25.5 — Server-Anwendung (Protokoll 10, unverändert)</h2>
+<ul>
+<li><strong>Die Server-Anwendung warnt vor neuen Versionen</strong>: Banner im Dashboard (Herunterladen / Diese Version überspringen / Später), höchstens einmal am Tag geprüft (der Server prüft stündlich erneut, da er lange geöffnet bleibt), Kontrollkästchen und Schaltfläche „Jetzt prüfen“.</li>
+</ul>
+<h2 id="0254--darstellung-auf-github-protokoll-10-unverändert">0.25.4 — Darstellung auf GitHub (Protokoll 10, unverändert)</h2>
+<ul>
+<li>README: Logo, Badges, Screenshots (auf Französisch und Englisch) und eine Funktionsliste oben auf der GitHub-Seite; dieser Block ist in den mit der Anwendung installierten Seiten nicht enthalten.</li>
+</ul>
+<h2 id="0253--dokumentation-protokoll-10-unverändert">0.25.3 — Dokumentation (Protokoll 10, unverändert)</h2>
+<ul>
+<li><code>deploy/windows</code>: Anleitung und Installationsskript allgemein gehalten (kein Bezug mehr auf einen bestimmten Host oder Server).</li>
+</ul>
+<h2 id="0252--bereitstellungsskripte-protokoll-10-unverändert">0.25.2 — Bereitstellungsskripte (Protokoll 10, unverändert)</h2>
+<ul>
+<li><strong><code>deploy/windows</code></strong>: Das Installationsskript suchte noch nach dem alten Schlüsselpräfix (<code>OVX-</code>) und zeigte daher den Administrator-Privilegschlüssel des ersten Starts (<code>RFC-…</code>) nie an; behoben. Das Protokoll wird ab 5 MB beiseitegelegt. Die Anleitung wurde aufgefrischt (alter Protokollabschnitt entfernt, Verweise auf die Server-Anwendung und die Release-Seite).</li>
+</ul>
+<h2 id="0251--github-repository-protokoll-10-unverändert">0.25.1 — GitHub-Repository (Protokoll 10, unverändert)</h2>
+<ul>
+<li>Der Hinweis auf neue Versionen fragt jetzt das Repository <code>caterkiller2006/riftcom</code> ab. <code>.gitignore</code> schließt auch <code>.lnk</code>-Verknüpfungen aus.</li>
+</ul>
+<h2 id="0250--veröffentlichung-protokoll-10-unverändert">0.25.0 — Veröffentlichung (Protokoll 10, unverändert)</h2>
+<ul>
+<li><strong>Projekt bereit für GitHub</strong>: MPL-2.0-Lizenz (<code>LICENSE</code>), <code>SECURITY.md</code>, <code>CONTRIBUTING.md</code>, Vorlagen für Tickets, <code>.gitignore</code> (das Schlüssel und lokale Einstellungen fernhält).</li>
+<li><strong>GitHub Actions</strong>: Tests bei jeder Änderung (<code>ci.yml</code>); bei jedem Tag <code>vX.Y.Z</code> werden die Windows-Installer von Client und Server-Anwendung gebaut und veröffentlicht (<code>release.yml</code>).</li>
+<li><strong>Client: Hinweis auf neue Versionen</strong> — Banner innerhalb der Anwendung (Herunterladen / Diese Version überspringen / Später), höchstens einmal am Tag geprüft, in den Einstellungen einstellbar und auf Abruf testbar. Die automatische Ein-Klick-Aktualisierung folgt.</li>
+</ul>
+<h2 id="0243--installer-protokoll-10-unverändert">0.24.3 — Installer (Protokoll 10, unverändert)</h2>
+<ul>
+<li><strong>Die Anheftung an die Taskleiste übersteht Updates</strong> (Client und Server-Anwendung): Der Installer legt die angeheftete Verknüpfung vor dem Deinstallieren der alten Version beiseite und setzt sie danach wieder ein. Der Schutz gilt ab dem <em>nächsten</em> Update (der Deinstaller der alten Version muss ihn kennen).</li>
+</ul>
+<h2 id="0242--korrekturen-und-verbesserungen-protokoll-10-unverändert">0.24.2 — Korrekturen und Verbesserungen (Protokoll 10, unverändert)</h2>
+<p><strong>Server-Anwendung</strong>
+- <strong>Ein API-Schlüssel = eine eigene Identität</strong>: Sein <strong>Name wird zu seinem Spitznamen</strong> auf dem Server, und du wählst seine <strong>Rolle</strong> beim Erstellen (die Rolle „api“ ist nicht mehr zwingend). Mehrere APIs lassen sich in den Protokollen und in der Liste der verbundenen Benutzer unterscheiden.
+  Ein Punkt zeigt, ob die Verbindung jedes Schlüssels funktioniert. Für besondere Rechte erstelle zuerst eine Rolle im Admin Node.
+- <strong>API-Aufrufe stehen im Serverprotokoll</strong>, mit dem Namen des Schlüssels.
+- <strong>Protokolle auf der Festplatte mit Rotation</strong> (<code>logs\</code>, 5 MB pro Datei, höchstens 6 Dateien, also 30 MB) und eine Schaltfläche <strong>Protokollordner öffnen</strong>.
+- Früher erstellte API-Schlüssel funktionieren weiter (Rolle „api“; sie verbinden sich mit ihrem Namen als Spitznamen neu).</p>
+<p><strong>Client</strong>
+- <strong>Direktverbindung</strong>: Schaltfläche <em>Diesen Server im Server Hub speichern …</em>, die den Hub mit ausgefülltem Formular öffnet.
+- <strong>Die Audioleiste unten (Mikrofon, Headset, Schwelle, Lautstärke, Trennen) bleibt auf jeder Seite sichtbar</strong>: Whisper, Server Hub und Admin Node.
+- <strong>Kanalliste</strong>: Benutzer werden nach dem Gewicht ihrer höchsten Rolle sortiert (ein Admin über einem Piloten), dann alphabetisch.
+- <strong>Server Hub</strong>: Du kannst dich mit einem anderen Server verbinden, ohne zum Sprach-Client zurückzukehren; eine Warnung weist darauf hin, dass du vom aktuellen getrennt wirst.</p>
+<h2 id="0241--korrektur-protokoll-10-unverändert">0.24.1 — Korrektur (Protokoll 10, unverändert)</h2>
+<ul>
+<li><strong>Eingeklapptes Menü: Logo und Symbole korrigiert</strong> (das Logo ist nicht mehr verzerrt, die Symbole sind in ihrer Hervorhebung zentriert; das Badge für Privatnachrichten bleibt erhalten).</li>
+<li><strong>Englisch: Bestätigen eines geänderten Fingerabdrucks</strong> akzeptierte nur „REMPLACER“, obwohl der Bildschirm „REPLACE“ verlangte: Jetzt werden beide akzeptiert.</li>
+<li><strong>Dokumentation</strong>: README und Änderungsprotokoll neu geschrieben, auf Französisch und Englisch. Die Installer kopieren sie neben das Programm (HTML-Seiten) und bieten an, sie am Ende der Installation zu öffnen.</li>
+</ul>
+<h2 id="0240--meilenstein-24-protokoll-10-unverändert">0.24.0 — Meilenstein 24 (Protokoll 10, unverändert)</h2>
+<p><strong>Einstellbares Layout</strong>
+- Das linke Menü lässt sich <strong>auf Symbole einklappen</strong>; das rechte Panel (Inspektor) lässt sich <strong>ausblenden</strong>.
+- <strong>Teiler lassen sich mit der Maus ziehen</strong> (Menü, Kanalliste, Inspektor); Doppelklick = Originalgröße; Pfeiltasten; die Einstellungen werden gespeichert.</p>
+<h2 id="0231--korrektur-protokoll-10-unverändert">0.23.1 — Korrektur (Protokoll 10, unverändert)</h2>
+<ul>
+<li><strong>Behoben: Rollenfarben, Einrückungen und Punkte waren verschwunden</strong> im Admin Node und anderswo (ein technischer Nebeneffekt der Designs).</li>
+<li><strong>Name und Farbe der Administratorrolle sind bearbeitbar</strong>: Eine Rolle mit allen Berechtigungen kann jede Rolle umbenennen und umfärben, auch ihre eigene („Admiral“, „Big Boss“ …).
+  Ihre Priorität und ihre Rechte bleiben eingefroren; der Server lehnt alles andere ab.</li>
+<li>Aktualisiere den Server, um vom Umbenennen von Rollen zu profitieren.</li>
+</ul>
+<h2 id="0230--meilenstein-23-protokoll-10-unverändert">0.23.0 — Meilenstein 23 (Protokoll 10, unverändert)</h2>
+<p><strong>Designs</strong>
+- Vier eingebaute Designs (<strong>Riftcom sombre</strong>, <strong>Cendre</strong>, <strong>Indigo</strong>, <strong>Clair</strong>), in den Einstellungen mit sofortiger Vorschau wählbar.
+- <strong>Eigene Designs</strong>: ein Ordner mit einer Datei <code>theme.css</code>, ohne Werkzeuge und ohne Neukompilierung; Schaltfläche „Design-Ordner“ in den Einstellungen. Anleitung in der README.
+- <strong>Rollenfarben immer lesbar</strong>: Der Text einer fast schwarzen (oder fast weißen oder pastellfarbenen) Rolle wird je nach Design aufgehellt oder abgedunkelt; der Punkt behält die echte Farbe.</p>
+<h2 id="0220--meilenstein-22-protokoll-10-unverändert">0.22.0 — Meilenstein 22 (Protokoll 10, unverändert)</h2>
+<ul>
+<li><strong>Mehrere Personen auswählen</strong>: Strg + Klick (hinzufügen / entfernen) und Umschalt + Klick (Bereich).</li>
+<li><strong>Flüstern</strong>: eine Auswahl oder einen Kanal (seine Anwesenden) zu einem Profil hinzufügen oder ein Profil mit diesen Personen erstellen (höchstens 16 Empfänger).</li>
+<li><strong>Rollen im Block</strong>: eine Rolle für eine Auswahl, die Anwesenden eines Kanals oder eine einzelne Person geben oder entziehen, mit einer Zusammenfassung.</li>
+</ul>
+<h2 id="0210--meilenstein-21-protokoll-10-unverändert">0.21.0 — Meilenstein 21 (Protokoll 10, unverändert)</h2>
+<ul>
+<li><strong>In die Server-Anwendung integrierte REST-API</strong>: Karte „REST-API (HTTPS)“ im Dashboard (aktivieren, Port, Netzwerkzugriff, API-Schlüssel mit einem Klick erstellen und widerrufen,
+  Fingerabdruck des Zertifikats). Sie startet mit dem Server neu und gibt sich selbst die Rolle <code>api</code>. <code>riftcom-api</code> bleibt als eigenständiges Programm verfügbar.</li>
+</ul>
+<h2 id="0200--meilenstein-20-protokoll-10-unverändert">0.20.0 — Meilenstein 20 (Protokoll 10, unverändert)</h2>
+<ul>
+<li><strong>Privatnachrichten</strong>: Der Avatar der anderen Person wird angezeigt.</li>
+<li><strong>Tasten</strong>: Die Namen folgen dem tatsächlichen Tastaturlayout (AZERTY eingeschlossen: „&amp;“, „é“, „!“ …); mehr Tasten sind nutzbar (Pause, Num-Taste, Medientasten …).</li>
+<li><strong>Gespeichertes Passwort</strong>: keine stillen Fehler mehr (der Windows-Speicher wird nach dem Speichern erneut gelesen, und Probleme werden erklärt).</li>
+<li><strong>Rauschunterdrückung</strong> (Option in den Einstellungen, lokale Berechnung, standardmäßig aus).</li>
+</ul>
+<h2 id="0190--meilenstein-19-protokoll-10-unverändert">0.19.0 — Meilenstein 19 (Protokoll 10, unverändert)</h2>
+<ul>
+<li><strong>REST-API über HTTPS: <code>riftcom-api</code></strong>: Kanäle, Benutzer, Rollen, Privilegschlüssel, Export / Import; widerrufbare API-Schlüssel; der Server prüft jede Aktion erneut.</li>
+<li><strong>Flüsterprofile teilen</strong>: Export und Import (ohne die Tasten).</li>
+</ul>
+<h2 id="0180--meilenstein-18-protokoll-10">0.18.0 — Meilenstein 18 (Protokoll 10)</h2>
+<ul>
+<li><strong>Das Projekt wird zu Riftcom</strong>: neuer Name, neue Symbole. Daten der vorherigen Installation werden beim ersten Start <strong>kopiert</strong> (Identität, bekannte Server, Einstellungen;
+  auf Serverseite: Schlüssel, Kanäle, Rollen, Identitäten). Die Installer deinstallieren OpenVox, ohne die Daten anzutasten.</li>
+<li><strong>Kombinierte Tastenkürzel</strong> (bis zu 4 Tasten) für Push-to-Talk und Flüstern; neue Kürzel <strong>Mikrofon stummschalten</strong> und <strong>Ton aus</strong>.</li>
+<li><strong>Ein Administrator kann sich selbst Rollen geben</strong>, deren Priorität niedriger ist als seine eigene.</li>
+<li><strong>Privilegschlüssel aus der Anwendung</strong> (Admin Node › Schlüssel und Import/Export).</li>
+<li><strong>JSON-Export / -Import der Kanäle</strong>, Zusammenführen oder Ersetzen, alles oder nichts.</li>
+<li><strong><code>riftcom-ctl</code></strong>: Kommandozeilenwerkzeug zur Automatisierung eines Servers; Rolle <code>api</code> standardmäßig.</li>
+<li>Protokoll 10: Baue Server und Clients gemeinsam neu.</li>
+</ul>
+<h2 id="0170--meilenstein-17-protokoll-9">0.17.0 — Meilenstein 17 (Protokoll 9)</h2>
+<ul>
+<li><strong>Rollen werden aus <code>riftcom_identities.json</code> neu gelesen</strong>: Eine manuelle Änderung wird sofort angewendet, ohne Neustart, auch bei verbundenen Personen.</li>
+<li><strong>Ein Administrator kann einem anderen Administrator eine Rolle hinzufügen</strong> (nie entziehen).</li>
+<li><strong>Zum Schweigen gebracht</strong>: rot durchgestrichenes Mikrofon. <strong>„X hat dich stummgeschaltet“</strong>: Du wirst benachrichtigt, wenn dich jemand auf seiner Seite stummschaltet.</li>
+<li><strong>Mikrofonpegel</strong> einstellbar (0 bis 300 %), mit Live-Vorschau.</li>
+<li>Protokoll 9.</li>
+</ul>
+<h2 id="0161--korrekturen-protokoll-8-unverändert">0.16.1 — Korrekturen (Protokoll 8, unverändert)</h2>
+<ul>
+<li>Windows-Server: falsche Warnung „Die Firewall lässt den Port nicht durch“ behoben.</li>
+<li>Windows-Server: Die Sprachauswahl springt nicht mehr auf die vorherige Sprache zurück.</li>
+</ul>
+<h2 id="0160--meilenstein-16-protokoll-8-unverändert">0.16.0 — Meilenstein 16 (Protokoll 8, unverändert)</h2>
+<ul>
+<li><strong>Server Hub</strong>: optionales Passwort pro Server (im Windows-Anmeldeinformationsspeicher abgelegt, nie in den Einstellungen); <strong>Favoritenserver</strong> und automatische Verbindung beim Start.</li>
+<li>Windows-Server: Die Rollenliste aktualisiert sich live; weniger Antiviren-Warnungen (kein PowerShell und keine codierten Befehle mehr).</li>
+</ul>
+<h2 id="0150--meilenstein-15-protokoll-8-unverändert">0.15.0 — Meilenstein 15 (Protokoll 8, unverändert)</h2>
+<ul>
+<li><strong>Französisch-/Englisch-Übersetzung</strong> von Client und Server-Anwendung (automatisch, Französisch oder Englisch), erweiterbar mit einer Wörterbuchdatei. Spitznamen, Kanal- und Rollennamen und Nachrichten werden nie übersetzt.</li>
+<li>Eigenes Symbol für den Server. Installer auf Französisch und Englisch.</li>
+</ul>
+<h2 id="0140--meilenstein-14-protokoll-8-unverändert">0.14.0 — Meilenstein 14 (Protokoll 8, unverändert)</h2>
+<ul>
+<li><strong>Riftcom Server für Windows</strong>: keine Konsole, Symbol im Infobereich, Einrichtungsassistent, Dashboard, automatische Firewall-Regel, Installer.
+  Daten einer skriptbasierten Installation (<code>C:\Riftcom\data</code>) werden übernommen.</li>
+<li>Client: „In den Infobereich minimieren“.</li>
+</ul>
+<h2 id="0130--meilenstein-13-protokoll-8">0.13.0 — Meilenstein 13 (Protokoll 8)</h2>
+<ul>
+<li><strong>Infobereich</strong>: Der Client lässt sich minimieren, ohne die Verbindung zu trennen (Sprache, Push-to-Talk und Flüstern funktionieren weiter).</li>
+<li><strong>Server Hub</strong>: Liste deiner Server.</li>
+<li><strong>Sperren</strong>: Liste und „Sperre aufheben“ im Admin Node.</li>
+</ul>
+<h2 id="0120--meilenstein-12-protokoll-7">0.12.0 — Meilenstein 12 (Protokoll 7)</h2>
+<ul>
+<li><strong>Eine ganze Rolle</strong> in einen Kanal verschieben.</li>
+<li><strong>Den eigenen Spitznamen ändern</strong> (der Spitzname vom Verbindungsbildschirm behält Vorrang, es sei denn, einer ist auferlegt).</li>
+<li><strong>Avatare</strong> (zugeschnittene und verkleinerte Bilder, nur im Arbeitsspeicher des Servers gehalten).</li>
+</ul>
+<h2 id="0110--meilenstein-11-protokoll-6">0.11.0 — Meilenstein 11 (Protokoll 6)</h2>
+<ul>
+<li><strong>Erzwungenes Verschieben</strong> (eine oder mehrere Personen, auch in einen geschlossenen oder vollen Kanal) und <strong>auferlegtes Schweigen</strong> (eine Person, ein Kanal, eine Rolle); Mehrfachauswahl und Drag-and-drop.</li>
+<li>Neue Berechtigungen <code>move_users</code> und <code>mute_users</code>, die auf einem bestehenden Server im Admin Node zu vergeben sind.</li>
+</ul>
+<h2 id="0100--meilenstein-10-protokoll-5">0.10.0 — Meilenstein 10 (Protokoll 5)</h2>
+<ul>
+<li><strong>Admin Node</strong>: Kanalverwaltung und grafischer Editor für Rollen und Berechtigungen, mit Schutzmechanismen auf Serverseite.</li>
+<li>Kanalpasswörter werden gehasht gespeichert.</li>
+</ul>
+<h2 id="090--meilenstein-9-protokoll-4">0.9.0 — Meilenstein 9 (Protokoll 4)</h2>
+<ul>
+<li>Flüsterempfänger werden über ihre <strong>Kennung</strong> gespeichert (Umbenennen zerstört nichts mehr).</li>
+<li><strong>Privatnachrichten</strong> in Tabs, nichts wird auf dem Server gespeichert.</li>
+<li>Versionsnummern werden angezeigt (Client und Server).</li>
+</ul>
+<h2 id="davor">Davor</h2>
+<p>Meilensteine 1 bis 8: Protokoll und verschlüsseltes UDP-Relay, Konsolen-Client, Passwort, Kanäle und Chat, Desktop-Anwendung, Push-to-Talk, automatische Wiederverbindung, Identitäten, Rollen und Berechtigungen,
+Flüstern und erzwungene Durchsagen, Warnung bei inkompatibler Version, Windows-Bereitstellung.</p>
+</main></body></html>

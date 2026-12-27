@@ -54,10 +54,12 @@ struct TrayItems {
 }
 
 fn tray_labels(lang: &str) -> [&'static str; 3] {
-    if lang == "en" {
-        ["Open Riftcom Server", "Change port…", "Quit (stops the server)"]
-    } else {
-        ["Ouvrir Riftcom Server", "Changer le port…", "Quitter (arrête le serveur)"]
+    match lang {
+        "en" => ["Open Riftcom Server", "Change port…", "Quit (stops the server)"],
+        "es" => ["Abrir Riftcom Server", "Cambiar el puerto…", "Salir (detiene el servidor)"],
+        "it" => ["Apri Riftcom Server", "Cambia porta…", "Esci (arresta il server)"],
+        "de" => ["Riftcom Server öffnen", "Port ändern …", "Beenden (stoppt den Server)"],
+        _ => ["Ouvrir Riftcom Server", "Changer le port…", "Quitter (arrête le serveur)"],
     }
 }
 

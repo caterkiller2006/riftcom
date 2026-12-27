@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Riftcom — historial de cambios</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1c2330;--muted:#5b6678;--line:#d9dee7;--code:#f1f4f9;--accent:#2457d6}
+@media(prefers-color-scheme:dark){:root{--bg:#0f141c;--fg:#dde3ee;--muted:#98a3b6;--line:#2a3342;--code:#18202c;--accent:#6aa0ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,"Segoe UI",Roboto,sans-serif}
+main{max-width:56rem;margin:0 auto;padding:2rem 1.25rem 4rem}
+header.top{border-bottom:1px solid var(--line);margin-bottom:1.5rem;padding-bottom:.75rem;color:var(--muted);font-size:.9rem}
+header.top a{margin-right:1rem}
+h1{font-size:2rem;margin:.2em 0 .4em}h2{font-size:1.45rem;margin:2.2em 0 .6em;padding-bottom:.25em;border-bottom:1px solid var(--line)}
+h3{font-size:1.15rem;margin:1.8em 0 .5em}
+a{color:var(--accent)}
+code{font:.9em ui-monospace,Consolas,"Cascadia Mono",monospace;background:var(--code);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code);padding:.9rem 1rem;border-radius:6px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}
+th,td{border:1px solid var(--line);padding:.4rem .7rem;text-align:left;vertical-align:top}
+th{background:var(--code)}
+li{margin:.25em 0}
+</style></head>
+<body><main>
+<header class="top"><strong>Riftcom 0.26.0</strong> &nbsp;·&nbsp; <a href="README.es.html">Guía (README)</a><a href="CHANGELOG.es.html">Historial de cambios</a></header>
+<h1 id="historial-de-cambios">Historial de cambios</h1>
+<p>Numeración: <code>0.&lt;hito&gt;.&lt;corrección&gt;</code>. El número de <strong>protocolo</strong> de red es independiente: un cliente y un servidor solo se entienden si coincide.
+Cuando cambia el protocolo, <strong>actualiza el servidor antes que los clientes</strong>. La guía completa está en <code>README</code>.</p>
+<h2 id="0260--español-italiano-y-alemán-protocolo-10-sin-cambios">0.26.0 — español, italiano y alemán (protocolo 10, sin cambios)</h2>
+<ul>
+<li><strong>Tres idiomas nuevos</strong> para el cliente y la aplicación de servidor: español, italiano y alemán (Ajustes → Idioma). Son traducciones automáticas: se agradece que las revise un hablante nativo.</li>
+<li>El README y este historial están disponibles en esos idiomas; los instaladores ofrecen la página en el idioma de Windows (el propio asistente del instalador también está en esos idiomas). El menú del icono se traduce igualmente.</li>
+<li>Al confirmar un cambio de huella digital se acepta la palabra mostrada en el idioma actual (REEMPLAZAR, SOSTITUISCI, ERSETZEN…), además de REMPLACER y REPLACE.</li>
+</ul>
+<h2 id="0256--aviso-de-versión-protocolo-10-sin-cambios">0.25.6 — aviso de versión (protocolo 10, sin cambios)</h2>
+<ul>
+<li>La comprobación «una vez al día» ya no se marca como hecha cuando GitHub no respondió o aún no se había publicado ninguna versión: un fallo ya no bloquea el aviso durante 23 horas. El cliente también vuelve a comprobar cada hora.</li>
+</ul>
+<h2 id="0255--aplicación-de-servidor-protocolo-10-sin-cambios">0.25.5 — aplicación de servidor (protocolo 10, sin cambios)</h2>
+<ul>
+<li><strong>La aplicación de servidor avisa de las nuevas versiones</strong>: aviso en el panel de control (Descargar / Omitir esta versión / Más tarde), comprobado como máximo una vez al día (el servidor vuelve a comprobar cada hora porque permanece abierto mucho tiempo), casilla y botón «Comprobar ahora».</li>
+</ul>
+<h2 id="0254--presentación-en-github-protocolo-10-sin-cambios">0.25.4 — presentación en GitHub (protocolo 10, sin cambios)</h2>
+<ul>
+<li>README: logotipo, insignias, capturas de pantalla (en francés y en inglés) y una lista de características en la parte superior de la página de GitHub; este bloque no se incluye en las páginas instaladas con la aplicación.</li>
+</ul>
+<h2 id="0253--documentación-protocolo-10-sin-cambios">0.25.3 — documentación (protocolo 10, sin cambios)</h2>
+<ul>
+<li><code>deploy/windows</code>: guía y script de instalación hechos genéricos (sin más referencias a un alojamiento o servidor concreto).</li>
+</ul>
+<h2 id="0252--scripts-de-despliegue-protocolo-10-sin-cambios">0.25.2 — scripts de despliegue (protocolo 10, sin cambios)</h2>
+<ul>
+<li><strong><code>deploy/windows</code></strong>: el script de instalación seguía buscando el antiguo prefijo de clave (<code>OVX-</code>) y por eso nunca mostraba la clave de privilegio de administrador del primer inicio (<code>RFC-…</code>); corregido. El registro se aparta a partir de 5 MB. La guía se ha actualizado (sección del antiguo protocolo eliminada, enlaces a la aplicación de servidor y a la página de versiones).</li>
+</ul>
+<h2 id="0251--repositorio-de-github-protocolo-10-sin-cambios">0.25.1 — repositorio de GitHub (protocolo 10, sin cambios)</h2>
+<ul>
+<li>El aviso de nueva versión consulta ahora el repositorio <code>caterkiller2006/riftcom</code>. <code>.gitignore</code> también excluye los accesos directos <code>.lnk</code>.</li>
+</ul>
+<h2 id="0250--publicación-protocolo-10-sin-cambios">0.25.0 — publicación (protocolo 10, sin cambios)</h2>
+<ul>
+<li><strong>Proyecto listo para GitHub</strong>: licencia MPL-2.0 (<code>LICENSE</code>), <code>SECURITY.md</code>, <code>CONTRIBUTING.md</code>, plantillas de incidencias, <code>.gitignore</code> (que deja fuera las claves y los ajustes locales).</li>
+<li><strong>GitHub Actions</strong>: pruebas en cada cambio (<code>ci.yml</code>); con cada etiqueta <code>vX.Y.Z</code> se construyen y publican los instaladores de Windows del cliente y de la aplicación de servidor (<code>release.yml</code>).</li>
+<li><strong>Cliente: aviso de nueva versión</strong> — aviso dentro de la aplicación (Descargar / Omitir esta versión / Más tarde), comprobado como máximo una vez al día, ajustable y comprobable a demanda en Ajustes. La actualización automática con un clic llegará más adelante.</li>
+</ul>
+<h2 id="0243--instalador-protocolo-10-sin-cambios">0.24.3 — instalador (protocolo 10, sin cambios)</h2>
+<ul>
+<li><strong>El anclaje en la barra de tareas sobrevive a las actualizaciones</strong> (cliente y aplicación de servidor): el instalador aparta el acceso directo anclado antes de desinstalar la versión antigua y después lo vuelve a poner. La protección se aplica a partir de la <em>siguiente</em> actualización (el desinstalador de la versión antigua tiene que conocerla).</li>
+</ul>
+<h2 id="0242--correcciones-y-mejoras-protocolo-10-sin-cambios">0.24.2 — correcciones y mejoras (protocolo 10, sin cambios)</h2>
+<p><strong>Aplicación de servidor</strong>
+- <strong>Una clave de API = su propia identidad</strong>: su <strong>nombre pasa a ser su apodo</strong> en el servidor y eliges su <strong>rol</strong> al crearla (el rol «api» ya no es obligatorio). Se pueden distinguir varias API en los registros y en la lista de usuarios conectados.
+  Un punto indica si la conexión de cada clave funciona. Para derechos particulares, crea antes un rol en el Admin Node.
+- <strong>Las llamadas a la API figuran en el registro del servidor</strong>, con el nombre de la clave.
+- <strong>Registros en disco con rotación</strong> (<code>logs\</code>, 5 MB por archivo, 6 archivos como máximo, es decir, 30 MB) y un botón <strong>Abrir la carpeta de registros</strong>.
+- Las claves de API creadas antes siguen funcionando (rol «api»; se reconectan con su nombre como apodo).</p>
+<p><strong>Cliente</strong>
+- <strong>Conexión directa</strong>: botón <em>Guardar este servidor en el Server Hub…</em>, que abre el Hub con el formulario relleno.
+- <strong>La barra de audio de abajo (micrófono, auriculares, umbral, volumen, desconexión) sigue visible en todas las páginas</strong>: Whisper, Server Hub y Admin Node.
+- <strong>Lista de canales</strong>: los usuarios se ordenan por el peso de su rol más alto (un administrador por encima de un piloto) y después alfabéticamente.
+- <strong>Server Hub</strong>: puedes conectarte a otro servidor sin volver al cliente de voz; un aviso indica que te desconecta del actual.</p>
+<h2 id="0241--corrección-protocolo-10-sin-cambios">0.24.1 — corrección (protocolo 10, sin cambios)</h2>
+<ul>
+<li><strong>Menú contraído: logotipo e iconos corregidos</strong> (el logotipo ya no se deforma, los iconos están centrados en su resaltado; se conserva la insignia de mensajes privados).</li>
+<li><strong>Inglés: confirmar una huella digital cambiada</strong> solo aceptaba «REMPLACER» aunque la pantalla pedía «REPLACE»: ahora se aceptan ambas.</li>
+<li><strong>Documentación</strong>: README e historial reescritos, en francés y en inglés. Los instaladores los copian junto al programa (páginas HTML) y ofrecen abrirlos al final de la instalación.</li>
+</ul>
+<h2 id="0240--hito-24-protocolo-10-sin-cambios">0.24.0 — hito 24 (protocolo 10, sin cambios)</h2>
+<p><strong>Disposición ajustable</strong>
+- El menú izquierdo puede <strong>contraerse a iconos</strong>; el panel derecho (inspector) puede <strong>ocultarse</strong>.
+- <strong>Los separadores se pueden arrastrar con el ratón</strong> (menú, lista de canales, inspector); doble clic = tamaño original; flechas del teclado; las opciones se recuerdan.</p>
+<h2 id="0231--corrección-protocolo-10-sin-cambios">0.23.1 — corrección (protocolo 10, sin cambios)</h2>
+<ul>
+<li><strong>Corregido: habían desaparecido los colores de los roles, las sangrías y los puntos</strong> en el Admin Node y en otros sitios (un efecto secundario técnico de los temas).</li>
+<li><strong>Se pueden modificar el nombre y el color del rol de administrador</strong>: un rol con todos los permisos puede renombrar y cambiar el color de cualquier rol, incluido el suyo («Almirante», «Jefazo»…).
+  Su prioridad y sus derechos quedan congelados; el servidor rechaza cualquier otra cosa.</li>
+<li>Actualiza el servidor para aprovechar el cambio de nombre de los roles.</li>
+</ul>
+<h2 id="0230--hito-23-protocolo-10-sin-cambios">0.23.0 — hito 23 (protocolo 10, sin cambios)</h2>
+<p><strong>Temas</strong>
+- Cuatro temas integrados (<strong>Riftcom sombre</strong>, <strong>Cendre</strong>, <strong>Indigo</strong>, <strong>Clair</strong>), que se eligen en Ajustes con vista previa instantánea.
+- <strong>Temas personalizados</strong>: una carpeta con un archivo <code>theme.css</code>, sin herramientas y sin recompilar; botón «Carpeta de temas» en Ajustes. Guía en el README.
+- <strong>Colores de rol siempre legibles</strong>: el texto de un rol casi negro (o casi blanco, o pastel) se aclara o se oscurece según el tema; el punto conserva el color real.</p>
+<h2 id="0220--hito-22-protocolo-10-sin-cambios">0.22.0 — hito 22 (protocolo 10, sin cambios)</h2>
+<ul>
+<li><strong>Seleccionar a varias personas</strong>: Ctrl + clic (añadir / quitar) y Mayús + clic (intervalo).</li>
+<li><strong>Susurros</strong>: añadir una selección o un canal (sus ocupantes) a un perfil, o crear un perfil con esas personas (16 destinatarios como máximo).</li>
+<li><strong>Roles en bloque</strong>: dar o quitar un rol a una selección, a los ocupantes de un canal o a una sola persona, con un resumen.</li>
+</ul>
+<h2 id="0210--hito-21-protocolo-10-sin-cambios">0.21.0 — hito 21 (protocolo 10, sin cambios)</h2>
+<ul>
+<li><strong>API REST integrada en la aplicación de servidor</strong>: tarjeta «API REST (HTTPS)» en el panel de control (activar, puerto, acceso a la red, claves de API creadas y revocadas con un clic,
+  huella digital del certificado). Se reinicia con el servidor y se da a sí misma el rol <code>api</code>. <code>riftcom-api</code> sigue disponible como programa independiente.</li>
+</ul>
+<h2 id="0200--hito-20-protocolo-10-sin-cambios">0.20.0 — hito 20 (protocolo 10, sin cambios)</h2>
+<ul>
+<li><strong>Mensajes privados</strong>: se muestra el avatar de la otra persona.</li>
+<li><strong>Teclas</strong>: los nombres siguen la distribución real del teclado (AZERTY incluido: «&amp;», «é», «!»…); se pueden usar más teclas (Pausa, Bloq Num, teclas multimedia…).</li>
+<li><strong>Contraseña recordada</strong>: ya no hay fallos silenciosos (se vuelve a leer el almacén de Windows tras guardar, y se explican los problemas).</li>
+<li><strong>Reducción de ruido</strong> (opción en Ajustes, cálculo local, desactivada por defecto).</li>
+</ul>
+<h2 id="0190--hito-19-protocolo-10-sin-cambios">0.19.0 — hito 19 (protocolo 10, sin cambios)</h2>
+<ul>
+<li><strong>API REST sobre HTTPS: <code>riftcom-api</code></strong>: canales, usuarios, roles, claves de privilegio, exportación / importación; claves de API revocables; el servidor vuelve a comprobar cada acción.</li>
+<li><strong>Compartir perfiles de susurro</strong>: exportar e importar (sin las teclas).</li>
+</ul>
+<h2 id="0180--hito-18-protocolo-10">0.18.0 — hito 18 (protocolo 10)</h2>
+<ul>
+<li><strong>El proyecto pasa a llamarse Riftcom</strong>: nuevo nombre, nuevos iconos. Los datos de la instalación anterior se <strong>copian</strong> en el primer inicio (identidad, servidores conocidos, ajustes;
+  en el servidor: clave, canales, roles, identidades). Los instaladores desinstalan OpenVox sin tocar los datos.</li>
+<li><strong>Atajos combinados</strong> (hasta 4 teclas) para el push-to-talk y los susurros; nuevos atajos <strong>Silenciar el micrófono</strong> y <strong>Ensordecer</strong>.</li>
+<li><strong>Un administrador puede darse roles</strong> de menor prioridad que la suya.</li>
+<li><strong>Claves de privilegio desde la aplicación</strong> (Admin Node › Claves e importación/exportación).</li>
+<li><strong>Exportación / importación de canales en JSON</strong>, combinar o reemplazar, todo o nada.</li>
+<li><strong><code>riftcom-ctl</code></strong>: herramienta de línea de comandos para automatizar un servidor; rol <code>api</code> por defecto.</li>
+<li>Protocolo 10: recompila el servidor y los clientes a la vez.</li>
+</ul>
+<h2 id="0170--hito-17-protocolo-9">0.17.0 — hito 17 (protocolo 9)</h2>
+<ul>
+<li><strong>Roles releídos desde <code>riftcom_identities.json</code></strong>: un cambio manual se aplica de inmediato, sin reiniciar, también a las personas conectadas.</li>
+<li><strong>Un administrador puede añadir un rol a otro administrador</strong> (nunca quitárselo).</li>
+<li><strong>Silenciado</strong>: micrófono tachado en rojo. <strong>«X te ha silenciado»</strong>: se te avisa cuando alguien te silencia en su equipo.</li>
+<li><strong>Nivel del micrófono</strong> ajustable (0 a 300 %), con vista previa en directo.</li>
+<li>Protocolo 9.</li>
+</ul>
+<h2 id="0161--correcciones-protocolo-8-sin-cambios">0.16.1 — correcciones (protocolo 8, sin cambios)</h2>
+<ul>
+<li>Servidor de Windows: corregido el falso aviso «el firewall no deja pasar el puerto».</li>
+<li>Servidor de Windows: el selector de idioma ya no vuelve al idioma anterior.</li>
+</ul>
+<h2 id="0160--hito-16-protocolo-8-sin-cambios">0.16.0 — hito 16 (protocolo 8, sin cambios)</h2>
+<ul>
+<li><strong>Server Hub</strong>: contraseña opcional por servidor (guardada en el almacén de credenciales de Windows, nunca en los ajustes); <strong>servidor favorito</strong> y conexión automática al iniciar.</li>
+<li>Servidor de Windows: la lista de roles se actualiza en directo; menos alertas del antivirus (ya no hay PowerShell ni comandos codificados).</li>
+</ul>
+<h2 id="0150--hito-15-protocolo-8-sin-cambios">0.15.0 — hito 15 (protocolo 8, sin cambios)</h2>
+<ul>
+<li><strong>Traducción al francés / inglés</strong> del cliente y de la aplicación de servidor (automática, francés o inglés), ampliable con un archivo de diccionario. Los apodos, los nombres de canales y de roles y los mensajes no se traducen nunca.</li>
+<li>Icono propio del servidor. Instaladores en francés y en inglés.</li>
+</ul>
+<h2 id="0140--hito-14-protocolo-8-sin-cambios">0.14.0 — hito 14 (protocolo 8, sin cambios)</h2>
+<ul>
+<li><strong>Riftcom Server para Windows</strong>: sin consola, icono en el área de notificaciones, asistente de primer inicio, panel de control, regla de firewall automática, instalador.
+  Se recuperan los datos de una instalación con scripts (<code>C:\Riftcom\data</code>).</li>
+<li>Cliente: «Minimizar al área de notificaciones».</li>
+</ul>
+<h2 id="0130--hito-13-protocolo-8">0.13.0 — hito 13 (protocolo 8)</h2>
+<ul>
+<li><strong>Área de notificaciones</strong>: el cliente puede minimizarse sin desconectarse (la voz, el push-to-talk y los susurros siguen funcionando).</li>
+<li><strong>Server Hub</strong>: lista de tus servidores.</li>
+<li><strong>Vetos</strong>: lista y «Levantar el veto» en el Admin Node.</li>
+</ul>
+<h2 id="0120--hito-12-protocolo-7">0.12.0 — hito 12 (protocolo 7)</h2>
+<ul>
+<li><strong>Mover un rol entero</strong> a un canal.</li>
+<li><strong>Cambiar tu propio apodo</strong> (el apodo de la pantalla de conexión conserva la prioridad, salvo que se imponga uno).</li>
+<li><strong>Avatares</strong> (imágenes recortadas y reducidas, guardadas solo en la memoria del servidor).</li>
+</ul>
+<h2 id="0110--hito-11-protocolo-6">0.11.0 — hito 11 (protocolo 6)</h2>
+<ul>
+<li><strong>Traslados forzosos</strong> (una o varias personas, incluso a un canal cerrado o lleno) y <strong>silencio impuesto</strong> (una persona, un canal, un rol); selección múltiple y arrastrar y soltar.</li>
+<li>Nuevos permisos <code>move_users</code> y <code>mute_users</code> que se conceden en el Admin Node en un servidor existente.</li>
+</ul>
+<h2 id="0100--hito-10-protocolo-5">0.10.0 — hito 10 (protocolo 5)</h2>
+<ul>
+<li><strong>Admin Node</strong>: gestión de canales y editor gráfico de roles y permisos, con salvaguardas en el servidor.</li>
+<li>Contraseñas de canal guardadas con hash.</li>
+</ul>
+<h2 id="090--hito-9-protocolo-4">0.9.0 — hito 9 (protocolo 4)</h2>
+<ul>
+<li>Destinatarios de susurro recordados por <strong>identificador</strong> (renombrar ya no rompe nada).</li>
+<li><strong>Mensajes privados</strong> en pestañas, sin que el servidor conserve nada.</li>
+<li>Números de versión mostrados (cliente y servidor).</li>
+</ul>
+<h2 id="antes">Antes</h2>
+<p>Hitos 1 a 8: protocolo y relé UDP cifrado, cliente de consola, contraseña, canales y chat, aplicación de escritorio, push-to-talk, reconexión automática, identidades, roles y permisos,
+susurros y anuncios forzados, aviso de versión incompatible, despliegue en Windows.</p>
+</main></body></html>

@@ -37,8 +37,8 @@
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "OpenVoxServer"
 !macroend
 
-; Fin d'installation : proposer d'ouvrir le guide et le journal des changements, installés à côté du programme (français et anglais).
-; Langue de l'installeur : français (1036) -> pages françaises, sinon anglais. Autres langues : ajouter un cas ici et dans docs/.
+; Fin d'installation : proposer d'ouvrir le guide et le journal des changements, installés à côté du programme (français, anglais, espagnol, italien, allemand).
+; Langue de l'installeur : français (1036), espagnol (1034), italien (1040), allemand (1031) -> pages dans cette langue, sinon anglais. Autres langues : ajouter un cas ici et dans docs/.
 ; Pas de question lors d'une installation silencieuse (/S) ni d'une mise à jour automatique.
 !macro NSIS_HOOK_POSTINSTALL
   ; Remet en place l'épingle de la barre des tâches mise de côté avant la mise à jour.
@@ -54,6 +54,18 @@
     MessageBox MB_YESNO|MB_ICONQUESTION "Installation terminée.$\r$\n$\r$\nOuvrir le guide (LISEZMOI) et le journal des changements ?" IDNO riftcom_docs_done
     ExecShell "open" "$INSTDIR\LISEZMOI.html"
     ExecShell "open" "$INSTDIR\CHANGELOG.html"
+  ${ElseIf} $LANGUAGE == 1034
+    MessageBox MB_YESNO|MB_ICONQUESTION "Instalación terminada.$\r$\n$\r$\n¿Abrir la guía (README) y el historial de cambios?" IDNO riftcom_docs_done
+    ExecShell "open" "$INSTDIR\README.es.html"
+    ExecShell "open" "$INSTDIR\CHANGELOG.es.html"
+  ${ElseIf} $LANGUAGE == 1040
+    MessageBox MB_YESNO|MB_ICONQUESTION "Installazione completata.$\r$\n$\r$\nAprire la guida (README) e il registro delle modifiche?" IDNO riftcom_docs_done
+    ExecShell "open" "$INSTDIR\README.it.html"
+    ExecShell "open" "$INSTDIR\CHANGELOG.it.html"
+  ${ElseIf} $LANGUAGE == 1031
+    MessageBox MB_YESNO|MB_ICONQUESTION "Installation abgeschlossen.$\r$\n$\r$\nAnleitung (README) und Änderungsprotokoll öffnen?" IDNO riftcom_docs_done
+    ExecShell "open" "$INSTDIR\README.de.html"
+    ExecShell "open" "$INSTDIR\CHANGELOG.de.html"
   ${Else}
     MessageBox MB_YESNO|MB_ICONQUESTION "Installation complete.$\r$\n$\r$\nOpen the guide (README) and the changelog?" IDNO riftcom_docs_done
     ExecShell "open" "$INSTDIR\README.en.html"

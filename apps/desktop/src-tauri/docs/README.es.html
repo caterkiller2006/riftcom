@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Riftcom — guía</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1c2330;--muted:#5b6678;--line:#d9dee7;--code:#f1f4f9;--accent:#2457d6}
+@media(prefers-color-scheme:dark){:root{--bg:#0f141c;--fg:#dde3ee;--muted:#98a3b6;--line:#2a3342;--code:#18202c;--accent:#6aa0ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,"Segoe UI",Roboto,sans-serif}
+main{max-width:56rem;margin:0 auto;padding:2rem 1.25rem 4rem}
+header.top{border-bottom:1px solid var(--line);margin-bottom:1.5rem;padding-bottom:.75rem;color:var(--muted);font-size:.9rem}
+header.top a{margin-right:1rem}
+h1{font-size:2rem;margin:.2em 0 .4em}h2{font-size:1.45rem;margin:2.2em 0 .6em;padding-bottom:.25em;border-bottom:1px solid var(--line)}
+h3{font-size:1.15rem;margin:1.8em 0 .5em}
+a{color:var(--accent)}
+code{font:.9em ui-monospace,Consolas,"Cascadia Mono",monospace;background:var(--code);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code);padding:.9rem 1rem;border-radius:6px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}
+th,td{border:1px solid var(--line);padding:.4rem .7rem;text-align:left;vertical-align:top}
+th{background:var(--code)}
+li{margin:.25em 0}
+</style></head>
+<body><main>
+<header class="top"><strong>Riftcom 0.26.0</strong> &nbsp;·&nbsp; <a href="README.es.html">Guía (README)</a><a href="CHANGELOG.es.html">Historial de cambios</a></header>
+<h1 id="riftcom">Riftcom</h1>
+<p>Riftcom es una alternativa <strong>gratuita, ligera y autoalojable</strong> a TeamSpeak 3: canales de voz, chat, mensajes privados, susurros, anuncios,
+roles y permisos, todo cifrado. Está escrito en Rust y se distribuye bajo la licencia MPL-2.0.</p>
+<p>Este documento está dirigido a quienes <strong>usan</strong> Riftcom y a quienes lo <strong>alojan</strong>. Los cambios de cada versión figuran en <code>CHANGELOG</code>.</p>
+<p><em>Nota: la propia aplicación está disponible en francés, inglés, español, italiano y alemán. Las traducciones al español, al italiano y al alemán son automáticas: se agradece que las revise un hablante nativo. El contenido de los usuarios (apodos, nombres de canales y de roles, mensajes del chat) no se traduce nunca.</em></p>
+<h2 id="contenido">Contenido</h2>
+<ol>
+<li><a href="#qué-incluye">Qué incluye</a></li>
+<li><a href="#inicio-rápido">Inicio rápido</a></li>
+<li><a href="#usar-el-cliente">Usar el cliente</a></li>
+<li><a href="#alojar-un-servidor">Alojar un servidor</a></li>
+<li><a href="#automatización-riftcom-ctl-y-api-rest">Automatización: <code>riftcom-ctl</code> y API REST</a></li>
+<li><a href="#personalización-temas-y-disposición">Personalización: temas y disposición</a></li>
+<li><a href="#archivos-que-conviene-guardar">Archivos que conviene guardar</a></li>
+<li><a href="#seguridad">Seguridad</a></li>
+<li><a href="#versiones-y-actualizaciones">Versiones y actualizaciones</a></li>
+<li><a href="#solución-de-problemas">Solución de problemas</a></li>
+<li><a href="#compilar-desde-el-código-fuente">Compilar desde el código fuente</a></li>
+</ol>
+<h2 id="qué-incluye">Qué incluye</h2>
+<table>
+<thead>
+<tr>
+<th>Programa</th>
+<th>Función</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Riftcom</strong> (cliente)</td>
+<td>La aplicación de escritorio: conectarse, hablar, chatear, administrar.</td>
+</tr>
+<tr>
+<td><strong>Riftcom Server</strong></td>
+<td>El servidor de Windows como aplicación: icono en el área de notificaciones, asistente de primer inicio, panel de control, regla de firewall automática, API REST integrada.</td>
+</tr>
+<tr>
+<td><code>riftcom-server</code></td>
+<td>El mismo servidor en línea de comandos (Windows, Linux), para scripts y máquinas sin pantalla.</td>
+</tr>
+<tr>
+<td><code>riftcom-ctl</code></td>
+<td>Herramienta de línea de comandos para automatizar un servidor (exportar e importar canales, claves de privilegio).</td>
+</tr>
+<tr>
+<td><code>riftcom-api</code></td>
+<td>Servicio REST (HTTPS) independiente, para un servidor sin la aplicación o en otra máquina.</td>
+</tr>
+<tr>
+<td><code>riftcom-client</code></td>
+<td>Cliente de línea de comandos sin audio avanzado: útil para hacer pruebas.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="inicio-rápido">Inicio rápido</h2>
+<h3 id="instalar-y-poner-en-marcha-un-servidor-windows">Instalar y poner en marcha un servidor (Windows)</h3>
+<ol>
+<li>Instala <strong>Riftcom Server</strong> (no hacen falta derechos de administrador) y ejecútalo.</li>
+<li>El <strong>asistente</strong> pide una contraseña (o «servidor abierto»), el puerto UDP (9987 por defecto) y si el servidor debe iniciarse con Windows.</li>
+<li><strong>Windows pide permiso para abrir el puerto en el firewall: acepta.</strong> ¿Lo has rechazado? El servidor funciona, pero nadie puede llegar a él desde fuera:
+   usa el botón «Reparar la regla del firewall» del panel de control.</li>
+<li>Si el servidor está detrás de un router, <strong>redirige el puerto UDP elegido</strong> hacia el ordenador del servidor.</li>
+<li>El asistente muestra la <strong>huella digital</strong> del servidor (dásela a tus usuarios) y una <strong>clave de privilegio de administrador</strong> de un solo uso: anótala, la introducirás en el cliente.</li>
+</ol>
+<p>En el día a día: icono junto al reloj, clic izquierdo = ventana, clic derecho = Abrir / Cambiar el puerto… / Salir. El botón de cerrar de la ventana <strong>no detiene</strong> el servidor
+(«Salir» sí: los usuarios se desconectan). El puerto o la contraseña se cambian en el panel de control (Ajustes, Aplicar): el servidor
+se reinicia, los clientes se reconectan solos y, si el nuevo puerto no puede arrancar, se conserva el ajuste anterior.</p>
+<h3 id="conectarse-con-el-cliente">Conectarse con el cliente</h3>
+<ol>
+<li>Instala <strong>Riftcom</strong>, ejecútalo y permite el acceso al micrófono si Windows lo pide (Configuración &gt; Privacidad &gt; Micrófono &gt; «Permitir que las aplicaciones de escritorio accedan al micrófono»).</li>
+<li>Introduce la <strong>dirección</strong> del servidor (<code>mi-servidor.com</code> o <code>192.168.1.42:9987</code>), tu <strong>apodo</strong> y la <strong>contraseña</strong> del servidor.</li>
+<li><strong>Primera conexión</strong>: la aplicación muestra la <strong>huella digital</strong> del servidor. <strong>Compárala con la que te dio el administrador</strong> y confirma: queda memorizada.
+   Si más adelante cambia, Riftcom te avisa y <strong>no la acepta nunca automáticamente</strong>.</li>
+<li>Para ser administrador (o recibir un rol): introduce la <strong>clave de privilegio</strong> en su campo. Solo funciona una vez.</li>
+</ol>
+<h3 id="servidor-en-línea-de-comandos">Servidor en línea de comandos</h3>
+<pre><code>set RIFTCOM_PASSWORD=mysecret             (PowerShell: $env:RIFTCOM_PASSWORD="mysecret")
+riftcom-server                            (o --no-password para un servidor abierto; --help para ver todo)
+riftcom-server token commissioner         (crea una clave de privilegio de un solo uso para el rol «commissioner»)
+</code></pre>
+<p>El registro muestra llegadas, salidas, cambios de canal, silenciar el micrófono o los auriculares, rechazos y bloqueos (horas en UTC). El contenido del chat solo aparece ahí si inicias el servidor
+con <code>--log-chat</code>, y el contenido de los mensajes privados no aparece nunca.</p>
+<h2 id="usar-el-cliente">Usar el cliente</h2>
+<h3 id="canales-chat-y-estado">Canales, chat y estado</h3>
+<p>Haz clic en un canal para entrar en él; clic derecho para ver más acciones. El chat es el del canal en el que estás. Los botones de abajo silencian tu micrófono y tus auriculares (el servidor
+lo ve: aparece un icono junto a tu nombre). Si un canal está protegido con contraseña, se pide al entrar (un candado lo indica).
+Si alguien <strong>te silencia en su equipo</strong>, se te avisa (icono y mensaje); solo lo sabes tú, el servidor no guarda nada.</p>
+<h3 id="modo-de-transmisión-micrófono-y-atajos-ajustes">Modo de transmisión, micrófono y atajos (Ajustes)</h3>
+<ul>
+<li><strong>Detección de voz</strong> (umbral ajustable con una barra de nivel) o <strong>push-to-talk</strong>: una tecla, una combinación de teclas (hasta 4) o un botón del ratón (del 3 al 5).
+  Funciona incluso con un juego en primer plano. Si el juego se ejecuta «como administrador», ejecuta también Riftcom como administrador.</li>
+<li><strong>Nivel del micrófono</strong> (0 a 300 %) y <strong>reducción de ruido</strong> (calculada en tu ordenador, desactivada por defecto): vista previa en directo mientras ajustas, «Cancelar» restablece el estado anterior.</li>
+<li><strong>Atajos para silenciar el micrófono y ensordecer (auriculares)</strong>, con una tecla o una combinación. Una misma combinación solo puede usarse para una acción; los nombres de las teclas siguen la distribución de tu teclado (AZERTY incluido).</li>
+<li><strong>Reconexión automática</strong>: si el servidor deja de responder durante 8 segundos, Riftcom lo reintenta solo (con esperas crecientes), te devuelve a tu canal con tu estado de silencio y se detiene si
+  la contraseña o la identidad del servidor han cambiado. El botón «Cancelar» del aviso amarillo abandona el intento.</li>
+</ul>
+<h3 id="apodo-avatar-e-identidad">Apodo, avatar e identidad</h3>
+<p>Haz clic en tu nombre (abajo) para <strong>cambiar de apodo</strong>, y en «Cambiar el avatar» del inspector para elegir uno (PNG, JPEG o WebP, recortado y reducido automáticamente). El avatar se guarda <strong>solo en la memoria del servidor</strong>
+y desaparece cuando te vas. El apodo escrito en la pantalla de conexión tiene prioridad en cada conexión, salvo que un administrador te haya impuesto uno.</p>
+<p>Tu <strong>identidad</strong> es una clave creada en el primer inicio: <code>identity.key</code>. Lleva tus roles y demuestra quién eres: <strong>haz una copia de seguridad y no la compartas nunca</strong>, y cópiala para cambiar de ordenador.
+Los roles, los vetos y los apodos impuestos están ligados a ella: cambiar de apodo, de dirección o de PC sin ella no esquiva nada.</p>
+<h3 id="susurros-y-anuncios-forzados">Susurros y anuncios forzados</h3>
+<p>Menú <strong>Whisper</strong>. Un <strong>perfil</strong> une una <strong>tecla</strong> (a tu elección) con unos <strong>destinatarios</strong>: usuarios, canales o roles. Mientras mantienes la tecla pulsada, tu voz va
+hacia ellos <strong>en lugar de</strong> a tu canal; vuelve al canal en cuanto sueltas. Puedes tener 8 perfiles, cada uno con una tecla distinta (y distinta de la del push-to-talk).
+- Los destinatarios se recuerdan por <strong>identificador</strong>: apodo cambiado, canal renombrado, reconexión… el perfil los sigue. Un destinatario ausente aparece atenuado pero se conserva. Son propios de cada servidor.
+- Necesitas el permiso <code>whisper</code>. Un <strong>anuncio forzado</strong> necesita además <code>whisper_forced</code>: se oye <strong>incluso con los auriculares silenciados</strong>, incluso si la persona ha silenciado tu transmisor en su equipo,
+  y aparece como un <strong>aviso dentro de la aplicación</strong> («Anuncio — Director de carrera Marc»), nunca como una ventana sobre un juego.
+- <strong>Atajos</strong>: clic derecho en un usuario, un rol o un canal → «Susurrar a…» para añadirlo a un perfil o crear un perfil. <strong>Ctrl + clic</strong> añade a una persona a la selección, <strong>Mayús + clic</strong> selecciona un intervalo:
+  haz clic derecho en la selección (o en un canal, para «las personas presentes») para añadir a todos de una vez (16 destinatarios por perfil como máximo).
+- <strong>Compartir tus perfiles</strong>: sección «Compartir mis perfiles» del menú Whisper. El archivo exportado contiene los nombres, la opción «anuncio forzado» y los destinatarios <strong>del servidor actual</strong>, <strong>nunca las teclas</strong>;
+  tu amigo lo importa, elige sus propias teclas y no se sobrescribe nada (un nombre repetido pasa a ser «Nombre (2)»). Útil entre personas del mismo servidor.</p>
+<h3 id="mensajes-privados">Mensajes privados</h3>
+<p>Clic derecho en un usuario → «Enviar un mensaje privado…». Cada conversación tiene su propia <strong>pestaña</strong>. El servidor <strong>retransmite sin guardar nada</strong> y nunca escribe el contenido en su registro;
+el historial solo vive en la aplicación durante la sesión (desaparece al cerrar la pestaña, al desconectarte o al cambiar de servidor).
+Para ser sinceros: el cifrado va de cada cliente al servidor, <strong>no es de extremo a extremo</strong>: no lo uses para nada que deba quedar en secreto ni siquiera para el administrador del servidor.</p>
+<h3 id="server-hub">Server Hub</h3>
+<p>La lista de tus servidores (nombre, dirección, apodo opcional). Un servidor puede tener su <strong>contraseña recordada</strong>: se guarda en el <strong>almacén de credenciales de Windows</strong>, nunca en los ajustes de Riftcom.
+Un <strong>servidor favorito</strong> (estrella) puede abrirse automáticamente al iniciar. Si el almacén se niega o no encuentra la contraseña, la aplicación lo explica y te deja escribirla de nuevo.</p>
+<ul>
+<li><strong>Añadir un servidor desde la pantalla de conexión directa</strong>: el botón <em>Guardar este servidor en el Server Hub…</em> abre el Hub con el formulario ya relleno (dirección, apodo, contraseña escrita).
+  No se guarda nada hasta que confirmes; la contraseña, si la conservas, va al almacén de Windows.</li>
+<li><strong>Cambiar de servidor desde el Hub</strong>: «Conectarse» está disponible aunque estés conectado a otro servidor. Riftcom te avisa de que te desconectará del servidor actual y cambia en un solo paso.</li>
+</ul>
+<h3 id="área-de-notificaciones">Área de notificaciones</h3>
+<p>«Minimizar al área de notificaciones» (o, si así lo configuras, el botón de cerrar de la ventana) oculta la ventana <strong>sin desconectarte</strong>: la voz, el push-to-talk y los susurros siguen funcionando. Clic derecho en el icono: Abrir / Salir.</p>
+<h3 id="idioma">Idioma</h3>
+<p>Ajustes → Idioma: automático (idioma de Windows), francés, inglés, español, italiano o alemán. Los apodos, los nombres de canales y de roles y los mensajes <strong>nunca</strong> se traducen.
+Se añaden más idiomas con un simple archivo de diccionario (<code>ui/lang/</code>, consulta el README correspondiente en el código fuente).</p>
+<h2 id="alojar-un-servidor">Alojar un servidor</h2>
+<h3 id="roles-y-permisos">Roles y permisos</h3>
+<p>Un <strong>rol</strong> agrupa permisos y tiene una <strong>prioridad</strong> (de 1 a 1000; cuanto más alta, más poder). Regla de oro: <strong>solo puedes actuar sobre personas o roles con una prioridad estrictamente inferior a la tuya</strong>, y solo puedes conceder
+permisos que tú mismo tengas. El servidor lo decide todo: la interfaz solo le envía solicitudes.</p>
+<table>
+<thead>
+<tr>
+<th>Permiso</th>
+<th>Permite</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kick</code> / <code>ban</code></td>
+<td>expulsar / vetar una identidad</td>
+</tr>
+<tr>
+<td><code>rename_users</code></td>
+<td>imponer un apodo, quitar un avatar</td>
+</tr>
+<tr>
+<td><code>manage_groups</code></td>
+<td>crear y editar roles, asignarlos, crear claves de privilegio</td>
+</tr>
+<tr>
+<td><code>manage_channels</code></td>
+<td>crear, mover y eliminar canales, importar / exportar la lista</td>
+</tr>
+<tr>
+<td><code>whisper</code> / <code>whisper_forced</code></td>
+<td>susurrar / hacer anuncios forzados</td>
+</tr>
+<tr>
+<td><code>bypass_channel_access</code></td>
+<td>entrar en los canales reservados a ciertos roles</td>
+</tr>
+<tr>
+<td><code>move_users</code> / <code>mute_users</code></td>
+<td>mover a la fuerza / silenciar</td>
+</tr>
+<tr>
+<td><code>*</code></td>
+<td>todos los permisos, incluidos los que se añadan más adelante</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Ser administrador</strong>: la clave de privilegio del primer inicio. Para dar un rol a otra persona: Admin Node → <em>Claves e importación/exportación</em>, o <code>riftcom-server token &lt;rol&gt;</code>,
+  o, una vez asignado el rol, desde el inspector o con un clic derecho. Una clave (<code>RFC-…</code>) es de un solo uso y se muestra una única vez.</li>
+<li><strong>Darte roles a ti mismo</strong>: un administrador puede darse roles de menor prioridad (pilotos, equipo A…) y quitárselos, lo que le permite usar esos roles en las listas de susurro. No puede quitarse su propio rol de administrador
+  ni quitar un rol a otro administrador (añadirlo sí).</li>
+<li><strong>Nombre y color del rol de administrador</strong>: un administrador con todos los permisos puede renombrar y cambiar el color de <strong>cualquier</strong> rol, incluido el suyo («Almirante», «Jefazo»…). Su prioridad y sus derechos quedan congelados.</li>
+<li><strong>Colores legibles</strong>: si el color de un rol es demasiado parecido al fondo del tema (casi negro sobre oscuro, pastel sobre claro), el <strong>texto</strong> de su nombre se aclara o se oscurece automáticamente; el punto conserva el color real.</li>
+<li>Siempre hay al menos un rol con todos los derechos. Eliminar un rol lo quita al instante a quienes lo tenían, y un rol que aún esté reservado por un canal no se puede eliminar.</li>
+</ul>
+<h3 id="admin-node-en-el-cliente">Admin Node (en el cliente)</h3>
+<p>La entrada <strong>Admin Node</strong> se activa para quien tenga <code>manage_channels</code> (pestaña <em>Canales</em>), <code>manage_groups</code> (pestaña <em>Roles y permisos</em>), <code>ban</code> (pestaña <em>Vetados</em>).
+- <strong>Canales</strong>: crear (en la raíz o bajo otro canal, hasta 8 niveles), renombrar, fijar plazas y tasa de bits, subir / bajar, anidar bajo un canal o sacarlo, eliminar, elegir el <strong>canal de llegada</strong>,
+  reservar a roles, fijar o quitar una contraseña. Las contraseñas de los canales se <strong>guardan con hash</strong>: nadie puede volver a leerlas, ni siquiera un administrador. El número de un canal eliminado no se reutiliza nunca.
+  No se puede eliminar el canal de llegada ni un canal que tenga subcanales; al eliminar un canal, sus ocupantes pasan al canal de llegada.
+- <strong>Roles</strong>: crear, editar (nombre mostrado, color, prioridad, permisos), eliminar. Botones «Silenciar / Devolver la palabra» para silenciar a los miembros de un rol.
+- <strong>Vetos</strong>: lista (apodo, motivo, autor, fecha) y «Levantar el veto».
+- <strong>Claves e importación/exportación</strong>: crear una clave de privilegio para un rol; exportar o importar la lista de canales como JSON (véase más abajo).</p>
+<h3 id="moderación-mover-y-silenciar">Moderación: mover y silenciar</h3>
+<ul>
+<li><strong>Mover</strong> (<code>move_users</code>): selecciona a una o más personas (Ctrl / Mayús + clic) y después «Mover…», o arrástralas a un canal, o clic derecho en un canal → «Mover aquí» / «Mover un rol aquí».
+  El traslado es <strong>forzoso</strong>: se ignoran la contraseña, el rol requerido y el número de plazas. Cada persona recibe un aviso.</li>
+<li><strong>Silenciar</strong> (<code>mute_users</code>): una persona, todos los ocupantes de un canal o todos los miembros conectados de un rol. Oyen a los demás y saben por qué no se les oye. El silencio sigue a la <strong>identidad</strong>
+  (reconectarse no lo levanta), pero no sobrevive a un reinicio del servidor.</li>
+<li><strong>Dar o quitar un rol a varias personas</strong> (<code>manage_groups</code>): en los mismos lugares (clic derecho en la selección, en un canal o en una persona). El servidor vuelve a comprobar cada solicitud y te dice a cuántas personas ha afectado.</li>
+<li>En todos los casos, las personas de rango igual o superior se ignoran, y el resumen lo indica.</li>
+</ul>
+<h3 id="archivos-del-servidor-y-edición-manual">Archivos del servidor y edición manual</h3>
+<p>Carpeta de datos: <code>%APPDATA%\Riftcom Server</code> (instalación de la aplicación) o <code>C:\Riftcom\data</code> (scripts antiguos).
+- <code>riftcom_channels.json</code> — canales (subcanales en <code>children</code>, <code>max_users</code>, <code>bitrate_kbps</code>, <code>default_channel</code>, protección con <code>access.password</code> y <code>access.groups</code>).
+  Cualquier campo desconocido se rechaza para detectar erratas; una contraseña escrita en claro a mano se sigue aceptando y se convierte en hash en el primer guardado de la aplicación.
+- <code>riftcom_groups.json</code> — roles, prioridades, permisos (editable desde el Admin Node).
+- <code>riftcom_identities.json</code> — quién tiene qué roles, apodos impuestos, vetos. Se puede editar <strong>con el servidor en marcha</strong>: se vuelve a leer en cada cambio, las personas conectadas se actualizan al instante
+  y un JSON no válido deja el estado anterior intacto (el registro lo indica).
+- <code>riftcom_tokens.json</code> — claves de privilegio pendientes (nunca se guardan en claro).
+- <code>server_settings.json</code> — puerto, contraseña del servidor (<strong>en claro</strong>: no la compartas).
+- <code>logs\riftcom_server.log</code> — el registro del servidor de la aplicación, con la fecha (UTC) en cada línea. Véase «Registros» más abajo.</p>
+<h3 id="registros">Registros</h3>
+<p>La aplicación de servidor escribe su registro en <code>logs\</code> (dentro de la carpeta de datos). El botón <strong>Abrir la carpeta de registros</strong> del panel de control lleva directamente allí.
+<strong>La rotación es automática</strong>: cuando <code>riftcom_server.log</code> alcanza los 5 MB pasa a llamarse <code>riftcom_server.log.1</code> (los anteriores se desplazan); se conservan 5 archivos como máximo y se borran los más antiguos.
+Los registros nunca superan, por tanto, los <strong>30 MB</strong> (6 archivos). El contenido del chat y de los mensajes privados no figura en ellos. Las llamadas a la API se anotan con el nombre de la clave.</p>
+<h3 id="exportar--importar-canales-en-json">Exportar / importar canales en JSON</h3>
+<p>Admin Node → <em>Claves e importación/exportación</em> (permiso <code>manage_channels</code>). El formato es el de <code>riftcom_channels.json</code>, con estas comodidades:
+- <code>id</code> es opcional; los canales se reconocen por su <strong>ruta de nombres</strong> (<code>Carrera › Pit A</code>); un campo ausente toma su valor por defecto; <code>"default": true</code> marca el canal de llegada;
+- <code>access.password</code> puede escribirse en claro (el servidor le aplica el hash); <strong>sin</strong> contraseña en el archivo, se <strong>conserva</strong> la anterior; la exportación solo incluye las contraseñas (con hash) si se pide, y esa exportación es un secreto;
+- los roles de acceso (<code>access.groups</code>) son siempre los del archivo y deben existir;
+- <strong>Combinar</strong> crea y actualiza sin eliminar nada; <strong>Reemplazar</strong> elimina además los canales que no están en el archivo;
+- <strong>todo o nada</strong>: un solo error y no se modifica nada, el mensaje indica dónde. Un archivo pesa 96 KB como máximo.</p>
+<h2 id="automatización-riftcom-ctl-y-api-rest">Automatización: <code>riftcom-ctl</code> y API REST</h2>
+<p>Para una cuenta de «programa», creas un rol (el rol <code>api</code> existe por defecto en un servidor nuevo, solo con el permiso <code>manage_channels</code>; añade lo que necesites) y le das una clave de privilegio.
+<strong>El servidor vuelve a comprobar cada acción</strong> según los derechos del rol: la API no tiene ningún poder propio.</p>
+<h3 id="riftcom-ctl-línea-de-comandos"><code>riftcom-ctl</code> (línea de comandos)</h3>
+<pre><code>riftcom-ctl srv.example.com:9987 --password SECRET --token RFC-XXXX-XXXX-XXXX-XXXX --fingerprint AAAA-BBBB-... whoami
+riftcom-ctl srv.example.com:9987 --password SECRET --fingerprint AAAA-... channels export channels.json
+riftcom-ctl srv.example.com:9987 --password SECRET --fingerprint AAAA-... channels import channels.json --replace
+riftcom-ctl srv.example.com:9987 --password SECRET --fingerprint AAAA-... token create commissioner
+</code></pre>
+<p>La herramienta guarda su propia identidad en <code>riftcom_api.key</code> (protégela como una contraseña: lleva el rol). <strong>La huella digital del servidor debe indicarse la primera vez</strong> (<code>--fingerprint</code>) y nunca se acepta
+automáticamente si cambia. La contraseña también puede venir de la variable <code>RIFTCOM_PASSWORD</code>. Código de salida 0 = éxito.</p>
+<h3 id="api-rest-https">API REST (HTTPS)</h3>
+<p><strong>En la aplicación de servidor de Windows (recomendado)</strong>: panel de control → tarjeta <strong>API REST (HTTPS)</strong>.
+1. Marca <em>Activar la API</em> (puerto TCP 8443 por defecto; <em>Accesible desde la red</em> la abre a toda la red, si no solo este ordenador puede usarla) y después <em>Aplicar</em>.
+2. La aplicación se conecta sola al servidor local. <strong>Cada clave tiene su propia conexión</strong>: su <strong>nombre pasa a ser su apodo</strong> en el servidor y el <strong>rol</strong> que elijas fija sus derechos.
+3. <em>Crear una clave</em> para cada programa que llame: dale un nombre (por ejemplo <code>sms</code>) y elige su rol (<code>api</code> por defecto: gestión de canales y nada más). Se muestra <strong>una sola vez</strong> (solo se conserva su huella digital) y se puede revocar con un clic.
+   Para derechos particulares, <strong>crea primero un rol</strong> en el Admin Node (<code>api_sms</code>, por ejemplo): aparecerá entonces en la lista. El registro del servidor dirá «API “sms” GET /v1/channels -&gt; 200», y la lista de usuarios conectados mostrará «sms» con su rol.
+   Un punto verde junto a cada clave indica que su conexión con el servidor funciona; si no, se muestra el motivo (rol eliminado, conexión perdida…).
+4. Se muestra la <strong>huella digital del certificado HTTPS</strong>: los clientes deben comprobarla o fijarla.</p>
+<p>Red abierta: abre también el puerto TCP en el firewall de Windows (la aplicación solo gestiona la regla UDP de la voz). Si el puerto TCP ya está ocupado, se conserva el ajuste anterior y se explica el error.</p>
+<p><strong>Independiente (<code>riftcom-api</code>)</strong>:</p>
+<pre><code>riftcom-server token api                      (clave de privilegio para la primera conexión del servicio)
+riftcom-api key new my-site                   (clave de API para un programa que llama, se muestra una sola vez)
+riftcom-api myserver.com:9987 --password SECRET --token RFC-XXXX-... --fingerprint AAAA-BBBB-... --self-signed --listen 127.0.0.1:8443
+</code></pre>
+<p>HTTPS viene integrado: <code>--cert</code> / <code>--key</code> para un certificado existente (Let's Encrypt, por ejemplo), o <code>--self-signed</code> (se muestra la huella digital SHA-256: fíjala con <code>curl --pinnedpubkey</code> o <code>--cacert riftcom_api_cert.pem</code>).
+Por defecto el servicio solo escucha en <code>127.0.0.1</code>; no hay HTTP sin cifrar. Si se pierde la conexión con el servidor Riftcom, el servicio se detiene: reinícialo con una tarea programada.</p>
+<p><strong>Autenticación</strong>: <code>Authorization: Bearer RFA-…</code> en cada solicitud (si no, 401). Una clave por programa, revocable; el registro indica qué clave hizo qué, nunca el contenido de las solicitudes.</p>
+<p><strong>Rutas</strong> (JSON; <code>{id}</code> = número de canal; un usuario se designa por su número de sesión o por su identificador hexadecimal estable de 16 caracteres):</p>
+<table>
+<thead>
+<tr>
+<th>Método y ruta</th>
+<th>Función</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /v1/me</code></td>
+<td>los roles y permisos del servicio, versión del servidor</td>
+</tr>
+<tr>
+<td><code>GET /v1/channels</code>, <code>GET /v1/channels/{id}</code></td>
+<td>canales (árbol por <code>parent</code>, roles de acceso, ocupantes)</td>
+</tr>
+<tr>
+<td><code>POST /v1/channels</code></td>
+<td>crear: <code>name</code>, <code>parent</code> (número o <code>null</code>), <code>max_users</code>, <code>bitrate_kbps</code>, <code>password</code>, <code>groups</code></td>
+</tr>
+<tr>
+<td><code>PATCH /v1/channels/{id}</code></td>
+<td>modificar (campos opcionales; <code>password: null</code> quita la protección)</td>
+</tr>
+<tr>
+<td><code>POST /v1/channels/{id}/move</code></td>
+<td><code>{ "parent": n \| null, "index": k }</code></td>
+</tr>
+<tr>
+<td><code>POST /v1/channels/{id}/default</code></td>
+<td>canal de llegada</td>
+</tr>
+<tr>
+<td><code>DELETE /v1/channels/{id}</code></td>
+<td>eliminar</td>
+</tr>
+<tr>
+<td><code>GET /v1/channels/export[?passwords=true]</code>, <code>POST /v1/channels/import[?replace=true]</code></td>
+<td>lista JSON completa (mismas reglas que el Admin Node: todo o nada)</td>
+</tr>
+<tr>
+<td><code>GET /v1/users</code></td>
+<td>usuarios conectados, con sus roles</td>
+</tr>
+<tr>
+<td><code>POST /v1/users/{u}/roles</code> <code>{ "role": … }</code>, <code>DELETE /v1/users/{u}/roles/{role}</code></td>
+<td>dar / quitar un rol</td>
+</tr>
+<tr>
+<td><code>POST /v1/users/{u}/move</code> <code>{ "channel": n }</code></td>
+<td>mover</td>
+</tr>
+<tr>
+<td><code>GET /v1/roles</code>, <code>POST /v1/roles</code>, <code>PATCH /v1/roles/{name}</code>, <code>DELETE /v1/roles/{name}</code></td>
+<td>roles (<code>permissions</code> visible con <code>manage_groups</code>)</td>
+</tr>
+<tr>
+<td><code>POST /v1/tokens</code> <code>{ "role": … }</code></td>
+<td>clave de privilegio de un solo uso</td>
+</tr>
+</tbody>
+</table>
+<p>Las «categorías» son canales que contienen otros. Códigos: 200/201 éxito; 400 solicitud mal formada; 401 clave no válida; 403 derechos insuficientes; 404 desconocido; 409 ya existe;
+422 valor rechazado por el servidor (el mensaje lo explica); 503/504 servidor inaccesible. Los comandos se ejecutan <strong>de uno en uno</strong>. Las contraseñas de los canales no se devuelven nunca.</p>
+<pre><code>curl --cacert riftcom_api_cert.pem -H "Authorization: Bearer $KEY" https://127.0.0.1:8443/v1/channels
+curl --cacert riftcom_api_cert.pem -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+     -d '{"name":"Pit A","parent":7,"max_users":4,"groups":["commissioner"]}' https://127.0.0.1:8443/v1/channels
+</code></pre>
+<p><em>Limitación conocida</em>: las listas de susurro son ajustes propios de cada cliente, el servidor no las conoce: la API no puede ni leerlas ni modificarlas (se comparten mediante exportación / importación, véase más arriba).</p>
+<h2 id="personalización-temas-y-disposición">Personalización: temas y disposición</h2>
+<h3 id="disposición">Disposición</h3>
+<ul>
+<li><strong>Menú izquierdo reducido a iconos</strong>: botón «Contraer el menú» al final del menú (el mismo botón lo vuelve a abrir).</li>
+<li><strong>Panel derecho (inspector) ocultable</strong>: botón a la derecha de la barra superior.</li>
+<li><strong>Cambiar el tamaño con el ratón</strong>: arrastra el borde entre el menú y el contenido, entre la lista de canales y el chat, y entre el chat y el inspector. <strong>Doble clic</strong>: tamaño original.
+  Con el teclado: selecciona un separador (Tab) y usa las flechas izquierda / derecha (Mayús: paso mayor). Si arrastras el menú por debajo de 130 px, se reduce a iconos.</li>
+</ul>
+<p>Estas opciones se recuerdan en el ordenador.</p>
+<h3 id="temas">Temas</h3>
+<p>Ajustes → <strong>Tema</strong>, con vista previa instantánea («Cancelar» vuelve al tema guardado). Se incluyen cuatro temas: <strong>Riftcom sombre</strong> (original), <strong>Cendre</strong> (gris suave, azul acero), <strong>Indigo</strong> (carbón, acento índigo) y <strong>Clair</strong> (claro). Los nombres de los temas no se traducen.
+Los colores de estado (verde conectado, ámbar advertencia, rojo error) conservan su significado en todos los temas.</p>
+<p><strong>Crear un tema</strong> (basta un editor de texto: sin herramientas, sin compilación):</p>
+<ol>
+<li>Ajustes → <strong>Carpeta de temas</strong> (o, a mano, la carpeta <code>themes</code> junto a <code>settings.json</code>, en <code>%APPDATA%\Riftcom</code>).</li>
+<li>Crea dentro una carpeta (letras minúsculas, cifras, <code>-</code> o <code>_</code>; por ejemplo <code>mi-tema</code>) que contenga:
+   - <code>theme.css</code> — los colores (usa como modelo <code>themes/riftcom-sombre/theme.css</code>, incluido con la aplicación);
+   - <code>theme.json</code> (opcional): <code>{ "name": "Mi tema", "author": "Yo", "scheme": "dark" }</code> (<code>scheme</code>: <code>dark</code> o <code>light</code>, para las casillas, menús y barras de desplazamiento nativos).</li>
+<li>Vuelve a abrir los Ajustes: el tema aparece en la lista.</li>
+</ol>
+<p><code>theme.css</code> redefine variables en <code>:root</code>. Un color se escribe como <strong>tres números «R G B»</strong> separados por espacios (<code>--accent: 88 101 242;</code>). Cualquier variable no redefinida conserva el valor del tema original.</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Función</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--bg-base</code>, <code>--bg-surface</code>, <code>--bg-elevated</code>, <code>--bg-hover</code></td>
+<td>fondo de la página, de los paneles y barras, de los elementos elevados (campos, tarjetas), al pasar el ratón</td>
+</tr>
+<tr>
+<td><code>--border-subtle</code>, <code>--border-strong</code></td>
+<td>bordes finos / marcados</td>
+</tr>
+<tr>
+<td><code>--text-1</code>, <code>--text-2</code>, <code>--text-2b</code>, <code>--text-3</code>, <code>--text-4</code>, <code>--text-5</code></td>
+<td>texto, del más fuerte al más discreto; <code>--level-off</code>: barra de nivel apagada</td>
+</tr>
+<tr>
+<td><code>--accent</code></td>
+<td>botones sólidos; <code>--accent-soft</code>: tintes (fondos claros, bordes, anillos); <code>--accent-text</code>, <code>--accent-text-hi</code>: texto de acento; <code>--on-accent</code>: texto sobre el acento</td>
+</tr>
+<tr>
+<td><code>--ok</code>, <code>--err</code>, <code>--warn</code>, <code>--violet</code> (y su variante <code>-hi</code>)</td>
+<td>tonos de texto de los estados (verde, rojo, ámbar, violeta)</td>
+</tr>
+<tr>
+<td><code>--font-sans</code>, <code>--font-mono</code></td>
+<td>fuentes</td>
+</tr>
+<tr>
+<td><code>--nav-w</code>, <code>--list-w</code>, <code>--insp-w</code></td>
+<td>anchuras iniciales del menú, de la lista de canales y del inspector</td>
+</tr>
+</tbody>
+</table>
+<p><code>theme.css</code> también puede contener cualquier regla CSS para ir más lejos (mira la última regla del tema Indigo, que hace sólido el botón de navegación activo).</p>
+<p><strong>Seguridad</strong>: un tema es CSS, nunca código: no puede ejecutar un script ni conectarse a Internet. Sin embargo, sí puede cambiar el aspecto de cualquier elemento:
+<strong>instala solo temas de personas de confianza</strong>.</p>
+<h2 id="archivos-que-conviene-guardar">Archivos que conviene guardar</h2>
+<table>
+<thead>
+<tr>
+<th>Archivo</th>
+<th>Dónde</th>
+<th>Para qué</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>identity.key</code></td>
+<td><code>%APPDATA%\Riftcom</code> (cliente)</td>
+<td>tu identidad y tus roles. <strong>No la compartas nunca.</strong> Para cambiar de PC, cópiala.</td>
+</tr>
+<tr>
+<td><code>riftcom_server.key</code></td>
+<td>carpeta de datos del servidor</td>
+<td>la identidad del servidor: sin ella, cada cliente ve una <strong>huella digital distinta</strong> y las identidades (roles, vetos) dejan de reconocerse. <strong>Haz una copia, no la compartas nunca.</strong></td>
+</tr>
+<tr>
+<td><code>riftcom_channels.json</code>, <code>riftcom_groups.json</code>, <code>riftcom_identities.json</code></td>
+<td>carpeta de datos del servidor</td>
+<td>canales, roles, quién tiene qué, vetos.</td>
+</tr>
+<tr>
+<td><code>riftcom_api_&lt;nombre&gt;_&lt;…&gt;.key</code></td>
+<td>carpeta de datos del servidor</td>
+<td>identidad de cada clave de API de la aplicación de servidor (lleva su rol: es secreta; se elimina al quitar la clave). <code>riftcom_api.key</code> es la que usan <code>riftcom-ctl</code> / <code>riftcom-api</code> independiente.</td>
+</tr>
+<tr>
+<td><code>settings.json</code>, <code>known_servers.txt</code></td>
+<td><code>%APPDATA%\Riftcom</code> (cliente)</td>
+<td>ajustes y huellas digitales de confianza. No se guarda ninguna contraseña ahí.</td>
+</tr>
+</tbody>
+</table>
+<p>Desinstalar <strong>nunca</strong> elimina estas carpetas.</p>
+<h2 id="seguridad">Seguridad</h2>
+<p><strong>Qué está protegido</strong>
+- La voz, los apodos y las contraseñas van <strong>cifrados y autenticados</strong> (ChaCha20-Poly1305), con claves por sesión y <strong>confidencialidad directa</strong>: una grabación del tráfico sigue siendo ilegible aunque la clave del servidor se filtre más tarde.
+- La <strong>suplantación del servidor</strong> se detecta gracias a la huella digital fijada; la contraseña solo se envía tras la verificación.
+- Los paquetes falsificados, reenviados o de origen desconocido se ignoran. Intentos de contraseña: dirección bloqueada 60 segundos tras 5 fallos. El servidor nunca responde a paquetes no válidos y sus respuestas son más pequeñas que las solicitudes (sin amplificación).
+- Ninguna contraseña de servidor se escribe en los ajustes del cliente; las que decides recordar van al almacén de Windows. Las contraseñas de los canales se guardan con hash (PBKDF2-SHA256).</p>
+<p><strong>Qué no está (todavía) protegido</strong>
+- Un observador de la red puede adivinar <em>cuándo</em> habla alguien y el tamaño de los paquetes (inherente al Opus de tasa de bits variable).
+- En la primerísima conexión, si no se compara la huella digital, un atacante activo presente en ese preciso instante puede interponerse: <strong>compara siempre la huella digital</strong>.
+- Los mensajes privados no están cifrados de extremo a extremo (véase más arriba).
+- El decodificador Opus es <code>unsafe-libopus</code> (la libopus oficial traducida a Rust: mismo flujo de audio, nada que instalar). Está previsto pasar a la libopus original antes de una distribución amplia.
+- La aplicación de servidor guarda la contraseña del servidor <strong>en claro</strong> en <code>server_settings.json</code>: protege esa carpeta.</p>
+<h2 id="versiones-y-actualizaciones">Versiones y actualizaciones</h2>
+<ul>
+<li>Numeración <code>0.&lt;hito&gt;.&lt;corrección&gt;</code>. El <strong>protocolo de red</strong> tiene su propio número (hoy 10): un cliente y un servidor solo se entienden si coincide.</li>
+<li>Ante otra versión, la aplicación muestra «servidor demasiado antiguo: actualízalo» o «servidor más reciente: actualiza tu cliente» en lugar de quedarse callada.</li>
+<li><strong>Actualiza siempre el servidor antes que los clientes.</strong> La versión del cliente se muestra bajo el logotipo (al pasar el ratón: versión del protocolo), la del servidor en el encabezado.</li>
+<li>Para actualizar, basta con ejecutar el nuevo instalador: tus datos no se tocan.</li>
+<li><strong>Aviso de nueva versión</strong>: al iniciar (como máximo una vez al día) el cliente pregunta a GitHub cuál es la última versión publicada.
+  Si es más reciente, un <strong>aviso dentro de la aplicación</strong> (nunca una ventana sobre tu juego) ofrece <em>Descargar</em> (abre la página de la versión), <em>Omitir esta versión</em> o <em>Más tarde</em>.
+  No se envía ninguna información sobre ti y no se instala nada sin tu consentimiento. Ajustes → <em>Avisar cuando haya una nueva versión disponible</em> para desactivarlo, o <em>Comprobar ahora</em> para probarlo a demanda.</li>
+<li><strong>La aplicación de servidor también avisa</strong>: un aviso en la parte superior del panel de control (<em>Descargar</em> / <em>Omitir esta versión</em> / <em>Más tarde</em>). Como el servidor funciona durante semanas sin abrirse, vuelve a comprobarlo cada hora (como máximo una llamada a GitHub al día). La casilla está en los ajustes del panel y se aplica al instante, sin reiniciar el servidor. El servidor de línea de comandos no comprueba nada.</li>
+<li>¿Vienes de <strong>OpenVox</strong> (el antiguo nombre del proyecto)? En el primer inicio, Riftcom <strong>copia</strong> (sin borrar nada) la identidad, los ajustes, los servidores conocidos y, en el servidor, la clave, los canales, los roles y las identidades: la huella digital y los roles se conservan.
+  Los instaladores desinstalan OpenVox. Cuando todo funcione, puedes borrar a mano <code>%APPDATA%\OpenVox</code> y <code>%APPDATA%\OpenVox Server</code> (guarda antes <code>identity.key</code> y <code>openvox_server.key</code>).</li>
+</ul>
+<h2 id="solución-de-problemas">Solución de problemas</h2>
+<ul>
+<li><strong>Nadie consigue conectarse al servidor</strong>: firewall (regla UDP de Riftcom Server; botón «Reparar la regla»), redirección de puertos del router, puerto correcto, contraseña correcta. El registro del servidor indica por qué se rechaza a un cliente.</li>
+<li><strong>«No oigo nada» / «nadie me oye»</strong>: elige el dispositivo correcto en Ajustes, comprueba que Windows permite el micrófono y que tu umbral de voz no es demasiado alto (la barra verde debe superar la marca naranja).</li>
+<li><strong>El push-to-talk no funciona en un juego</strong>: ejecuta Riftcom como administrador si el juego lo está.</li>
+<li><strong>El antivirus marca el instalador del servidor</strong> («Trojan» o similar): es un <em>falso positivo</em>, habitual en un programa nuevo sin firmar que abre el firewall, se inicia con Windows y no tiene ventana. Riftcom no usa ni PowerShell ni comandos codificados.
+  Puedes notificar el archivo a Microsoft (<a href="https://www.microsoft.com/wdsi/filesubmission">https://www.microsoft.com/wdsi/filesubmission</a>, «Software developer») o excluir <code>%LOCALAPPDATA%\Riftcom Server</code>. La verdadera solución es firmar el ejecutable.</li>
+<li><strong>La contraseña recordada no funciona</strong>: la aplicación te dice si el almacén de Windows la rechaza o no encuentra nada; escribe la contraseña de nuevo.</li>
+<li><strong>«Huella digital distinta»</strong>: el servidor ha cambiado (reinstalado sin su <code>riftcom_server.key</code>) o alguien está interceptando. Acepta solo tras comprobarlo con el administrador; debes escribir <code>REEMPLAZAR</code> para confirmar.</li>
+</ul>
+<h2 id="compilar-desde-el-código-fuente">Compilar desde el código fuente</h2>
+<p>Requisitos (Windows): Rust, herramientas de compilación C++ de Visual Studio, <code>cargo install tauri-cli --locked</code> (WebView2 viene con Windows 11).</p>
+<pre><code>cargo test                                        (pruebas de todo el proyecto)
+cargo build --release -p riftcom-server           (servidor de línea de comandos)
+cd apps\desktop        &amp;&amp; cargo tauri build       (instalador del cliente: src-tauri\target\release\bundle\nsis\)
+cd apps\server-desktop &amp;&amp; cargo tauri build       (instalador del servidor)
+</code></pre>
+<p>Estructura: <code>crates/protocol</code> (mensajes, cifrado), <code>crates/server</code>, <code>crates/client</code>, <code>crates/app</code> (motor de la aplicación de escritorio, sin interfaz), <code>crates/api</code> (<code>riftcom-api</code>),
+<code>apps/desktop</code> y <code>apps/server-desktop</code> (aplicaciones Tauri 2, interfaz web en <code>ui/</code>). Cada aplicación tiene su propia carpeta <code>target</code>.
+Para añadir un tema integrado: crea <code>apps/desktop/ui/themes/&lt;id&gt;/</code> (mismos archivos) y añádelo a <code>ui/themes/themes.js</code>; solo hace falta recompilar <code>ui/tailwind.css</code> (<code>npm run build:css</code>) si se añaden nuevas clases de Tailwind.
+Las cabeceras de red y las etiquetas de cifrado conservan deliberadamente el antiguo nombre interno «OpenVox»: cambiarlas rompería las identidades existentes.</p>
+</main></body></html>

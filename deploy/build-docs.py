@@ -45,6 +45,12 @@ LANGS = {
            "Guide (LISEZMOI)", "Journal des changements"),
     "en": ("README.en.md", "CHANGELOG.en.md", "README.en.html", "CHANGELOG.en.html", "Riftcom — guide", "Riftcom — changelog",
            "Guide (README)", "Changelog"),
+    "es": ("README.es.md", "CHANGELOG.es.md", "README.es.html", "CHANGELOG.es.html", "Riftcom — guía", "Riftcom — historial de cambios",
+           "Guía (README)", "Historial de cambios"),
+    "it": ("README.it.md", "CHANGELOG.it.md", "README.it.html", "CHANGELOG.it.html", "Riftcom — guida", "Riftcom — registro delle modifiche",
+           "Guida (README)", "Registro delle modifiche"),
+    "de": ("README.de.md", "CHANGELOG.de.md", "README.de.html", "CHANGELOG.de.html", "Riftcom — Anleitung", "Riftcom — Änderungsprotokoll",
+           "Anleitung (README)", "Änderungsprotokoll"),
 }
 
 def render(src, title, lang, guide_page, log_page, guide_label, log_label):

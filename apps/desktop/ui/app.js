@@ -1966,9 +1966,10 @@
   $('set-gain').addEventListener('input', () => { updateGainLabel(); invoke('preview_mic_gain', { percent: Number($('set-gain').value) }).catch(() => {}); });
   document.querySelectorAll('input[name="set-mode"]').forEach((r) => r.addEventListener('change', renderMode));
   $('trust-confirm').addEventListener('input', () => {
-    // Le mot demandé est affiché traduit (REMPLACER / REPLACE) : on accepte les deux.
+    // Le mot demandé est affiché traduit (REMPLACER / REPLACE / REEMPLAZAR / SOSTITUISCI / ERSETZEN) : on accepte le mot affiché et le français ou l'anglais.
     const typed = $('trust-confirm').value.trim().toUpperCase();
-    $('trust-yes').disabled = typed !== 'REMPLACER' && typed !== 'REPLACE';
+    const shown = String(window.OVi18n ? window.OVi18n.t('REMPLACER') : 'REMPLACER').toUpperCase();
+    $('trust-yes').disabled = typed !== 'REMPLACER' && typed !== 'REPLACE' && typed !== shown;
   });
   $('channel-search').addEventListener('input', (e) => { S.filter = e.target.value.trim(); renderTree(); });
 
