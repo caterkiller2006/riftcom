@@ -371,6 +371,7 @@ Uninstalling **never** deletes these folders.
 - **New-version notification**: at launch (at most once a day) the client asks GitHub for the latest published version.
   If it is newer, a **banner inside the application** (never a window over your game) offers *Download* (opens the release page), *Skip this version* or *Later*.
   No information about you is sent, and nothing is installed without you. Settings → *Tell me when a new version is available* to turn it off, or *Check now* to test on demand.
+- **The server application warns too**: a banner at the top of the dashboard (*Download* / *Skip this version* / *Later*). Since the server runs for weeks without being opened, it re-checks every hour (at most one call to GitHub per day). The checkbox is in the dashboard settings and applies immediately, without restarting the server. The command-line server checks nothing.
 - Coming from **OpenVox** (the project's former name)? At first launch, Riftcom **copies** (deleting nothing) the identity, settings, known servers and, on the server side, the key, channels, roles and identities: fingerprint and roles are kept.
   The installers uninstall OpenVox. Once everything works, you can delete `%APPDATA%\OpenVox` and `%APPDATA%\OpenVox Server` by hand (first keep `identity.key` and `openvox_server.key`).
 

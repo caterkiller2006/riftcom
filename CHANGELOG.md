@@ -3,6 +3,10 @@
 Numérotation : `0.<jalon>.<correctif>`. Le numéro de **protocole** réseau est indépendant : un client et un serveur ne se comprennent que s'il est identique.
 Quand le protocole change, **mets le serveur à jour avant les clients**. Le guide complet est dans `README`.
 
+## 0.25.5 — application serveur (protocole 10, inchangé)
+
+- **L'application serveur prévient des nouvelles versions** : bandeau dans le tableau de bord (Télécharger / Ignorer cette version / Plus tard), vérification au plus une fois par jour (le serveur re-contrôle toutes les heures car il reste ouvert longtemps), case à cocher et bouton « Vérifier maintenant ».
+
 ## 0.25.4 — présentation GitHub (protocole 10, inchangé)
 
 - README : logo, badges, captures d'écran (français et anglais) et liste des points forts en tête de page GitHub ; ce bloc n'est pas repris dans les pages installées avec l'application.

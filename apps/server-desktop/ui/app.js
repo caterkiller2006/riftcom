@@ -269,9 +269,80 @@ async function refresh() {
   render();
 }
 
+// ------------------------------------------------------------ nouvelles versions
+const RELEASES_REPO = 'caterkiller2006/riftcom'; // dépôt GitHub (propriétaire/nom) où sont publiées les versions
+S.update = null;
+S.updPrefs = { check: true, skipped: '' };
+const versionParts = (v) => String(v).replace(/^v/i, '').split('-')[0].split('.').map((n) => parseInt(n, 10) || 0);
+function isNewerVersion(a, b) {
+  const x = versionParts(a), y = versionParts(b);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const d = (x[i] || 0) - (y[i] || 0);
+    if (d !== 0) return d > 0;
+  }
+  return false;
+}
+async function loadUpdPrefs() {
+  try { S.updPrefs = await invoke('update_prefs_get'); } catch (e) { /* valeurs par défaut */ }
+  $('d-checkupd').checked = S.updPrefs.check !== false;
+}
+/** Interroge GitHub pour la dernière version publiée. Automatique : au plus une fois par jour ; manuel : toujours. */
+async function checkUpdates(manual) {
+  const say = (m) => { if (manual) $('d-checkupd-res').textContent = m ? t(m) : ''; };
+  if (!manual) {
+    if (S.updPrefs.check === false) return;
+    try {
+      const last = Number(localStorage.getItem('riftcom.srv.updateCheck') || 0);
+      if (Date.now() - last < 23 * 3600 * 1000) return;
+      localStorage.setItem('riftcom.srv.updateCheck', String(Date.now()));
+    } catch (e) { /* pas de stockage : on vérifie à chaque passage */ }
+  }
+  say('Vérification…');
+  try {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 8000);
+    const r = await fetch(`https://api.github.com/repos/${RELEASES_REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' }, signal: ctl.signal });
+    clearTimeout(timer);
+    if (r.status === 404) { say('Aucune version publiée pour le moment.'); return; }
+    if (!r.ok) throw new Error(String(r.status));
+    const rel = await r.json();
+    const version = String(rel.tag_name || '').replace(/^v/i, '');
+    const current = S.info ? String(S.info.version).replace(/^v/i, '') : '0';
+    if (!/^\d+(\.\d+)*$/.test(version)) throw new Error('version');
+    const prefix = `https://github.com/${RELEASES_REPO}/`;
+    const url = typeof rel.html_url === 'string' && rel.html_url.startsWith(prefix) ? rel.html_url : `${prefix}releases/latest`;
+    if (!isNewerVersion(version, current)) { say(t(`Tu as la dernière version (${current}).`)); return; }
+    S.update = { version, url };
+    say(t(`La version ${version} est disponible.`));
+    if (manual || S.updPrefs.skipped !== version) {
+      $('d-update-msg').textContent = t(`Riftcom Server ${version} est disponible (tu as la ${current}).`);
+      $('d-update').classList.remove('hide');
+    }
+  } catch (e) {
+    say('Impossible de vérifier (pas de connexion ?).');
+  }
+}
+$('d-checkupd').addEventListener('change', () => {
+  S.updPrefs = { ...S.updPrefs, check: $('d-checkupd').checked };
+  invoke('update_prefs_set', { check: S.updPrefs.check, skipped: S.updPrefs.skipped || '' }).catch(() => {});
+});
+$('d-checkupd-now').addEventListener('click', () => checkUpdates(true));
+$('d-update-open').addEventListener('click', () => invoke('open_url', { url: S.update ? S.update.url : `https://github.com/${RELEASES_REPO}/releases/latest` }).catch(() => {}));
+$('d-update-later').addEventListener('click', () => $('d-update').classList.add('hide'));
+$('d-update-skip').addEventListener('click', () => {
+  if (S.update) {
+    S.updPrefs = { ...S.updPrefs, skipped: S.update.version };
+    invoke('update_prefs_set', { check: S.updPrefs.check !== false, skipped: S.update.version }).catch(() => {});
+  }
+  $('d-update').classList.add('hide');
+});
+
 (async function boot() {
   try { S.info = await invoke('app_info'); } catch (e) { /* ignoré */ }
   await refresh();
+  await loadUpdPrefs();
+  setTimeout(() => checkUpdates(false), 4000); // sans gêner le démarrage
+  setInterval(() => checkUpdates(false), 3600 * 1000); // le serveur tourne des semaines : on re-vérifie (au plus une fois par jour)
   setInterval(() => { if (!S.busy) refresh().catch(() => {}); refreshLogs(); if (S.view === 'dash') { loadRoles(); loadApi(); } }, 2000);
   setInterval(() => { if (S.view === 'dash') checkFirewall(); }, 30000);
   $('d-logs-box').addEventListener('toggle', refreshLogs);

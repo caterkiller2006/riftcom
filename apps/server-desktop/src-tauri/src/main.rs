@@ -182,6 +182,43 @@ fn quit_app(app: AppHandle) {
     app.exit(0);
 }
 
+fn update_prefs_path() -> std::path::PathBuf {
+    host::default_data_dir().join("update_prefs.json")
+}
+
+/// Préférences de la notification de nouvelle version : vérifier ou non, et version ignorée.
+#[tauri::command]
+fn update_prefs_get() -> serde_json::Value {
+    let v: serde_json::Value = std::fs::read_to_string(update_prefs_path()).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or(serde_json::Value::Null);
+    serde_json::json!({
+        "check": v.get("check").and_then(|x| x.as_bool()).unwrap_or(true),
+        "skipped": v.get("skipped").and_then(|x| x.as_str()).unwrap_or(""),
+    })
+}
+
+#[tauri::command]
+fn update_prefs_set(check: bool, skipped: String) -> Result<(), String> {
+    if skipped.len() > 32 || skipped.chars().any(|c| !(c.is_ascii_digit() || c == '.')) {
+        return Err("Valeur refusée.".into());
+    }
+    let dir = host::default_data_dir();
+    let _ = std::fs::create_dir_all(&dir);
+    std::fs::write(update_prefs_path(), serde_json::json!({ "check": check, "skipped": skipped }).to_string()).map_err(|e| e.to_string())
+}
+
+/// Ouvre une page web dans le navigateur par défaut. Seules les pages de github.com sont acceptées.
+#[tauri::command]
+fn open_url(url: String) -> Result<(), String> {
+    if !url.starts_with("https://github.com/") || url.chars().any(|c| c.is_control() || c == ' ' || c == '"' || c == '^' || c == '&' || c == '|' || c == '<' || c == '>') {
+        return Err("Adresse refusée.".into());
+    }
+    #[cfg(windows)]
+    let r = std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", &url]).spawn();
+    #[cfg(not(windows))]
+    let r = std::process::Command::new("xdg-open").arg(&url).spawn();
+    r.map(|_| ()).map_err(|e| format!("Impossible d'ouvrir le navigateur : {e}"))
+}
+
 #[tauri::command]
 fn app_info() -> serde_json::Value {
     serde_json::json!({ "version": env!("CARGO_PKG_VERSION"), "protocol": riftcom_server::PROTOCOL_VERSION })
@@ -283,6 +320,9 @@ fn main() {
             hide_window,
             quit_app,
             app_info,
+            update_prefs_get,
+            update_prefs_set,
+            open_url,
             api_status,
             api_apply,
             api_key_new,

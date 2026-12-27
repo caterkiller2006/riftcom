@@ -369,6 +369,7 @@ La désinstallation ne supprime **jamais** ces dossiers.
 - **Notification de nouvelle version** : au lancement (une fois par jour au plus), le client demande à GitHub quelle est la dernière version publiée.
   Si elle est plus récente, un **bandeau dans l'application** (jamais une fenêtre par-dessus ton jeu) propose *Télécharger* (ouvre la page de la version), *Ignorer cette version* ou *Plus tard*.
   Aucune information sur toi n'est envoyée, et rien n'est installé sans toi. Réglages → *Prévenir quand une nouvelle version est disponible* pour désactiver, ou *Vérifier maintenant* pour tester à la demande.
+- **L'application serveur prévient aussi** : un bandeau en haut du tableau de bord (*Télécharger* / *Ignorer cette version* / *Plus tard*). Comme le serveur tourne des semaines sans être ouvert, il vérifie toutes les heures (au plus un appel à GitHub par jour). La case se trouve dans les réglages du tableau de bord et s'applique tout de suite, sans redémarrer le serveur. Le serveur en ligne de commande, lui, ne vérifie rien.
 - Venant de **OpenVox** (ancien nom du projet) ? Au premier lancement, Riftcom **copie** (sans rien supprimer) l'identité, les réglages, les serveurs connus et, côté serveur, la clé, les salons, les rôles et les identités : empreinte et rôles sont conservés.
   Les installeurs désinstallent OpenVox. Une fois que tout fonctionne, tu peux effacer à la main `%APPDATA%\OpenVox` et `%APPDATA%\OpenVox Server` (garde d'abord `identity.key` et `openvox_server.key`).
 
