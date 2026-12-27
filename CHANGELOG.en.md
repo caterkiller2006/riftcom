@@ -3,6 +3,10 @@
 Numbering: `0.<milestone>.<fix>`. The network **protocol** number is independent: a client and a server only understand each other if it is identical.
 When the protocol changes, **update the server before the clients**. The full guide is in `README`.
 
+## 0.25.4 — GitHub presentation (protocol 10, unchanged)
+
+- README: logo, badges, screenshots (French and English) and a feature list at the top of the GitHub page; this block is not included in the pages installed with the application.
+
 ## 0.25.3 — documentation (protocol 10, unchanged)
 
 - `deploy/windows`: guide and install script made generic (no more reference to one particular host or server).

@@ -3,6 +3,10 @@
 Numérotation : `0.<jalon>.<correctif>`. Le numéro de **protocole** réseau est indépendant : un client et un serveur ne se comprennent que s'il est identique.
 Quand le protocole change, **mets le serveur à jour avant les clients**. Le guide complet est dans `README`.
 
+## 0.25.4 — présentation GitHub (protocole 10, inchangé)
+
+- README : logo, badges, captures d'écran (français et anglais) et liste des points forts en tête de page GitHub ; ce bloc n'est pas repris dans les pages installées avec l'application.
+
 ## 0.25.3 — documentation (protocole 10, inchangé)
 
 - `deploy/windows` : guide et script d'installation rendus génériques (plus de référence à un hébergeur ou à un serveur particulier).

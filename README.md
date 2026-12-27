@@ -1,3 +1,35 @@
+<!-- gh:start -->
+<p align="center"><img src="docs/images/logo.png" width="112" alt="Logo Riftcom"></p>
+<h1 align="center">Riftcom</h1>
+<p align="center"><strong>Le vocal libre, léger et auto-hébergé.</strong><br>Une alternative à TeamSpeak 3, écrite en Rust.</p>
+<p align="center">
+  <a href="https://github.com/caterkiller2006/riftcom/releases/latest"><img src="https://img.shields.io/github/v/release/caterkiller2006/riftcom?label=version&color=2f7fd6" alt="Dernière version"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MPL--2.0-2f7fd6" alt="Licence MPL-2.0"></a>
+  <a href="https://github.com/caterkiller2006/riftcom/actions/workflows/ci.yml"><img src="https://github.com/caterkiller2006/riftcom/actions/workflows/ci.yml/badge.svg" alt="Tests"></a>
+  <img src="https://img.shields.io/badge/Windows-client%20%2B%20serveur-2f7fd6" alt="Windows">
+</p>
+<p align="center"><a href="README.md">Français</a> · <a href="README.en.md">English</a> · <a href="CHANGELOG.md">Changelog</a></p>
+
+<p align="center"><img src="docs/images/client.png" alt="Le client vocal : salons, utilisateurs triés par rôle, inspecteur" width="880"></p>
+
+**Pourquoi Riftcom ?** Un serveur à toi, sans abonnement ni compte tiers, qui tient dans un seul exécutable.
+
+- 🔒 **Communications chiffrées** entre chaque client et le serveur (ChaCha20-Poly1305), identité du serveur vérifiée par empreinte.
+- 🎙️ **Voix Opus** avec détection de voix ou push-to-talk, réduction de bruit, gain du micro.
+- 🗣️ **Chuchotements** par touche (vers des personnes, des salons ou des rôles) et **annonces forcées**.
+- 🛡️ **Rôles et permissions** modifiables à chaud, administration depuis le client (*Admin Node*), bannissements, salons protégés.
+- 🔌 **API REST** (HTTPS) et ligne de commande pour automatiser.
+- 🎨 **Thèmes** (sombre, Cendre, Indigo, Clair…), interface en **français et anglais**.
+
+| | |
+|---|---|
+| <img src="docs/images/whisper.png" alt="Profils de chuchotement"><br><sub>Chuchotements par touche</sub> | <img src="docs/images/hub.png" alt="Server Hub"><br><sub>Server Hub : tes serveurs, en un clic</sub> |
+| <img src="docs/images/admin.png" alt="Admin Node"><br><sub>Admin Node : rôles et permissions</sub> | <img src="docs/images/theme-clair.png" alt="Thème clair"><br><sub>Thèmes : ici « Clair »</sub> |
+
+**Télécharger** : les installeurs Windows (client et application serveur) sont sur la page [Releases](https://github.com/caterkiller2006/riftcom/releases/latest).
+Windows affichera un avertissement SmartScreen (les installeurs ne sont pas encore signés) : « Informations complémentaires », puis « Exécuter quand même ».
+<!-- gh:end -->
+
 # Riftcom
 
 Riftcom est une alternative **libre, légère et auto-hébergeable** à TeamSpeak 3 : salons vocaux, chat, messages privés, chuchotements, annonces,

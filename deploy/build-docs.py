@@ -50,7 +50,10 @@ LANGS = {
 def render(src, title, lang, guide_page, log_page, guide_label, log_label):
     md = markdown.Markdown(extensions=["tables", "fenced_code", "sane_lists", "toc"],
                            extension_configs={"toc": {"slugify": slug}})
-    body = md.convert(src.read_text(encoding="utf-8"))
+    text = src.read_text(encoding="utf-8")
+    # Les blocs « gh:start … gh:end » (logo, badges, captures) ne sont faits que pour la page GitHub : images introuvables hors ligne.
+    text = re.sub(r"<!-- gh:start -->.*?<!-- gh:end -->\s*", "", text, flags=re.S)
+    body = md.convert(text)
     return f"""<!doctype html>
 <html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{html.escape(title)}</title><style>{CSS}</style></head>
