@@ -3,6 +3,11 @@
 Numbering: `0.<milestone>.<fix>`. The network **protocol** number is independent: a client and a server only understand each other if it is identical.
 When the protocol changes, **update the server before the clients**. The full guide is in `README`.
 
+## 0.27.1 — maintenance (protocol 10, unchanged)
+
+- First version offered by the one-click update to 0.27.0 clients. Nothing changes in use.
+- Server tests are isolated from any former OpenVox installation on the same PC.
+
 ## 0.27.0 — one-click update (protocol 10, unchanged)
 
 - **Windows client: updates install from inside the application.** The banner offers *Update*: the download runs in the background, then the application closes, installs and restarts. If you are connected to a server, it waits until you click *Install and restart*.

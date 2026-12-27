@@ -3,6 +3,11 @@
 Nummerierung: `0.<Meilenstein>.<Korrektur>`. Die Nummer des Netzwerk-**Protokolls** ist unabhängig: Ein Client und ein Server verstehen sich nur, wenn sie übereinstimmt.
 Ändert sich das Protokoll, **aktualisiere zuerst den Server, dann die Clients**. Die vollständige Anleitung steht in der `README`.
 
+## 0.27.1 — Wartung (Protokoll 10, unverändert)
+
+- Erste Version, die das Update mit einem Klick den Clients mit 0.27.0 anbietet. Bei der Nutzung ändert sich nichts.
+- Die Server-Tests sind von einer eventuellen alten OpenVox-Installation auf demselben PC isoliert.
+
 ## 0.27.0 — Update mit einem Klick (Protokoll 10, unverändert)
 
 - **Windows-Client: Updates werden aus der Anwendung heraus installiert.** Das Banner bietet *Aktualisieren* an: Der Download läuft im Hintergrund, danach schließt sich die Anwendung, wird installiert und startet neu. Bist du mit einem Server verbunden, wartet sie, bis du auf *Installieren und neu starten* klickst.

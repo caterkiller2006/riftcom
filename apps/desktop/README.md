@@ -71,7 +71,7 @@ mémoire pendant la session et disparaît à la fermeture de l'onglet, à la dé
 ## Versions
 
 La version de l'application s'affiche sous le logo (survol : version du protocole réseau) et celle du serveur dans l'en-tête
-(« serveur v0.27.0 », si le serveur l'annonce).
+(« serveur v0.27.1 », si le serveur l'annonce).
 
 ## Publier une version (mise à jour en un clic)
 

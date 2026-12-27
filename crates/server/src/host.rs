@@ -101,6 +101,9 @@ pub const LEGACY_DATA_FILES: [&str; 5] = ["openvox_server.key", "openvox_channel
 /// Anciens dossiers de données à reprendre (le premier qui contient une identité de serveur est utilisé) :
 /// celui d'OpenVox Server, puis celui de l'installation par script (`install-server.ps1`).
 pub fn legacy_dirs() -> Vec<PathBuf> {
+    if cfg!(test) {
+        return Vec::new(); // les tests ne doivent jamais lire (ni recopier) l'installation réelle de ce PC
+    }
     if let Some(a) = std::env::var_os("APPDATA") {
         return vec![PathBuf::from(a).join("OpenVox Server"), PathBuf::from(r"C:\OpenVox\data")];
     }

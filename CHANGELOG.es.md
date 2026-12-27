@@ -3,6 +3,11 @@
 Numeración: `0.<hito>.<corrección>`. El número de **protocolo** de red es independiente: un cliente y un servidor solo se entienden si coincide.
 Cuando cambia el protocolo, **actualiza el servidor antes que los clientes**. La guía completa está en `README`.
 
+## 0.27.1 — mantenimiento (protocolo 10, sin cambios)
+
+- Primera versión que la actualización con un clic ofrece a los clientes 0.27.0. Nada cambia en el uso.
+- Las pruebas del servidor quedan aisladas de una posible instalación antigua de OpenVox en el mismo PC.
+
 ## 0.27.0 — actualización con un clic (protocolo 10, sin cambios)
 
 - **Cliente de Windows: la actualización se instala desde la aplicación.** El aviso ofrece *Actualizar*: la descarga se hace en segundo plano y después la aplicación se cierra, se instala y se reinicia. Si estás conectado a un servidor, espera a que pulses *Instalar y reiniciar*.
