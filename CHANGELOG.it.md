@@ -3,6 +3,12 @@
 Numerazione: `0.<tappa>.<correzione>`. Il numero di **protocollo** di rete è indipendente: un client e un server si capiscono solo se coincide.
 Quando il protocollo cambia, **aggiorna il server prima dei client**. La guida completa è nel `README`.
 
+## 0.27.0 — aggiornamento con un clic (protocollo 10, invariato)
+
+- **Client Windows: l'aggiornamento si installa dall'applicazione.** Il banner propone *Aggiorna*: il download avviene in background, poi l'applicazione si chiude, si installa e si riavvia. Se sei connesso a un server, attende che tu faccia clic su *Installa e riavvia*.
+- **Aggiornamenti firmati**: un installer con firma o versione non corrispondente viene rifiutato. In caso di errore, il pulsante apre la pagina di download, come prima.
+- Questa versione va ancora installata a mano; le successive richiederanno un clic. L'applicazione server continua soltanto ad avvisare.
+
 ## 0.26.0 — spagnolo, italiano e tedesco (protocollo 10, invariato)
 
 - **Tre nuove lingue** per il client e l'applicazione server: spagnolo, italiano e tedesco (Impostazioni → Lingua). Sono traduzioni automatiche: una revisione da parte di madrelingua è benvenuta.

@@ -3,6 +3,12 @@
 Numbering: `0.<milestone>.<fix>`. The network **protocol** number is independent: a client and a server only understand each other if it is identical.
 When the protocol changes, **update the server before the clients**. The full guide is in `README`.
 
+## 0.27.0 — one-click update (protocol 10, unchanged)
+
+- **Windows client: updates install from inside the application.** The banner offers *Update*: the download runs in the background, then the application closes, installs and restarts. If you are connected to a server, it waits until you click *Install and restart*.
+- **Signed updates**: an installer whose signature or version does not match is refused. If something fails, the button opens the download page, as before.
+- This version still has to be installed by hand; the next ones will take one click. The server application still only notifies.
+
 ## 0.26.0 — Spanish, Italian and German (protocol 10, unchanged)
 
 - **Three new languages** for the client and the server application: Spanish, Italian and German (Settings → Language). These are machine translations: proofreading by native speakers is welcome.

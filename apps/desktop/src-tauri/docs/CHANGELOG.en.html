@@ -20,10 +20,16 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.26.0</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
+<header class="top"><strong>Riftcom 0.27.0</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
 <h1 id="changelog">Changelog</h1>
 <p>Numbering: <code>0.&lt;milestone&gt;.&lt;fix&gt;</code>. The network <strong>protocol</strong> number is independent: a client and a server only understand each other if it is identical.
 When the protocol changes, <strong>update the server before the clients</strong>. The full guide is in <code>README</code>.</p>
+<h2 id="0270--one-click-update-protocol-10-unchanged">0.27.0 — one-click update (protocol 10, unchanged)</h2>
+<ul>
+<li><strong>Windows client: updates install from inside the application.</strong> The banner offers <em>Update</em>: the download runs in the background, then the application closes, installs and restarts. If you are connected to a server, it waits until you click <em>Install and restart</em>.</li>
+<li><strong>Signed updates</strong>: an installer whose signature or version does not match is refused. If something fails, the button opens the download page, as before.</li>
+<li>This version still has to be installed by hand; the next ones will take one click. The server application still only notifies.</li>
+</ul>
 <h2 id="0260--spanish-italian-and-german-protocol-10-unchanged">0.26.0 — Spanish, Italian and German (protocol 10, unchanged)</h2>
 <ul>
 <li><strong>Three new languages</strong> for the client and the server application: Spanish, Italian and German (Settings → Language). These are machine translations: proofreading by native speakers is welcome.</li>

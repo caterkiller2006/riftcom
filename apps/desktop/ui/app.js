@@ -1494,14 +1494,62 @@
       const prefix = `https://github.com/${RELEASES_REPO}/`;
       const url = typeof rel.html_url === 'string' && rel.html_url.startsWith(prefix) ? rel.html_url : `${prefix}releases/latest`;
       if (!isNewerVersion(version, current)) { say(`Tu as la dernière version (${current}).`); return; }
-      S.update = { version, url };
+      if (!S.update || !S.update.step) S.update = { version, url }; // téléchargement en cours ou prêt : on garde son état
       say(`La version ${version} est disponible.`);
       if (manual || S.settings.skipped_version !== version) {
-        $('update-message').textContent = `Riftcom ${version} est disponible (tu as la ${current}).`;
+        renderUpdate();
         $('update-banner').classList.remove('hidden');
       }
     } catch (_) {
       say('Impossible de vérifier (pas de connexion ?).');
+    }
+  }
+
+  /** Bandeau selon l'étape : rien (proposée), « download », « ready » (attend l'accord) ou « install ». */
+  function renderUpdate() {
+    const u = S.update;
+    if (!u) return;
+    const current = $('app-version').textContent.replace(/^v/i, '');
+    const busy = u.step === 'download' || u.step === 'install';
+    $('update-message').textContent =
+      u.step === 'download' ? `Téléchargement de Riftcom ${u.version} : ${u.percent || 0} %`
+      : u.step === 'ready' ? `Riftcom ${u.version} est prêt. L'installation te déconnecte et relance l'application.`
+      : u.step === 'install' ? `Installation de Riftcom ${u.version}…`
+      : `Riftcom ${u.version} est disponible (tu as la ${current}).`;
+    const go = $('update-go');
+    go.textContent = u.step === 'ready' ? 'Installer et redémarrer' : S.autoUpdate && !u.failed ? 'Mettre à jour' : 'Télécharger';
+    go.classList.toggle('hidden', busy);
+    $('update-skip').classList.toggle('hidden', !!u.step);
+    $('update-later').classList.toggle('hidden', busy);
+  }
+
+  /** Bouton principal du bandeau : télécharge puis installe ; si on est connecté à un serveur, on demande avant de couper. */
+  async function runUpdate() {
+    const u = S.update;
+    if (u && (u.step === 'download' || u.step === 'install')) return;
+    if (!u || !S.autoUpdate || u.failed) {
+      invoke('open_url', { url: u ? u.url : `https://github.com/${RELEASES_REPO}/releases/latest` }).catch(errToast);
+      return;
+    }
+    try {
+      if (u.step !== 'ready') {
+        u.step = 'download';
+        u.percent = 0;
+        renderUpdate();
+        u.version = await invoke('update_download');
+        u.step = 'ready';
+        renderUpdate();
+        $('update-banner').classList.remove('hidden');
+        if (S.state.connected) return;
+      }
+      u.step = 'install';
+      renderUpdate();
+      await invoke('update_install'); // l'application se ferme ici
+    } catch (e) {
+      u.step = '';
+      u.failed = true; // repli : le bouton ouvre la page de téléchargement
+      renderUpdate();
+      errToast(e);
     }
   }
 
@@ -1680,7 +1728,7 @@
       case 'open-settings': openSettings(); break;
       case 'nav-toggle': toggleNav(); break;
       case 'insp-toggle': toggleInspector(); break;
-      case 'update-open': invoke('open_url', { url: S.update ? S.update.url : `https://github.com/${RELEASES_REPO}/releases/latest` }).catch(errToast); break;
+      case 'update-open': runUpdate(); break;
       case 'update-later': $('update-banner').classList.add('hidden'); break;
       case 'update-skip':
         if (S.update) invoke('save_settings', { settings: { ...S.settings, skipped_version: S.update.version } }).then(() => invoke('get_settings')).then((cfg) => { S.settings = cfg; }).catch(() => {});
@@ -2839,6 +2887,7 @@
     initLayout();
     buildVu();
     await T.event.listen('riftcom', (e) => onEvent(e.payload));
+    await T.event.listen('riftcom-update', (e) => { if (S.update && S.update.step === 'download') { S.update.percent = e.payload; renderUpdate(); } });
     layoutLabels = (await invoke('key_labels').catch(() => ({}))) || {};
     S.settings = await invoke('get_settings');
     applyLanguage(S.settings.language);
@@ -2847,6 +2896,7 @@
     S.state = await invoke('get_state');
     try {
       const info = await invoke('app_info');
+      S.autoUpdate = !!info.auto_update;
       $('app-version').textContent = `v${info.version}`;
       $('app-version').title = `Version de l'application — protocole réseau ${info.protocol}`;
     } catch (_) { /* version non affichée : sans gravité */ }

@@ -48,6 +48,7 @@
     Delete "$TEMP\riftcom_pin.lnk"
   riftcom_pin_done:
   IfSilent riftcom_docs_done
+  StrCmp $PassiveMode 1 riftcom_docs_done ; mise à jour en un clic : l'application redémarre sans rien demander
   ${If} $LANGUAGE == 1036
     MessageBox MB_YESNO|MB_ICONQUESTION "Installation terminée.$\r$\n$\r$\nOuvrir le guide (LISEZMOI) et le journal des changements ?" IDNO riftcom_docs_done
     ExecShell "open" "$INSTDIR\LISEZMOI.html"

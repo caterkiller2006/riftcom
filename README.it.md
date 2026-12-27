@@ -367,9 +367,10 @@ La disinstallazione **non elimina mai** queste cartelle.
 - Numerazione `0.<tappa>.<correzione>`. Il **protocollo di rete** ha un proprio numero (oggi 10): un client e un server si capiscono solo se coincide.
 - Di fronte a un'altra versione, l'applicazione mostra «server troppo vecchio: aggiornalo» o «server più recente: aggiorna il tuo client» invece di restare in silenzio.
 - **Aggiorna sempre il server prima dei client.** La versione del client è mostrata sotto il logo (al passaggio del mouse: versione del protocollo), quella del server nell'intestazione.
-- Per aggiornare, basta eseguire il nuovo installer: i tuoi dati non vengono toccati.
+- Per aggiornare, fai clic su *Aggiorna* nel client (dalla 0.27.0) oppure esegui il nuovo installer: i tuoi dati non vengono toccati.
 - **Avviso di nuova versione**: all'avvio (al massimo una volta al giorno) il client chiede a GitHub qual è l'ultima versione pubblicata.
-  Se è più recente, un **banner all'interno dell'applicazione** (mai una finestra sopra il tuo gioco) propone *Scarica* (apre la pagina della versione), *Ignora questa versione* o *Più tardi*.
+  Se è più recente, un **banner all'interno dell'applicazione** (mai una finestra sopra il tuo gioco) propone *Aggiorna*, *Ignora questa versione* o *Più tardi*.
+  Su Windows, *Aggiorna* scarica l'installer, ne verifica la firma, poi chiude, installa e riavvia l'applicazione. Se sei connesso a un server, nulla viene interrotto finché non fai clic su *Installa e riavvia*. In caso di errore, il pulsante *Scarica* apre la pagina della versione.
   Non viene inviata alcuna informazione su di te e nulla viene installato senza il tuo consenso. Impostazioni → *Avvisami quando è disponibile una nuova versione* per disattivarlo, o *Controlla ora* per provarlo su richiesta.
 - **Anche l'applicazione server avvisa**: un banner in cima al pannello di controllo (*Scarica* / *Ignora questa versione* / *Più tardi*). Poiché il server funziona per settimane senza essere aperto, ricontrolla ogni ora (al massimo una chiamata a GitHub al giorno). La casella è nelle impostazioni del pannello e si applica subito, senza riavviare il server. Il server da riga di comando non controlla nulla.
 - Vieni da **OpenVox** (il vecchio nome del progetto)? Al primo avvio, Riftcom **copia** (senza eliminare nulla) identità, impostazioni, server noti e, lato server, chiave, canali, ruoli e identità: impronta digitale e ruoli vengono mantenuti.

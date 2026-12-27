@@ -3,6 +3,12 @@
 Nummerierung: `0.<Meilenstein>.<Korrektur>`. Die Nummer des Netzwerk-**Protokolls** ist unabhängig: Ein Client und ein Server verstehen sich nur, wenn sie übereinstimmt.
 Ändert sich das Protokoll, **aktualisiere zuerst den Server, dann die Clients**. Die vollständige Anleitung steht in der `README`.
 
+## 0.27.0 — Update mit einem Klick (Protokoll 10, unverändert)
+
+- **Windows-Client: Updates werden aus der Anwendung heraus installiert.** Das Banner bietet *Aktualisieren* an: Der Download läuft im Hintergrund, danach schließt sich die Anwendung, wird installiert und startet neu. Bist du mit einem Server verbunden, wartet sie, bis du auf *Installieren und neu starten* klickst.
+- **Signierte Updates**: Ein Installer, dessen Signatur oder Version nicht passt, wird abgelehnt. Bei einem Fehler öffnet die Schaltfläche wie bisher die Download-Seite.
+- Diese Version muss noch von Hand installiert werden; für die nächsten genügt ein Klick. Die Server-Anwendung benachrichtigt weiterhin nur.
+
 ## 0.26.0 — Spanisch, Italienisch und Deutsch (Protokoll 10, unverändert)
 
 - **Drei neue Sprachen** für den Client und die Server-Anwendung: Spanisch, Italienisch und Deutsch (Einstellungen → Sprache). Es sind maschinelle Übersetzungen: Eine Durchsicht durch Muttersprachler ist willkommen.

@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.26.0</strong> &nbsp;·&nbsp; <a href="README.it.html">Guida (README)</a><a href="CHANGELOG.it.html">Registro delle modifiche</a></header>
+<header class="top"><strong>Riftcom 0.27.0</strong> &nbsp;·&nbsp; <a href="README.it.html">Guida (README)</a><a href="CHANGELOG.it.html">Registro delle modifiche</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom è un'alternativa <strong>gratuita, leggera e self-hosted</strong> a TeamSpeak 3: canali vocali, chat, messaggi privati, sussurri, annunci,
 ruoli e permessi, tutto cifrato. È scritto in Rust e rilasciato con licenza MPL-2.0.</p>
@@ -457,9 +457,10 @@ I colori di stato (verde connesso, ambra avviso, rosso errore) mantengono il lor
 <li>Numerazione <code>0.&lt;tappa&gt;.&lt;correzione&gt;</code>. Il <strong>protocollo di rete</strong> ha un proprio numero (oggi 10): un client e un server si capiscono solo se coincide.</li>
 <li>Di fronte a un'altra versione, l'applicazione mostra «server troppo vecchio: aggiornalo» o «server più recente: aggiorna il tuo client» invece di restare in silenzio.</li>
 <li><strong>Aggiorna sempre il server prima dei client.</strong> La versione del client è mostrata sotto il logo (al passaggio del mouse: versione del protocollo), quella del server nell'intestazione.</li>
-<li>Per aggiornare, basta eseguire il nuovo installer: i tuoi dati non vengono toccati.</li>
+<li>Per aggiornare, fai clic su <em>Aggiorna</em> nel client (dalla 0.27.0) oppure esegui il nuovo installer: i tuoi dati non vengono toccati.</li>
 <li><strong>Avviso di nuova versione</strong>: all'avvio (al massimo una volta al giorno) il client chiede a GitHub qual è l'ultima versione pubblicata.
-  Se è più recente, un <strong>banner all'interno dell'applicazione</strong> (mai una finestra sopra il tuo gioco) propone <em>Scarica</em> (apre la pagina della versione), <em>Ignora questa versione</em> o <em>Più tardi</em>.
+  Se è più recente, un <strong>banner all'interno dell'applicazione</strong> (mai una finestra sopra il tuo gioco) propone <em>Aggiorna</em>, <em>Ignora questa versione</em> o <em>Più tardi</em>.
+  Su Windows, <em>Aggiorna</em> scarica l'installer, ne verifica la firma, poi chiude, installa e riavvia l'applicazione. Se sei connesso a un server, nulla viene interrotto finché non fai clic su <em>Installa e riavvia</em>. In caso di errore, il pulsante <em>Scarica</em> apre la pagina della versione.
   Non viene inviata alcuna informazione su di te e nulla viene installato senza il tuo consenso. Impostazioni → <em>Avvisami quando è disponibile una nuova versione</em> per disattivarlo, o <em>Controlla ora</em> per provarlo su richiesta.</li>
 <li><strong>Anche l'applicazione server avvisa</strong>: un banner in cima al pannello di controllo (<em>Scarica</em> / <em>Ignora questa versione</em> / <em>Più tardi</em>). Poiché il server funziona per settimane senza essere aperto, ricontrolla ogni ora (al massimo una chiamata a GitHub al giorno). La casella è nelle impostazioni del pannello e si applica subito, senza riavviare il server. Il server da riga di comando non controlla nulla.</li>
 <li>Vieni da <strong>OpenVox</strong> (il vecchio nome del progetto)? Al primo avvio, Riftcom <strong>copia</strong> (senza eliminare nulla) identità, impostazioni, server noti e, lato server, chiave, canali, ruoli e identità: impronta digitale e ruoli vengono mantenuti.

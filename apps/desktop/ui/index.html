@@ -21,7 +21,7 @@
           <img src="logo.png" alt="Riftcom" class="w-9 h-9 shrink-0 drop-shadow-[0_0_8px_rgb(var(--accent-soft)/0.35)]">
           <div data-nav-label class="hidden md:block overflow-hidden">
             <div class="font-bold text-sm tracking-tight text-ink leading-none">Riftcom</div>
-            <div id="app-version" class="text-[11px] text-sky-400 font-mono mt-1" title="Version de l'application">v0.26.0</div>
+            <div id="app-version" class="text-[11px] text-sky-400 font-mono mt-1" title="Version de l'application">v0.27.0</div>
           </div>
         </div>
 
@@ -74,9 +74,9 @@
       <div id="update-banner" class="hidden bg-sky-500/10 border-b border-sky-500/30 px-4 py-2 flex items-center justify-between gap-3 text-xs text-sky-300 shrink-0">
         <div class="flex items-center gap-2 min-w-0"><span class="w-2 h-2 rounded-full bg-sky-400 shrink-0"></span><span id="update-message" class="truncate"></span></div>
         <div class="flex items-center gap-2 shrink-0">
-          <button data-action="update-open" class="px-2.5 py-1 rounded-md bg-sky-500/20 border border-sky-500/40 text-sky-200 hover:bg-sky-500/30 font-semibold">Télécharger</button>
-          <button data-action="update-skip" class="px-2.5 py-1 rounded-md bg-bg-elevated border border-border-subtle text-slate-300 hover:bg-bg-hover">Ignorer cette version</button>
-          <button data-action="update-later" class="px-2.5 py-1 rounded-md bg-bg-elevated border border-border-subtle text-slate-300 hover:bg-bg-hover">Plus tard</button>
+          <button id="update-go" data-action="update-open" class="px-2.5 py-1 rounded-md bg-sky-500/20 border border-sky-500/40 text-sky-200 hover:bg-sky-500/30 font-semibold">Télécharger</button>
+          <button id="update-skip" data-action="update-skip" class="px-2.5 py-1 rounded-md bg-bg-elevated border border-border-subtle text-slate-300 hover:bg-bg-hover">Ignorer cette version</button>
+          <button id="update-later" data-action="update-later" class="px-2.5 py-1 rounded-md bg-bg-elevated border border-border-subtle text-slate-300 hover:bg-bg-hover">Plus tard</button>
         </div>
       </div>
 

@@ -1,6 +1,6 @@
 [package]
 name = "riftcom-desktop"
-version = "0.26.0"
+version = "0.27.0"
 edition = "2021"
 license = "MPL-2.0"
 description = "Application de bureau Riftcom (interface Tauri)"
@@ -15,6 +15,7 @@ tauri-plugin-single-instance = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 riftcom-app = { path = "../../../crates/app" }
+tauri-plugin-updater = "2"
 
 # Cette application est compilée séparément du serveur et du client console
 # (son propre dossier `target`) : elle ne fait pas partie du workspace principal.

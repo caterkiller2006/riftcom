@@ -906,7 +906,7 @@ fn roles_nicknames_and_avatars_work_from_the_engine() {
 #[test]
 fn an_admin_lists_and_lifts_bans_from_the_engine() {
     let srv = start_server();
-    let admin = harness("ban-admin");
+    let admin = harness("unban-admin");
     admin.connect_trusting_with(&srv, "root", &mint(&srv, "admin"));
     let bob = harness("ban-bob");
     let bob_session = bob.connect_trusting(&srv, "bob").me;

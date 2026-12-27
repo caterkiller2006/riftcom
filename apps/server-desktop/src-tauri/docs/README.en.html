@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.26.0</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
+<header class="top"><strong>Riftcom 0.27.0</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom is a <strong>free, lightweight, self-hostable</strong> alternative to TeamSpeak 3: voice channels, chat, private messages, whispers, announcements,
 roles and permissions, all encrypted. It is written in Rust and released under the MPL-2.0 licence.</p>
@@ -457,9 +457,10 @@ The status colours (green connected, amber warning, red error) keep their meanin
 <li>Numbering <code>0.&lt;milestone&gt;.&lt;fix&gt;</code>. The <strong>network protocol</strong> has its own number (10 today): a client and a server only understand each other if it is identical.</li>
 <li>Facing another version, the application shows "server too old: update it" or "server newer: update your client" instead of staying silent.</li>
 <li><strong>Always update the server before the clients.</strong> The client version is shown under the logo (hover: protocol version), the server's in the header.</li>
-<li>To update, simply run the new installer: your data is not touched.</li>
+<li>To update, click <em>Update</em> in the client (from 0.27.0 on), or run the new installer: your data is not touched.</li>
 <li><strong>New-version notification</strong>: at launch (at most once a day) the client asks GitHub for the latest published version.
-  If it is newer, a <strong>banner inside the application</strong> (never a window over your game) offers <em>Download</em> (opens the release page), <em>Skip this version</em> or <em>Later</em>.
+  If it is newer, a <strong>banner inside the application</strong> (never a window over your game) offers <em>Update</em>, <em>Skip this version</em> or <em>Later</em>.
+  On Windows, <em>Update</em> downloads the installer, checks its signature, then closes, installs and restarts the application. If you are connected to a server, nothing is interrupted until you click <em>Install and restart</em>. If something fails, the <em>Download</em> button opens the release page.
   No information about you is sent, and nothing is installed without you. Settings → <em>Tell me when a new version is available</em> to turn it off, or <em>Check now</em> to test on demand.</li>
 <li><strong>The server application warns too</strong>: a banner at the top of the dashboard (<em>Download</em> / <em>Skip this version</em> / <em>Later</em>). Since the server runs for weeks without being opened, it re-checks every hour (at most one call to GitHub per day). The checkbox is in the dashboard settings and applies immediately, without restarting the server. The command-line server checks nothing.</li>
 <li>Coming from <strong>OpenVox</strong> (the project's former name)? At first launch, Riftcom <strong>copies</strong> (deleting nothing) the identity, settings, known servers and, on the server side, the key, channels, roles and identities: fingerprint and roles are kept.

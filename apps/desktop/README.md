@@ -71,7 +71,19 @@ mémoire pendant la session et disparaît à la fermeture de l'onglet, à la dé
 ## Versions
 
 La version de l'application s'affiche sous le logo (survol : version du protocole réseau) et celle du serveur dans l'en-tête
-(« serveur v0.26.0 », si le serveur l'annonce).
+(« serveur v0.27.0 », si le serveur l'annonce).
+
+## Publier une version (mise à jour en un clic)
+
+Le client n'installe que des mises à jour signées avec la clé privée du projet. À faire **une seule fois** :
+
+1. `cargo tauri signer generate -w <dossier hors du dépôt>\riftcom-update.key` (choisir un mot de passe) : crée la clé privée et `riftcom-update.key.pub`.
+2. Copier le contenu du fichier `.pub` dans `src-tauri/tauri.conf.json`, champ `plugins > updater > pubkey` (cette clé-là est publique).
+3. Sur GitHub, Settings > Secrets and variables > Actions, créer `TAURI_SIGNING_PRIVATE_KEY` (contenu du fichier `.key`) et `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
+4. **Sauvegarder la clé privée et son mot de passe.** S'ils sont perdus, les clients installés refuseront les versions suivantes : il faudra les réinstaller à la main.
+
+Ensuite, chaque étiquette `vX.Y.Z` publie l'installeur signé et `latest.json` (écrit par `deploy/latest-json.ps1`), que les clients consultent.
+Une compilation locale (`cargo tauri build`) n'a pas besoin de la clé : la signature n'est activée que par `src-tauri/tauri.release.conf.json`.
 
 ## Données
 

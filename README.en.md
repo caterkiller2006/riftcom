@@ -367,9 +367,10 @@ Uninstalling **never** deletes these folders.
 - Numbering `0.<milestone>.<fix>`. The **network protocol** has its own number (10 today): a client and a server only understand each other if it is identical.
 - Facing another version, the application shows "server too old: update it" or "server newer: update your client" instead of staying silent.
 - **Always update the server before the clients.** The client version is shown under the logo (hover: protocol version), the server's in the header.
-- To update, simply run the new installer: your data is not touched.
+- To update, click *Update* in the client (from 0.27.0 on), or run the new installer: your data is not touched.
 - **New-version notification**: at launch (at most once a day) the client asks GitHub for the latest published version.
-  If it is newer, a **banner inside the application** (never a window over your game) offers *Download* (opens the release page), *Skip this version* or *Later*.
+  If it is newer, a **banner inside the application** (never a window over your game) offers *Update*, *Skip this version* or *Later*.
+  On Windows, *Update* downloads the installer, checks its signature, then closes, installs and restarts the application. If you are connected to a server, nothing is interrupted until you click *Install and restart*. If something fails, the *Download* button opens the release page.
   No information about you is sent, and nothing is installed without you. Settings → *Tell me when a new version is available* to turn it off, or *Check now* to test on demand.
 - **The server application warns too**: a banner at the top of the dashboard (*Download* / *Skip this version* / *Later*). Since the server runs for weeks without being opened, it re-checks every hour (at most one call to GitHub per day). The checkbox is in the dashboard settings and applies immediately, without restarting the server. The command-line server checks nothing.
 - Coming from **OpenVox** (the project's former name)? At first launch, Riftcom **copies** (deleting nothing) the identity, settings, known servers and, on the server side, the key, channels, roles and identities: fingerprint and roles are kept.

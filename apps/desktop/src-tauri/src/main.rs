@@ -4,6 +4,8 @@
 //! Enveloppe Tauri : chaque commande appelle directement le moteur (`riftcom-app`) ;
 //! chaque événement du moteur est transmis tel quel à la page, sous le nom « riftcom ».
 
+mod update;
+
 use riftcom_app::{config_dir, ConnectRequest, DevicesDto, Engine, EngineConfig, Settings, StateDto};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -327,14 +329,16 @@ fn hub_password_forget(address: String) {
 }
 
 #[tauri::command]
-fn app_info() -> serde_json::Value {
-    serde_json::json!({ "version": riftcom_app::VERSION, "protocol": riftcom_app::PROTOCOL })
+fn app_info(app: AppHandle) -> serde_json::Value {
+    serde_json::json!({ "version": riftcom_app::VERSION, "protocol": riftcom_app::PROTOCOL, "auto_update": update::available(&app) })
 }
 
 fn main() {
     let app = tauri::Builder::default()
         // Une seule instance : relancer l'application depuis le menu Démarrer ramène la fenêtre cachée.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(update::UpdateState::new(|app| app.state::<AppState>().engine.shutdown()))
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
                 let to_tray = window.app_handle().try_state::<AppState>().is_some_and(|s| s.engine.settings().close_to_tray);
@@ -404,6 +408,8 @@ fn main() {
             say,
             send_private,
             app_info,
+            update::update_download,
+            update::update_install,
             join_channel,
             kick,
             ban,
