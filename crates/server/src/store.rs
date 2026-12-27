@@ -211,7 +211,7 @@ pub struct TokenStore {
 
 const ALPHABET: &[u8; 32] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-/// Majuscules, sans espaces ni tirets superflus : « ovx-abcd… » et « OVXABCD… » désignent la même clé.
+/// Majuscules, sans espaces ni tirets superflus : « rfc-abcd… » et « RFCABCD… » désignent la même clé.
 fn normalize(token: &str) -> String {
     token.chars().filter(|c| c.is_ascii_alphanumeric()).collect::<String>().to_uppercase()
 }

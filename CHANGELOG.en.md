@@ -3,6 +3,14 @@
 Numbering: `0.<milestone>.<fix>`. The network **protocol** number is independent: a client and a server only understand each other if it is identical.
 When the protocol changes, **update the server before the clients**. The full guide is in `README`.
 
+## 0.25.3 — documentation (protocol 10, unchanged)
+
+- `deploy/windows`: guide and install script made generic (no more reference to one particular host or server).
+
+## 0.25.2 — deployment scripts (protocol 10, unchanged)
+
+- **`deploy/windows`**: the install script still looked for the old key prefix (`OVX-`) and so never showed the first-start administrator privilege key (`RFC-…`); fixed. The log is set aside beyond 5 MB. The guide is refreshed (old protocol section removed, pointers to the server application and the releases page).
+
 ## 0.25.1 — GitHub repository (protocol 10, unchanged)
 
 - The new-version notification now queries the `caterkiller2006/riftcom` repository. `.gitignore` also excludes `.lnk` shortcuts.

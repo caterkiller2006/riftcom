@@ -3,6 +3,14 @@
 Numérotation : `0.<jalon>.<correctif>`. Le numéro de **protocole** réseau est indépendant : un client et un serveur ne se comprennent que s'il est identique.
 Quand le protocole change, **mets le serveur à jour avant les clients**. Le guide complet est dans `README`.
 
+## 0.25.3 — documentation (protocole 10, inchangé)
+
+- `deploy/windows` : guide et script d'installation rendus génériques (plus de référence à un hébergeur ou à un serveur particulier).
+
+## 0.25.2 — scripts de déploiement (protocole 10, inchangé)
+
+- **`deploy/windows`** : le script d'installation cherchait encore l'ancien préfixe de clé (`OVX-`) et n'affichait donc pas la clé de privilège administrateur du premier démarrage (`RFC-…`) ; corrigé. Le journal est mis de côté au-delà de 5 Mo. Le guide est remis à jour (ancienne section sur le protocole supprimée, renvoi vers l'application serveur et la page des versions).
+
 ## 0.25.1 — dépôt GitHub (protocole 10, inchangé)
 
 - La notification de nouvelle version interroge désormais le dépôt `caterkiller2006/riftcom`. `.gitignore` écarte aussi les raccourcis `.lnk`.

@@ -81,6 +81,8 @@ $cmdFile = Join-Path $InstallDir "start-server.cmd"
 $cmd = @"
 @echo off
 cd /d "$dataDir"
+rem Journal : au-delà de 5 Mo, l'ancien est mis de côté (server.log.1) à chaque démarrage.
+if exist "$log" for %%A in ("$log") do if %%~zA GTR 5242880 move /y "$log" "$log.1" >nul
 set RIFTCOM_PASSWORD=$Password
 "$exe" 0.0.0.0:$Port --key "$dataDir\riftcom_server.key" --channels "$dataDir\riftcom_channels.json" >> "$log" 2>&1
 "@
@@ -110,7 +112,7 @@ for ($i = 0; $i -lt 20 -and -not $fp; $i++) {
     if (Test-Path $log) { $fp = Select-String -Path $log -Pattern "Empreinte du serveur" | Select-Object -Last 1 }
 }
 $tok = $null
-if (Test-Path $log) { $tok = Select-String -Path $log -Pattern "OVX-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}" | Select-Object -First 1 }
+if (Test-Path $log) { $tok = Select-String -Path $log -Pattern "RFC-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}" | Select-Object -First 1 }
 Write-Host ""
 Write-Host "Riftcom est installé dans $InstallDir et démarre avec Windows." -ForegroundColor Green
 Write-Host "  Port UDP : $Port (règle de pare-feu Windows créée)"
@@ -126,4 +128,4 @@ if ($tok) {
     Write-Host "  Aucune nouvelle clé administrateur (un administrateur existe déjà). Pour en créer une : & `"$exe`" token admin"
 }
 Write-Host "  Journal : Get-Content `"$log`" -Tail 50 -Wait"
-Write-Host "  Rappel : si le pare-feu réseau d'OVH est activé pour ton IP, il faut aussi y autoriser l'UDP $Port."
+Write-Host "  Rappel : si ton hébergeur propose un pare-feu réseau (OVH, par exemple) et qu'il est activé pour ce serveur, il faut aussi y autoriser l'UDP $Port."

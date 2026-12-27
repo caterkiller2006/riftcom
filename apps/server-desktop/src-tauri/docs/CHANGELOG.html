@@ -20,10 +20,18 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.25.1</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
+<header class="top"><strong>Riftcom 0.25.3</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
 <h1 id="journal-des-changements">Journal des changements</h1>
 <p>Numérotation : <code>0.&lt;jalon&gt;.&lt;correctif&gt;</code>. Le numéro de <strong>protocole</strong> réseau est indépendant : un client et un serveur ne se comprennent que s'il est identique.
 Quand le protocole change, <strong>mets le serveur à jour avant les clients</strong>. Le guide complet est dans <code>README</code>.</p>
+<h2 id="0253--documentation-protocole-10-inchangé">0.25.3 — documentation (protocole 10, inchangé)</h2>
+<ul>
+<li><code>deploy/windows</code> : guide et script d'installation rendus génériques (plus de référence à un hébergeur ou à un serveur particulier).</li>
+</ul>
+<h2 id="0252--scripts-de-déploiement-protocole-10-inchangé">0.25.2 — scripts de déploiement (protocole 10, inchangé)</h2>
+<ul>
+<li><strong><code>deploy/windows</code></strong> : le script d'installation cherchait encore l'ancien préfixe de clé (<code>OVX-</code>) et n'affichait donc pas la clé de privilège administrateur du premier démarrage (<code>RFC-…</code>) ; corrigé. Le journal est mis de côté au-delà de 5 Mo. Le guide est remis à jour (ancienne section sur le protocole supprimée, renvoi vers l'application serveur et la page des versions).</li>
+</ul>
 <h2 id="0251--dépôt-github-protocole-10-inchangé">0.25.1 — dépôt GitHub (protocole 10, inchangé)</h2>
 <ul>
 <li>La notification de nouvelle version interroge désormais le dépôt <code>caterkiller2006/riftcom</code>. <code>.gitignore</code> écarte aussi les raccourcis <code>.lnk</code>.</li>

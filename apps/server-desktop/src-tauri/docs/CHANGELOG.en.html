@@ -20,10 +20,18 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.25.1</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
+<header class="top"><strong>Riftcom 0.25.3</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
 <h1 id="changelog">Changelog</h1>
 <p>Numbering: <code>0.&lt;milestone&gt;.&lt;fix&gt;</code>. The network <strong>protocol</strong> number is independent: a client and a server only understand each other if it is identical.
 When the protocol changes, <strong>update the server before the clients</strong>. The full guide is in <code>README</code>.</p>
+<h2 id="0253--documentation-protocol-10-unchanged">0.25.3 — documentation (protocol 10, unchanged)</h2>
+<ul>
+<li><code>deploy/windows</code>: guide and install script made generic (no more reference to one particular host or server).</li>
+</ul>
+<h2 id="0252--deployment-scripts-protocol-10-unchanged">0.25.2 — deployment scripts (protocol 10, unchanged)</h2>
+<ul>
+<li><strong><code>deploy/windows</code></strong>: the install script still looked for the old key prefix (<code>OVX-</code>) and so never showed the first-start administrator privilege key (<code>RFC-…</code>); fixed. The log is set aside beyond 5 MB. The guide is refreshed (old protocol section removed, pointers to the server application and the releases page).</li>
+</ul>
 <h2 id="0251--github-repository-protocol-10-unchanged">0.25.1 — GitHub repository (protocol 10, unchanged)</h2>
 <ul>
 <li>The new-version notification now queries the <code>caterkiller2006/riftcom</code> repository. <code>.gitignore</code> also excludes <code>.lnk</code> shortcuts.</li>
