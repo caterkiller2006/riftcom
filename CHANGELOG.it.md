@@ -10,6 +10,7 @@ Quando il protocollo cambia, **aggiorna il server prima dei client**. La guida c
 - **Suoni** quando entri in un canale, quando qualcuno arriva o se ne va, alla disconnessione e, se vuoi, per i messaggi privati. Quattro stili, volume a parte e i tuoi file se preferisci.
 - **Niente raffiche**: cinquanta persone spostate in una volta producono un solo suono. Con le cuffie disattivate, nessun suono.
 - Aggiorna il **server** e poi i client per avere il messaggio di benvenuto. I client più vecchi si connettono ancora, senza vederlo.
+- **Icona bianca corretta**: dopo una disinstallazione e una nuova installazione, la barra delle applicazioni mostra di nuovo l'icona di Riftcom. In quel caso va fissata di nuovo; un aggiornamento con un clic la mantiene.
 
 ## 0.29.1 — volume per persona (protocollo 10, invariato)
 

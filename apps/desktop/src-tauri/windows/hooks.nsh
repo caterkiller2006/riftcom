@@ -1,20 +1,6 @@
 ; Riftcom remplace OpenVox : l'ancienne version est fermée puis désinstallée avant l'installation.
 ; Rien n'est perdu : les réglages, l'identité et les clés (dans %APPDATA%\OpenVox) sont conservés et repris par Riftcom au premier lancement.
-; Épingle de la barre des tâches : la désinstallation de l'ancienne version (faite par l'installeur lors d'une mise à jour) la fait disparaître.
-; On met de côté le raccourci épinglé avant la désinstallation, puis on le remet en place en fin d'installation.
-!macro NSIS_HOOK_PREUNINSTALL
-  ReadEnvStr $R8 APPDATA
-  IfFileExists "$R8\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Riftcom.lnk" 0 riftcom_nopin
-    CopyFiles /SILENT "$R8\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Riftcom.lnk" "$TEMP\riftcom_pin.lnk"
-  riftcom_nopin:
-!macroend
-
 !macro NSIS_HOOK_PREINSTALL
-  ; Même précaution ici si la désinstallation de l'ancienne version n'a pas encore eu lieu.
-  ReadEnvStr $R8 APPDATA
-  IfFileExists "$R8\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Riftcom.lnk" 0 riftcom_nopin2
-    CopyFiles /SILENT "$R8\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Riftcom.lnk" "$TEMP\riftcom_pin.lnk"
-  riftcom_nopin2:
   nsExec::Exec 'taskkill /F /IM openvox-desktop.exe'
   Pop $0
   ; L'ancienne version a laissé son désinstalleur dans le registre (utilisateur courant, ou machine).
@@ -39,14 +25,11 @@
 ; Langue de l'installeur : français (1036), espagnol (1034), italien (1040), allemand (1031) -> pages dans cette langue, sinon anglais. Autres langues : ajouter un cas ici et dans docs/.
 ; Pas de question lors d'une installation silencieuse (/S) ni d'une mise à jour automatique.
 !macro NSIS_HOOK_POSTINSTALL
-  ; Remet en place l'épingle de la barre des tâches mise de côté avant la mise à jour.
-  IfFileExists "$TEMP\riftcom_pin.lnk" 0 riftcom_pin_done
-    ReadEnvStr $R8 APPDATA
-    CreateDirectory "$R8\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar"
-    IfFileExists "$R8\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Riftcom.lnk" +2 0
-      CopyFiles /SILENT "$TEMP\riftcom_pin.lnk" "$R8\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Riftcom.lnk"
-    Delete "$TEMP\riftcom_pin.lnk"
-  riftcom_pin_done:
+  ; Reste d'un installeur antérieur à la 0.30.0, qui mettait l'épingle de côté.
+  Delete "$TEMP\riftcom_pin.lnk"
+  ; Windows garde les icônes en mémoire : s'il a cherché la nôtre pendant que le programme était désinstallé, il afficherait
+  ; une page blanche dans la barre des tâches. SHCNE_ASSOCCHANGED + SHCNF_FLUSH : il relit les icônes tout de suite.
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0x1000, p 0, p 0)'
   IfSilent riftcom_docs_done
   StrCmp $PassiveMode 1 riftcom_docs_done ; mise à jour en un clic : l'application redémarre sans rien demander
   ${If} $LANGUAGE == 1036
@@ -71,4 +54,13 @@
     ExecShell "open" "$INSTDIR\CHANGELOG.en.html"
   ${EndIf}
   riftcom_docs_done:
+!macroend
+
+!macro NSIS_HOOK_POSTUNINSTALL
+  ; Vraie désinstallation (pas une mise à jour) : l'épingle de la barre des tâches vient d'être retirée par le désinstalleur.
+  ; Ne pas laisser son raccourci derrière elle ; un installeur ne peut pas réépingler, c'est à l'utilisateur de le faire.
+  ${If} $UpdateMode <> 1
+    ReadEnvStr $R8 APPDATA
+    Delete "$R8\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Riftcom.lnk"
+  ${EndIf}
 !macroend

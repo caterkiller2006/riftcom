@@ -10,6 +10,7 @@ Quand le protocole change, **mets le serveur à jour avant les clients**. Le gui
 - **Sons** quand tu entres dans un salon, quand quelqu'un y arrive ou le quitte, à la déconnexion et, si tu le veux, pour les messages privés. Quatre styles, volume à part, et tes propres fichiers si tu préfères.
 - **Pas de rafale** : cinquante personnes déplacées d'un coup ne donnent qu'un seul son. Casque coupé, aucun son.
 - Mets à jour le **serveur** puis les clients pour le message d'arrivée. Les clients plus anciens se connectent toujours, sans le voir.
+- **Icône blanche corrigée** : après une désinstallation puis une réinstallation, la barre des tâches affiche de nouveau l'icône de Riftcom. L'épingle, elle, est à refaire dans ce cas ; une mise à jour en un clic la conserve.
 
 ## 0.29.1 — volume par personne (protocole 10, inchangé)
 

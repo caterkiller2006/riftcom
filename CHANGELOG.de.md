@@ -10,6 +10,7 @@ Nummerierung: `0.<Meilenstein>.<Korrektur>`. Die Nummer des Netzwerk-**Protokoll
 - **Töne**, wenn du einen Kanal betrittst, wenn jemand kommt oder geht, beim Verbindungsende und, wenn du willst, bei privaten Nachrichten. Vier Stile, eigene Lautstärke und auf Wunsch deine eigenen Dateien.
 - **Keine Tonsalven**: Fünfzig auf einmal verschobene Personen erzeugen nur einen Ton. Bei stummgeschaltetem Kopfhörer kein Ton.
 - Aktualisiere den **Server** und dann die Clients, um die Willkommensnachricht zu erhalten. Ältere Clients verbinden sich weiterhin, ohne sie zu sehen.
+- **Weißes Symbol behoben**: Nach Deinstallation und Neuinstallation zeigt die Taskleiste wieder das Riftcom-Symbol. In diesem Fall musst du es neu anheften; ein Ein-Klick-Update behält es bei.
 
 ## 0.29.1 — Lautstärke pro Person (Protokoll 10, unverändert)
 
