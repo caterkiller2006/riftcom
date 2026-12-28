@@ -3,6 +3,14 @@
 Numérotation : `0.<jalon>.<correctif>`. Le numéro de **protocole** réseau est indépendant : un client et un serveur ne se comprennent que s'il est identique.
 Quand le protocole change, **mets le serveur à jour avant les clients**. Le guide complet est dans `README`.
 
+## 0.30.0 — message d'arrivée et sons (protocole 10, inchangé)
+
+- **Message d'arrivée** : écris dans l'Admin Node un texte montré à chaque connexion, dans le chat ou dans une fenêtre. `{pseudo}` y devient le pseudo de la personne.
+- **Nouvelle permission** `edit_welcome` pour choisir les rôles qui peuvent le modifier. Les rôles qui ont tous les droits l'ont déjà.
+- **Sons** quand tu entres dans un salon, quand quelqu'un y arrive ou le quitte, à la déconnexion et, si tu le veux, pour les messages privés. Quatre styles, volume à part, et tes propres fichiers si tu préfères.
+- **Pas de rafale** : cinquante personnes déplacées d'un coup ne donnent qu'un seul son. Casque coupé, aucun son.
+- Mets à jour le **serveur** puis les clients pour le message d'arrivée. Les clients plus anciens se connectent toujours, sans le voir.
+
 ## 0.29.1 — volume par personne (protocole 10, inchangé)
 
 - **Volume par personne plus efficace** : à 200 %, on entend la personne environ deux fois plus fort (+10 dB au lieu de +6).

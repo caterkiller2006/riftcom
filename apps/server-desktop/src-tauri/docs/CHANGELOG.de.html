@@ -20,10 +20,18 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.29.1</strong> &nbsp;·&nbsp; <a href="README.de.html">Anleitung (README)</a><a href="CHANGELOG.de.html">Änderungsprotokoll</a></header>
+<header class="top"><strong>Riftcom 0.30.0</strong> &nbsp;·&nbsp; <a href="README.de.html">Anleitung (README)</a><a href="CHANGELOG.de.html">Änderungsprotokoll</a></header>
 <h1 id="änderungsprotokoll">Änderungsprotokoll</h1>
 <p>Nummerierung: <code>0.&lt;Meilenstein&gt;.&lt;Korrektur&gt;</code>. Die Nummer des Netzwerk-<strong>Protokolls</strong> ist unabhängig: Ein Client und ein Server verstehen sich nur, wenn sie übereinstimmt.
 Ändert sich das Protokoll, <strong>aktualisiere zuerst den Server, dann die Clients</strong>. Die vollständige Anleitung steht in der <code>README</code>.</p>
+<h2 id="0300--willkommensnachricht-und-töne-protokoll-10-unverändert">0.30.0 — Willkommensnachricht und Töne (Protokoll 10, unverändert)</h2>
+<ul>
+<li><strong>Willkommensnachricht</strong>: Schreibe im Admin Node einen Text, der bei jeder Verbindung gezeigt wird, im Chat oder in einem Fenster. <code>{pseudo}</code> wird zum Namen der Person.</li>
+<li><strong>Neue Berechtigung</strong> <code>edit_welcome</code>, um festzulegen, welche Rollen sie ändern dürfen. Rollen mit allen Rechten haben sie bereits.</li>
+<li><strong>Töne</strong>, wenn du einen Kanal betrittst, wenn jemand kommt oder geht, beim Verbindungsende und, wenn du willst, bei privaten Nachrichten. Vier Stile, eigene Lautstärke und auf Wunsch deine eigenen Dateien.</li>
+<li><strong>Keine Tonsalven</strong>: Fünfzig auf einmal verschobene Personen erzeugen nur einen Ton. Bei stummgeschaltetem Kopfhörer kein Ton.</li>
+<li>Aktualisiere den <strong>Server</strong> und dann die Clients, um die Willkommensnachricht zu erhalten. Ältere Clients verbinden sich weiterhin, ohne sie zu sehen.</li>
+</ul>
 <h2 id="0291--lautstärke-pro-person-protokoll-10-unverändert">0.29.1 — Lautstärke pro Person (Protokoll 10, unverändert)</h2>
 <ul>
 <li><strong>Wirksamere Lautstärke pro Person</strong>: Bei 200 % klingt die Person etwa doppelt so laut (+10 dB statt +6).</li>

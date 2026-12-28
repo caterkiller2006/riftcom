@@ -119,6 +119,15 @@ pub struct StateDto {
     /// Nom du profil de chuchotement que tu es en train d'utiliser (touche tenue).
     pub whispering: Option<String>,
     pub whispers: Vec<WhisperStatusDto>,
+    /// Message d'arrivée ; `None` : serveur trop ancien (avant 0.30.0). Le texte n'est rempli que si j'ai « edit_welcome ».
+    pub welcome: Option<WelcomeDto>,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct WelcomeDto {
+    /// Dans une fenêtre à fermer, plutôt que dans le chat.
+    pub popup: bool,
+    pub text: String,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -194,6 +203,8 @@ pub enum UiEvent {
     /// Ligne d'activité (arrivée, départ, déplacement…) ; `channel` : salon concerné, s'il y en a un.
     System { text: String, channel: Option<u32>, at: u64 },
     Notice(String),
+    /// Message d'arrivée du serveur, à montrer maintenant (pseudo déjà inséré).
+    Welcome { popup: bool, text: String, server: String, channel: Option<u32>, at: u64 },
     Trust(TrustPrompt),
     Mic(MicDto),
     KeyCaptured(KeyCaptureDto),

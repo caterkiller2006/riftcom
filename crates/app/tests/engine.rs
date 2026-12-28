@@ -65,6 +65,7 @@ fn start_server_in(secret: Option<[u8; 32]>, bind: &str, password: &str, dir: &s
         channels: chans,
         identities_path: Some(dir.join("identities.json")),
         tokens_path: Some(dir.join("tokens.json")),
+        welcome_path: Some(dir.join("welcome.json")),
         ..Config::default()
     };
     // Le port peut mettre un instant à se libérer après l'arrêt du serveur précédent.
@@ -987,4 +988,62 @@ fn an_admin_creates_keys_and_exports_then_imports_channels_from_the_engine() {
     admin.engine.import_channels("{pas du json", false).unwrap();
     let Some(UiEvent::ChannelsImported { ok, .. }) = admin.wait(Duration::from_secs(4), |e| matches!(e, UiEvent::ChannelsImported { .. })) else { panic!() };
     assert!(!ok);
+}
+
+#[test]
+fn the_welcome_message_and_the_event_sounds_reach_the_interface() {
+    use riftcom_app::sounds::SoundKind;
+    let mut srv = start_server();
+    let admin = harness("welcome-admin");
+    admin.connect_trusting_with(&srv, "root", &mint(&srv, "admin"));
+    admin.wait_state(|s| s.welcome.is_some() && s.permissions.contains(&"edit_welcome".to_string())).expect("message modifiable");
+    assert!(admin.engine.set_welcome(false, &"x".repeat(2000)).is_err());
+    admin.engine.set_welcome(true, "Bienvenue {pseudo} !\nBon jeu.").unwrap();
+    admin.wait_state(|s| s.welcome.as_ref().is_some_and(|w| w.popup && w.text.starts_with("Bienvenue"))).expect("message enregistré");
+
+    let bob = harness("welcome-bob");
+    bob.connect_trusting(&srv, "bob");
+    let is_welcome = |e: &UiEvent| matches!(e, UiEvent::Welcome { popup: true, text, .. } if text == "Bienvenue bob !\nBon jeu.");
+    // `connect_trusting` peut avoir déjà consommé l'événement : on se reconnecte pour l'observer.
+    bob.wait(Duration::from_millis(400), |_| false); // le temps que le son d'arrivée soit joué
+    bob.engine.disconnect();
+    bob.wait_status("disconnected").expect("déconnecté");
+    bob.engine.connect(ConnectRequest { address: srv.addr.clone(), nick: "bob".into(), password: PASSWORD.into(), token: String::new() });
+    bob.wait(Duration::from_secs(6), is_welcome).expect("message montré, pseudo inséré");
+    let st = bob.wait_state(|s| s.connected && s.users.len() == 2).unwrap();
+    assert_eq!(st.welcome.unwrap().text, "", "le texte brut n'est pas donné à ceux qui ne peuvent pas le modifier");
+
+    // Sons : le mien à l'entrée, un seul pour un groupe, aucun casque coupé.
+    let played = |h: &Harness, k| { h.wait(Duration::from_millis(500), |_| false); h.engine.sounds_played(k) };
+    assert_eq!(played(&bob, SoundKind::Enter), 2);
+    assert_eq!(bob.engine.sounds_played(SoundKind::Disconnect), 1);
+    thread::sleep(Duration::from_millis(1600));
+    let before = admin.engine.sounds_played(SoundKind::Join);
+    let crowd: Vec<Session> = (0..12)
+        .map(|i| Session::start(net::connect(&srv.addr, &format!("p{i}"), 0, PASSWORD, &riftcom_protocol::Identity::generate(), "", &mut |_, _| true).unwrap(), false).unwrap())
+        .collect();
+    admin.wait_state(|s| s.users.len() == 14).expect("tout le monde est là");
+    assert_eq!(played(&admin, SoundKind::Join), before + 1, "un seul son pour douze arrivées");
+    thread::sleep(Duration::from_millis(1600));
+    bob.engine.set_deafened(true).unwrap();
+    let leaves = (admin.engine.sounds_played(SoundKind::Leave), bob.engine.sounds_played(SoundKind::Leave));
+    drop(crowd);
+    admin.wait_state(|s| s.users.len() == 2).expect("tout le monde est parti");
+    assert_eq!(played(&admin, SoundKind::Leave), leaves.0 + 1);
+    assert_eq!(bob.engine.sounds_played(SoundKind::Leave), leaves.1, "casque coupé : aucun son");
+
+    // Reconnexion automatique : le message d'arrivée n'est pas remontré.
+    let (addr, secret, dir) = (srv.addr.clone(), srv.secret, srv.dir.clone());
+    srv.stop();
+    admin.wait(Duration::from_secs(25), |e| matches!(e, UiEvent::Status(s) if s.phase == "reconnecting")).expect("connexion perdue");
+    assert_eq!(admin.engine.sounds_played(SoundKind::Disconnect), 1);
+    let _srv2 = start_server_in(Some(secret), &addr, PASSWORD, &dir);
+    let mut shown = false;
+    admin
+        .wait(Duration::from_secs(25), |e| {
+            shown |= matches!(e, UiEvent::Welcome { .. });
+            matches!(e, UiEvent::State(s) if s.connected && s.welcome.as_ref().is_some_and(|w| !w.text.is_empty()))
+        })
+        .expect("reconnecté");
+    assert!(!shown && admin.wait(Duration::from_millis(500), |e| matches!(e, UiEvent::Welcome { .. })).is_none(), "pas remontré");
 }

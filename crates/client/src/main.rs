@@ -130,7 +130,7 @@ fn print_event(s: &Session, ev: &Event) {
             let what = if *deafened { "casque coupé" } else if *muted { "micro coupé" } else { "de retour" };
             eprintln!("[~] {nick} : {what}");
         }
-        Event::AvatarChanged { .. } | Event::AvatarReceived { .. } | Event::BansChanged => {}
+        Event::AvatarChanged { .. } | Event::AvatarReceived { .. } | Event::BansChanged | Event::WelcomeChanged => {}
         Event::TokenCreated { group, token } => eprintln!("[clé] pour le rôle « {group} » : {token}"),
         Event::ChannelsExported { json } => println!("{json}"),
         Event::ChannelsImported { ok, text } => eprintln!("[import] {}{text}", if *ok { "" } else { "refusé : " }),

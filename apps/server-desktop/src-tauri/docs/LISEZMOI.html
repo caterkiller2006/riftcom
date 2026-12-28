@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.29.1</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
+<header class="top"><strong>Riftcom 0.30.0</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom est une alternative <strong>libre, légère et auto-hébergeable</strong> à TeamSpeak 3 : salons vocaux, chat, messages privés, chuchotements, annonces,
 rôles et permissions, le tout chiffré. Il est écrit en Rust et distribué sous licence MPL-2.0.</p>
@@ -107,7 +107,8 @@ avec <code>--log-chat</code>, et jamais celui des messages privés.</p>
 <h3 id="salons-chat-et-état">Salons, chat et état</h3>
 <p>Clic sur un salon pour y entrer ; clic droit pour plus d'actions. Le chat est celui du salon où tu es. Les boutons du bas coupent ton micro et ton casque (le serveur
 le voit : une icône s'affiche près de ton nom). Si un salon est protégé par un mot de passe, il est demandé à l'entrée (un cadenas le signale).
-Le <strong>volume de chaque personne</strong> (0 à 200 %) se règle dans l'inspecteur, à droite, et reste retenu sur cet ordinateur. À 200 %, on l'entend environ deux fois plus fort.
+Le <strong>volume de chaque personne</strong> (0 à 200 %) se règle dans l'inspecteur, à droite, et reste retenu sur cet ordinateur. À 200 %, on l'entend environ deux fois plus fort.</p>
+<p><strong>Sons d'événements</strong> (Réglages → <em>Sons</em>) : arrivée dans un salon, arrivée ou départ de quelqu'un dans ton salon, déconnexion, et message privé (désactivé au départ). Quatre styles au choix, un volume à part, et ton propre fichier à la place de n'importe quel son (5 secondes au plus). Un groupe déplacé d'un coup ne donne qu'un seul son, et rien ne sonne casque coupé.
 Si quelqu'un <strong>coupe ton son de son côté</strong>, tu en es averti (icône et message) ; seul toi le sais, le serveur ne retient rien.</p>
 <h3 id="mode-démission-micro-et-raccourcis-réglages">Mode d'émission, micro et raccourcis (Réglages)</h3>
 <ul>
@@ -192,6 +193,10 @@ des permissions que l'on possède soi-même. Le serveur décide de tout : l'inte
 <td>déplacer de force / réduire au silence</td>
 </tr>
 <tr>
+<td><code>edit_welcome</code></td>
+<td>modifier le message d'arrivée</td>
+</tr>
+<tr>
 <td><code>*</code></td>
 <td>toutes les permissions, y compris celles qui seront ajoutées plus tard</td>
 </tr>
@@ -207,13 +212,14 @@ des permissions que l'on possède soi-même. Le serveur décide de tout : l'inte
 <li>Il reste toujours au moins un rôle avec tous les droits. Supprimer un rôle le retire aussitôt à ceux qui l'avaient, et un rôle encore réservé à un salon ne peut pas être supprimé.</li>
 </ul>
 <h3 id="admin-node-dans-le-client">Admin Node (dans le client)</h3>
-<p>L'entrée <strong>Admin Node</strong> n'apparaît que pour qui possède <code>manage_channels</code> (onglet <em>Salons</em>), <code>manage_groups</code> (onglet <em>Rôles et permissions</em>), <code>ban</code> (onglet <em>Bannis</em>). Pour ajouter un salon sans l'ouvrir : <strong>clic droit</strong> dans la liste des salons → « Nouveau salon… », ou sur un salon → « Ajouter un sous-salon… » (<code>manage_channels</code>).
+<p>L'entrée <strong>Admin Node</strong> n'apparaît que pour qui possède <code>manage_channels</code> (onglet <em>Salons</em>), <code>manage_groups</code> (onglet <em>Rôles et permissions</em>), <code>ban</code> (onglet <em>Bannis</em>), <code>edit_welcome</code> (onglet <em>Message d'arrivée</em>). Pour ajouter un salon sans l'ouvrir : <strong>clic droit</strong> dans la liste des salons → « Nouveau salon… », ou sur un salon → « Ajouter un sous-salon… » (<code>manage_channels</code>).
 - <strong>Salons</strong> : créer (à la racine ou sous un autre salon, jusqu'à 8 niveaux), renommer, régler places et débit, monter / descendre, ranger sous un salon ou en sortir, supprimer, choisir le <strong>salon d'arrivée</strong>,
   réserver à des rôles, définir ou retirer un mot de passe. Les mots de passe de salon sont <strong>enregistrés hachés</strong> : personne ne peut les relire, pas même un administrateur. Un numéro de salon supprimé n'est jamais réutilisé.
   On ne supprime pas le salon d'arrivée, ni un salon qui a des sous-salons ; supprimer un salon renvoie ses occupants au salon d'arrivée.
 - <strong>Rôles</strong> : créer, modifier (nom affiché, couleur, priorité, permissions), supprimer. Boutons « Silence / Parole » pour réduire au silence les membres d'un rôle.
 - <strong>Bannis</strong> : liste (pseudo, motif, auteur, date) et « Lever le ban ».
-- <strong>Clés et import/export</strong> : créer une clé de privilège pour un rôle ; exporter ou importer la liste des salons au format JSON (voir plus bas).</p>
+- <strong>Clés et import/export</strong> : créer une clé de privilège pour un rôle ; exporter ou importer la liste des salons au format JSON (voir plus bas).
+- <strong>Message d'arrivée</strong> (<code>edit_welcome</code>) : texte montré à chaque personne à sa connexion, dans le chat ou dans une fenêtre à fermer. <code>{pseudo}</code> y est remplacé par le pseudo de la personne ; un texte vide retire le message. 880 octets au plus. Il n'est pas remontré après une reconnexion automatique.</p>
 <h3 id="modération--déplacer-et-réduire-au-silence">Modération : déplacer et réduire au silence</h3>
 <ul>
 <li><strong>Déplacer</strong> (<code>move_users</code>) : sélectionne une ou plusieurs personnes (Ctrl / Maj + clic) puis « Déplacer… », ou glisse-les sur un salon, ou clic droit sur un salon → « Déplacer ici » / « Déplacer un rôle ici ».
@@ -228,6 +234,7 @@ des permissions que l'on possède soi-même. Le serveur décide de tout : l'inte
 - <code>riftcom_channels.json</code> — salons (sous-salons dans <code>children</code>, <code>max_users</code>, <code>bitrate_kbps</code>, <code>default_channel</code>, protection par <code>access.password</code> et <code>access.groups</code>).
   Tout champ inconnu est refusé pour signaler les fautes de frappe ; un mot de passe écrit en clair à la main reste accepté et est haché au premier enregistrement fait par l'application.
 - <code>riftcom_groups.json</code> — rôles, priorités, permissions (modifiables depuis l'Admin Node).
+- <code>riftcom_welcome.json</code> — message d'arrivée (modifiable depuis l'Admin Node).
 - <code>riftcom_identities.json</code> — qui a quels rôles, pseudos imposés, bans. Il peut être édité <strong>pendant que le serveur tourne</strong> : il est relu à chaque modification, les personnes connectées sont mises à jour tout de suite,
   et un JSON invalide laisse l'ancien état en place (le journal le signale).
 - <code>riftcom_tokens.json</code> — clés de privilège en attente (jamais stockées en clair).
@@ -425,9 +432,9 @@ Les couleurs d'état (vert connecté, ambre attention, rouge erreur) gardent leu
 <td>l'identité du serveur : sans elle, tous les clients voient une <strong>empreinte différente</strong> et les identités (rôles, bans) ne sont plus reconnues. <strong>À sauvegarder, à ne jamais partager.</strong></td>
 </tr>
 <tr>
-<td><code>riftcom_channels.json</code>, <code>riftcom_groups.json</code>, <code>riftcom_identities.json</code></td>
+<td><code>riftcom_channels.json</code>, <code>riftcom_groups.json</code>, <code>riftcom_identities.json</code>, <code>riftcom_welcome.json</code></td>
 <td>dossier de données du serveur</td>
-<td>salons, rôles, qui a quoi, bans.</td>
+<td>salons, rôles, qui a quoi, bans, message d'arrivée.</td>
 </tr>
 <tr>
 <td><code>riftcom_api_&lt;nom&gt;_&lt;…&gt;.key</code></td>
@@ -435,9 +442,9 @@ Les couleurs d'état (vert connecté, ambre attention, rouge erreur) gardent leu
 <td>identité de chaque clé d'API de l'application serveur (porte son rôle : secrète ; supprimée quand la clé est retirée). <code>riftcom_api.key</code> est celle de <code>riftcom-ctl</code> / <code>riftcom-api</code> autonome.</td>
 </tr>
 <tr>
-<td><code>settings.json</code>, <code>known_servers.txt</code>, <code>volumes.json</code></td>
+<td><code>settings.json</code>, <code>known_servers.txt</code>, <code>volumes.json</code>, <code>sounds\</code></td>
 <td><code>%APPDATA%\Riftcom</code> (client)</td>
-<td>réglages, empreintes de confiance et volume choisi pour chaque personne. Aucun mot de passe n'y figure.</td>
+<td>réglages, empreintes de confiance et volume choisi pour chaque personne ; sons personnels. Aucun mot de passe n'y figure.</td>
 </tr>
 </tbody>
 </table>

@@ -10,7 +10,7 @@ Prérequis : les mêmes que pour le client (Rust, outils C++ de Visual Studio, `
     cd C:\riftcom\apps\server-desktop
     cargo tauri build          # installeur dans src-tauri\target\release\bundle\nsis\
 
-Résultat : `Riftcom Server_0.29.1_x64-setup.exe`. Il s'installe pour l'utilisateur courant (aucun droit d'administrateur).
+Résultat : `Riftcom Server_0.30.0_x64-setup.exe`. Il s'installe pour l'utilisateur courant (aucun droit d'administrateur).
 
 ## Premier lancement
 
@@ -35,7 +35,7 @@ sinon le port est déjà pris.
 ## Où sont les fichiers
 
 `%APPDATA%\Riftcom Server` : `riftcom_server.key` (identité du serveur : **à sauvegarder, à ne jamais partager**),
-`riftcom_channels.json`, `riftcom_groups.json`, `riftcom_identities.json`, `riftcom_tokens.json`, `server_settings.json`
+`riftcom_channels.json`, `riftcom_groups.json`, `riftcom_identities.json`, `riftcom_tokens.json`, `riftcom_welcome.json`, `server_settings.json`
 (port, mot de passe du serveur en clair : ce fichier ne doit pas être partagé non plus). La désinstallation ne les supprime pas.
 
 ## Modifier les rôles à la main

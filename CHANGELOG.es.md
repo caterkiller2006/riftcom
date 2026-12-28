@@ -3,6 +3,14 @@
 Numeración: `0.<hito>.<corrección>`. El número de **protocolo** de red es independiente: un cliente y un servidor solo se entienden si coincide.
 Cuando cambia el protocolo, **actualiza el servidor antes que los clientes**. La guía completa está en `README`.
 
+## 0.30.0 — mensaje de bienvenida y sonidos (protocolo 10, sin cambios)
+
+- **Mensaje de bienvenida**: escribe en el Admin Node un texto que se muestra en cada conexión, en el chat o en una ventana. `{pseudo}` se convierte en el apodo de la persona.
+- **Nuevo permiso** `edit_welcome` para elegir qué roles pueden modificarlo. Los roles con todos los permisos ya lo tienen.
+- **Sonidos** cuando entras en un canal, cuando alguien llega o sale, al desconectarte y, si quieres, para los mensajes privados. Cuatro estilos, volumen aparte y tus propios archivos si lo prefieres.
+- **Sin ráfagas**: cincuenta personas movidas de golpe solo producen un sonido. Con el sonido cortado, no suena nada.
+- Actualiza el **servidor** y luego los clientes para tener el mensaje de bienvenida. Los clientes más antiguos siguen conectándose, sin verlo.
+
 ## 0.29.1 — volumen por persona (protocolo 10, sin cambios)
 
 - **Volumen por persona más eficaz**: al 200 %, se oye a la persona aproximadamente el doble de fuerte (+10 dB en lugar de +6).

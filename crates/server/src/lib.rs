@@ -24,6 +24,7 @@ pub mod groups;
 pub mod logfile;
 pub mod identity;
 pub mod store;
+pub mod welcome;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::io;
@@ -101,6 +102,8 @@ pub struct Config {
     /// `None` : modifications gardées en mémoire seulement (tests).
     pub channels_path: Option<PathBuf>,
     pub groups_path: Option<PathBuf>,
+    /// Fichier du message d'arrivée.
+    pub welcome_path: Option<PathBuf>,
     /// Prochain numéro de salon à attribuer (voir `ChannelsConfig::next_id`) ; sinon : dernier numéro + 1.
     pub next_channel_id: Option<u32>,
 }
@@ -121,6 +124,7 @@ impl Default for Config {
             tokens_path: None,
             channels_path: None,
             groups_path: None,
+            welcome_path: None,
             next_channel_id: None,
         }
     }
@@ -189,6 +193,7 @@ impl Peer {
 }
 
 pub struct Server {
+    welcome: welcome::Welcome,
     socket: UdpSocket,
     identity: ServerIdentity,
     cfg: Config,
@@ -258,8 +263,10 @@ impl Server {
         let channels = cfg.channels.iter().map(|c| (c.id, c.clone())).collect();
         let order: Vec<u32> = cfg.channels.iter().map(|c| c.id).collect();
         let next_channel_id = cfg.next_channel_id.unwrap_or(0).max(order.iter().copied().max().unwrap_or(0).saturating_add(1));
+        let welcome = cfg.welcome_path.as_deref().map(welcome::Welcome::load).unwrap_or_default();
         Ok(Self {
             socket: UdpSocket::bind(addr).await?,
+            welcome,
             identity,
             cfg,
             channels,
@@ -639,6 +646,7 @@ impl Server {
                 initial.push(Control::UserAvatar { session: *s, hash: h });
             }
         }
+        initial.push(self.welcome.control());
         initial.push(Control::Synced { session });
         if let Some(p) = self.peers.get_mut(&session) {
             for c in &initial {
@@ -755,6 +763,7 @@ impl Server {
                 self.admin_group_save(session, is_new, &name, &display, &color, priority, permissions).await
             }
             Control::GroupDelete { name } => self.admin_group_delete(session, &name).await,
+            Control::SetWelcome { popup, text } => self.set_welcome(session, popup, &text).await,
             Control::TokenCreate { group } => self.token_create(session, &group).await,
             Control::ChannelsExportRequest { passwords } => self.channels_export(session, passwords).await,
             Control::ChannelsImportBegin { size, replace } => self.channels_import_begin(session, size, replace).await,

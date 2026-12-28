@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.29.1</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
+<header class="top"><strong>Riftcom 0.30.0</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom is a <strong>free, lightweight, self-hostable</strong> alternative to TeamSpeak 3: voice channels, chat, private messages, whispers, announcements,
 roles and permissions, all encrypted. It is written in Rust and released under the MPL-2.0 licence.</p>
@@ -107,7 +107,8 @@ with <code>--log-chat</code>, and private-message content never does.</p>
 <h3 id="channels-chat-and-status">Channels, chat and status</h3>
 <p>Click a channel to join it; right-click for more actions. The chat is that of the channel you are in. The bottom buttons mute your microphone and your headset (the server
 sees it: an icon appears next to your name). If a channel is password-protected, the password is asked on entry (a padlock shows it).
-The <strong>volume of each person</strong> (0 to 200%) is set in the inspector, on the right, and is remembered on this computer. At 200%, they sound about twice as loud.
+The <strong>volume of each person</strong> (0 to 200%) is set in the inspector, on the right, and is remembered on this computer. At 200%, they sound about twice as loud.</p>
+<p><strong>Event sounds</strong> (Settings → <em>Sounds</em>): entering a channel, someone joining or leaving your channel, disconnection, and private messages (off at first). Four styles to choose from, a separate volume, and your own file instead of any sound (5 seconds at most). A group moved at once makes a single sound, and nothing plays while deafened.
 If someone <strong>mutes you on their side</strong>, you are told (icon and message); only you know, the server keeps nothing.</p>
 <h3 id="transmit-mode-microphone-and-shortcuts-settings">Transmit mode, microphone and shortcuts (Settings)</h3>
 <ul>
@@ -192,6 +193,10 @@ permissions you hold yourself. The server decides everything: the interface only
 <td>force-move / silence</td>
 </tr>
 <tr>
+<td><code>edit_welcome</code></td>
+<td>edit the welcome message</td>
+</tr>
+<tr>
 <td><code>*</code></td>
 <td>all permissions, including those added later</td>
 </tr>
@@ -207,13 +212,14 @@ permissions you hold yourself. The server decides everything: the interface only
 <li>There is always at least one role with all rights. Deleting a role removes it immediately from those who had it, and a role still reserved by a channel cannot be deleted.</li>
 </ul>
 <h3 id="admin-node-in-the-client">Admin Node (in the client)</h3>
-<p>The <strong>Admin Node</strong> entry only appears for anyone with <code>manage_channels</code> (<em>Channels</em> tab), <code>manage_groups</code> (<em>Roles and permissions</em> tab), <code>ban</code> (<em>Bans</em> tab). To add a channel without opening it: <strong>right-click</strong> in the channel list → "New channel…", or on a channel → "Add a sub-channel…" (<code>manage_channels</code>).
+<p>The <strong>Admin Node</strong> entry only appears for anyone with <code>manage_channels</code> (<em>Channels</em> tab), <code>manage_groups</code> (<em>Roles and permissions</em> tab), <code>ban</code> (<em>Bans</em> tab), <code>edit_welcome</code> (<em>Welcome message</em> tab). To add a channel without opening it: <strong>right-click</strong> in the channel list → "New channel…", or on a channel → "Add a sub-channel…" (<code>manage_channels</code>).
 - <strong>Channels</strong>: create (at the root or under another channel, up to 8 levels), rename, set slots and bitrate, move up / down, nest under a channel or take out, delete, choose the <strong>arrival channel</strong>,
   reserve for roles, set or remove a password. Channel passwords are <strong>stored hashed</strong>: nobody can read them back, not even an administrator. A deleted channel number is never reused.
   You cannot delete the arrival channel, nor a channel that has sub-channels; deleting a channel sends its occupants to the arrival channel.
 - <strong>Roles</strong>: create, edit (display name, colour, priority, permissions), delete. "Silence / Allow speaking" buttons to silence the members of a role.
 - <strong>Bans</strong>: list (nickname, reason, author, date) and "Lift ban".
-- <strong>Keys and import/export</strong>: create a privilege key for a role; export or import the channel list as JSON (see below).</p>
+- <strong>Keys and import/export</strong>: create a privilege key for a role; export or import the channel list as JSON (see below).
+- <strong>Welcome message</strong> (<code>edit_welcome</code>): text shown to everyone when they connect, in the chat or in a window to close. <code>{pseudo}</code> is replaced by the person's nickname; an empty text removes the message. 880 bytes at most. It is not shown again after an automatic reconnection.</p>
 <h3 id="moderation-moving-and-silencing">Moderation: moving and silencing</h3>
 <ul>
 <li><strong>Move</strong> (<code>move_users</code>): select one or more people (Ctrl / Shift + click) then "Move…", or drag them onto a channel, or right-click a channel → "Move here" / "Move a role here".
@@ -228,6 +234,7 @@ permissions you hold yourself. The server decides everything: the interface only
 - <code>riftcom_channels.json</code> — channels (sub-channels in <code>children</code>, <code>max_users</code>, <code>bitrate_kbps</code>, <code>default_channel</code>, protection with <code>access.password</code> and <code>access.groups</code>).
   Any unknown field is refused to catch typos; a password written in clear by hand is still accepted and hashed at the application's first save.
 - <code>riftcom_groups.json</code> — roles, priorities, permissions (editable from the Admin Node).
+- <code>riftcom_welcome.json</code> — welcome message (editable from the Admin Node).
 - <code>riftcom_identities.json</code> — who has which roles, imposed nicknames, bans. It can be edited <strong>while the server is running</strong>: it is re-read on every change, connected people are updated immediately,
   and invalid JSON leaves the previous state in place (the log reports it).
 - <code>riftcom_tokens.json</code> — pending privilege keys (never stored in clear).
@@ -425,9 +432,9 @@ The status colours (green connected, amber warning, red error) keep their meanin
 <td>the server's identity: without it, every client sees a <strong>different fingerprint</strong> and identities (roles, bans) are no longer recognised. <strong>Back it up, never share it.</strong></td>
 </tr>
 <tr>
-<td><code>riftcom_channels.json</code>, <code>riftcom_groups.json</code>, <code>riftcom_identities.json</code></td>
+<td><code>riftcom_channels.json</code>, <code>riftcom_groups.json</code>, <code>riftcom_identities.json</code>, <code>riftcom_welcome.json</code></td>
 <td>server data folder</td>
-<td>channels, roles, who has what, bans.</td>
+<td>channels, roles, who has what, bans, welcome message.</td>
 </tr>
 <tr>
 <td><code>riftcom_api_&lt;name&gt;_&lt;…&gt;.key</code></td>
@@ -435,9 +442,9 @@ The status colours (green connected, amber warning, red error) keep their meanin
 <td>identity of each API key of the server application (carries its role: secret; deleted when the key is removed). <code>riftcom_api.key</code> is the one used by <code>riftcom-ctl</code> / standalone <code>riftcom-api</code>.</td>
 </tr>
 <tr>
-<td><code>settings.json</code>, <code>known_servers.txt</code>, <code>volumes.json</code></td>
+<td><code>settings.json</code>, <code>known_servers.txt</code>, <code>volumes.json</code>, <code>sounds\</code></td>
 <td><code>%APPDATA%\Riftcom</code> (client)</td>
-<td>settings, trusted fingerprints and the volume chosen for each person. No password is stored there.</td>
+<td>settings, trusted fingerprints and the volume chosen for each person; your own sounds. No password is stored there.</td>
 </tr>
 </tbody>
 </table>

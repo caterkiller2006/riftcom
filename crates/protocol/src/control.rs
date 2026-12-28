@@ -26,7 +26,9 @@ pub mod perm {
     pub const MOVE_USERS: &str = "move_users";
     /// Réduire au silence (côté serveur) un utilisateur, les occupants d'un salon ou les membres d'un rôle.
     pub const MUTE_USERS: &str = "mute_users";
-    pub const ALL: &[&str] = &[KICK, BAN, RENAME_USERS, MANAGE_GROUPS, MANAGE_CHANNELS, WHISPER, WHISPER_FORCED, BYPASS_CHANNEL_ACCESS, MOVE_USERS, MUTE_USERS];
+    /// Modifier le message d'arrivée.
+    pub const EDIT_WELCOME: &str = "edit_welcome";
+    pub const ALL: &[&str] = &[KICK, BAN, RENAME_USERS, MANAGE_GROUPS, MANAGE_CHANNELS, WHISPER, WHISPER_FORCED, BYPASS_CHANNEL_ACCESS, MOVE_USERS, MUTE_USERS, EDIT_WELCOME];
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -115,6 +117,9 @@ pub fn sniff_image(data: &[u8]) -> Option<&'static str> {
         None
     }
 }
+
+/// Longueur maximale (octets) du message d'arrivée : il tient dans un seul paquet UDP.
+pub const MAX_WELCOME: usize = 880;
 
 /// Nombre maximal d'utilisateurs déplacés par une seule demande.
 pub const MAX_MOVE_USERS: usize = 64;
@@ -216,9 +221,14 @@ pub enum Control {
     DocBegin { kind: u8, size: u32 },
     /// Résultat d'un `ChannelsImportBegin` (une fois tout le document reçu).
     ChannelsImportResult { ok: bool, text: String },
+    /// Message d'arrivée (vide : aucun), envoyé avant `Synced`, puis à ceux qui peuvent le modifier quand il change.
+    /// Ajouté en 0.30.0 sans changer le protocole : les clients plus anciens ignorent les messages inconnus.
+    Welcome { popup: bool, text: String },
     // ---- client -> serveur
     /// Crée une clé de privilège à usage unique pour ce rôle (permission « manage_groups », rôle strictement inférieur au sien).
     TokenCreate { group: String },
+    /// Change le message d'arrivée (permission « edit_welcome »). Un serveur antérieur à la 0.30.0 l'ignore.
+    SetWelcome { popup: bool, text: String },
     /// Demande la liste des salons en JSON (permission « manage_channels »). `passwords` : y inclure les mots de passe
     /// de salon (hachés), pour une sauvegarde complète.
     ChannelsExportRequest { passwords: bool },
@@ -331,6 +341,8 @@ const C_DOC_BEGIN: u8 = 55;
 const C_DOC_CHUNK: u8 = 56;
 const C_IMPORT_RESULT: u8 = 57;
 const C_CHANNELS_IMPORT: u8 = 58;
+const C_WELCOME: u8 = 59;
+const C_SET_WELCOME: u8 = 60;
 
 fn flags(muted: bool, deafened: bool) -> u8 {
     (muted as u8) | ((deafened as u8) << 1)
@@ -459,6 +471,11 @@ impl Control {
             Control::Notice { text } => {
                 b.push(C_NOTICE);
                 put_str16(&mut b, text, MAX_CHAT);
+            }
+            Control::Welcome { popup, text } | Control::SetWelcome { popup, text } => {
+                b.push(if matches!(self, Control::Welcome { .. }) { C_WELCOME } else { C_SET_WELCOME });
+                b.push(*popup as u8);
+                put_str16(&mut b, text, MAX_WELCOME);
             }
             Control::ServerInfo { version } => {
                 b.push(C_SERVER_INFO);
@@ -778,6 +795,8 @@ impl Control {
                 Control::Chat { session, channel, at, text: r.str16(MAX_CHAT)? }
             }
             C_NOTICE => Control::Notice { text: r.str16(MAX_CHAT)? },
+            C_WELCOME => Control::Welcome { popup: r.u8()? & 1 != 0, text: r.str16(MAX_WELCOME)? },
+            C_SET_WELCOME => Control::SetWelcome { popup: r.u8()? & 1 != 0, text: r.str16(MAX_WELCOME)? },
             C_SERVER_INFO => Control::ServerInfo { version: r.str8(MAX_VERSION_TEXT)? },
             C_PRIVATE_FROM => {
                 let (session, at) = (r.u32()?, r.u64()?);
@@ -990,6 +1009,14 @@ pub fn sanitize_chat(text: &str) -> Option<String> {
     (!t.is_empty() && !t.chars().any(char::is_control)).then(|| t.to_string())
 }
 
+/// Nettoie un message d'arrivée : plusieurs lignes permises, aucun autre caractère de contrôle. Vide : pas de message.
+/// `None` s'il est trop long ou contient des caractères interdits.
+pub fn sanitize_welcome(text: &str) -> Option<String> {
+    let t = text.replace("\r\n", "\n");
+    let t = t.trim();
+    (t.len() <= MAX_WELCOME && !t.chars().any(|c| c.is_control() && c != '\n')).then(|| t.to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1043,6 +1070,11 @@ mod tests {
         rt(Control::MuteUser { session: 4, on: true });
         rt(Control::MutedBy { session: 4, on: false });
         rt(Control::TokenCreate { group: "api".into() });
+        rt(Control::Welcome { popup: true, text: "Bienvenue {pseudo}\n2e ligne".into() });
+        rt(Control::SetWelcome { popup: false, text: String::new() });
+        assert_eq!(sanitize_welcome(" a\r\nb ").as_deref(), Some("a\nb"));
+        assert!(sanitize_welcome("a\u{1b}b").is_none() && sanitize_welcome(&"x".repeat(MAX_WELCOME + 1)).is_none());
+        assert!(Control::Welcome { popup: true, text: "x".repeat(MAX_WELCOME) }.encode().len() < crate::MAX_PACKET - 100, "tient dans un paquet");
         rt(Control::TokenCreated { group: "api".into(), token: Secret("RFC-AAAA-BBBB-CCCC-DDDD".into()) });
         rt(Control::ChannelsExportRequest { passwords: true });
         rt(Control::ChannelsExportRequest { passwords: false });

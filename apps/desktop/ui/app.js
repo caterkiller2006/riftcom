@@ -204,6 +204,7 @@
         if (ev.data.channel !== null && ev.data.channel !== undefined) addItem(ev.data.channel, { kind: 'system', text: ev.data.text, at: ev.data.at });
         return;
       case 'notice': return toast('Information', ev.data, 'info');
+      case 'welcome': return onWelcome(ev.data);
       case 'token_created': return onTokenCreated(ev.data);
       case 'channels_exported': return onChannelsExported(ev.data);
       case 'channels_imported': return onChannelsImported(ev.data);
@@ -382,6 +383,19 @@
     if (channel === S.state.current_channel) renderChat();
   }
 
+  // Message d'arrivée du serveur : dans le chat du salon d'arrivée, ou dans une fenêtre si l'administrateur l'a choisi.
+  function onWelcome(d) {
+    if (d.popup) return showWelcome(d.text, d.server);
+    if (d.channel !== null && d.channel !== undefined) addItem(d.channel, { kind: 'welcome', text: d.text, at: d.at });
+  }
+
+  function showWelcome(text, server) {
+    $('welcome-server').textContent = server;
+    $('welcome-body').textContent = text;
+    show('modal-welcome');
+    $('welcome-close').focus();
+  }
+
   function onMic(m) {
     S.mic = m;
     S.levels.push(m.level);
@@ -411,7 +425,7 @@
     renderBottom();
   }
 
-  const canAdmin = () => S.state.connected && (can('manage_channels') || can('manage_groups') || can('ban'));
+  const canAdmin = () => S.state.connected && (can('manage_channels') || can('manage_groups') || can('ban') || can('edit_welcome'));
 
   function renderScreens() {
     const connected = S.state.connected;
@@ -619,6 +633,9 @@
     box.innerHTML = items.map((m) => {
       if (m.kind === 'system') {
         return `<div class="flex items-start gap-2 text-[11px] font-mono text-slate-500"><span>${fmtTime(m.at)}</span><span class="text-sky-500">●</span><span>${esc(m.text)}</span></div>`;
+      }
+      if (m.kind === 'welcome') {
+        return `<div class="welcome-item"><div class="flex items-baseline gap-2"><span class="text-xs font-semibold text-sky-400">Message du serveur</span><span class="text-[10px] font-mono text-slate-500">${fmtTime(m.at)}</span></div><div translate="no" class="text-sm text-slate-200 break-words whitespace-pre-wrap">${esc(m.text)}</div></div>`;
       }
       const mine = m.session === S.state.me;
       const author = S.state.users.find((x) => x.session === m.session);
@@ -873,6 +890,7 @@
     $('set-check-updates').checked = S.settings.check_updates !== false;
     $('set-update-result').textContent = '';
     fillLanguages();
+    fillSounds();
     await loadUserThemes();
     fillThemes();
     updateVadLabel();
@@ -887,6 +905,57 @@
       ? 'Les changements de périphérique sont appliqués tout de suite.'
       : 'Les changements seront appliqués à la prochaine connexion.';
     show('modal-settings');
+  }
+
+  // ---- sons d'événements (joués par le moteur, sur la sortie choisie dans ces réglages)
+  const SOUND_EVENTS = [['enter', 'J\'entre dans un salon'], ['join', 'Quelqu\'un arrive dans mon salon'], ['leave', 'Quelqu\'un quitte mon salon'], ['disconnect', 'Je suis déconnecté'], ['private', 'Message privé reçu']];
+  const SOUND_MAX_S = 5;
+
+  function fillSounds() {
+    S.draftSounds = JSON.parse(JSON.stringify(S.settings.sounds || { style: 'soft', volume: 60 }));
+    S.draftSoundData = {}; // fichiers choisis mais pas encore enregistrés
+    for (const [k] of SOUND_EVENTS) S.draftSounds[k] = S.draftSounds[k] || { on: k !== 'private', file: '' };
+    $('set-sound-style').value = S.draftSounds.style;
+    $('set-sound-volume').value = S.draftSounds.volume;
+    renderSounds();
+  }
+
+  function renderSounds() {
+    const d = S.draftSounds;
+    $('set-sound-volume-label').textContent = `${d.volume} %`;
+    const btn = 'px-2 py-1 rounded-md bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-[11px] text-slate-200';
+    $('set-sound-list').innerHTML = SOUND_EVENTS.map(([k, label]) => `
+      <div class="sound-row">
+        <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer"><input type="checkbox" data-sound="${k}" class="accent-sky-500 shrink-0" ${d[k].on ? 'checked' : ''}><span class="truncate" title="${esc(label)}">${esc(label)}</span></label>
+        ${d[k].file ? `<span class="sound-file truncate text-[11px] text-slate-400" translate="no" title="${esc(d[k].file)}">${esc(d[k].file)}</span>` : ''}
+        <button type="button" data-action="sound-play" data-kind="${k}" class="${btn}">Écouter</button>
+        ${d[k].file
+          ? `<button type="button" data-action="sound-reset" data-kind="${k}" class="${btn}" title="Revenir au son du style choisi">Retirer</button>`
+          : `<button type="button" data-action="sound-pick" data-kind="${k}" class="${btn}" title="Utiliser ton propre fichier à la place de ce son">Fichier…</button>`}
+      </div>`).join('');
+  }
+
+  function playSound(kind) {
+    invoke('preview_sound', { kind, sounds: S.draftSounds, device: $('set-output').value || null, custom: S.draftSoundData[kind] || null }).catch(errToast);
+  }
+
+  // Le navigateur intégré sait lire WAV, MP3, OGG… : il convertit le fichier en 48 kHz mono, le moteur n'a plus qu'à le jouer.
+  async function readSoundFile(file) {
+    const bad = 'Ce fichier ne contient pas de son lisible.';
+    if (file.size > 20 * 1024 * 1024) throw new Error(bad);
+    let buf;
+    try { buf = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(await file.arrayBuffer()); } catch { throw new Error(bad); }
+    if (buf.duration > SOUND_MAX_S) throw new Error(`Ce son est trop long (${SOUND_MAX_S} secondes au plus).`);
+    const ctx = new OfflineAudioContext(1, Math.max(1, Math.min(SOUND_MAX_S * 48000, Math.ceil(buf.duration * 48000))), 48000);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
+    src.start();
+    const mono = (await ctx.startRendering()).getChannelData(0);
+    const pcm = new DataView(new ArrayBuffer(mono.length * 2));
+    mono.forEach((v, i) => pcm.setInt16(i * 2, Math.max(-1, Math.min(1, v)) * 32767, true));
+    const blob = new Blob([pcm.buffer]);
+    return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(blob); });
   }
 
   const currentMode = () => {
@@ -1769,6 +1838,12 @@
       case 'whisper-export-copy': copyText($('whisper-json').value); break;
       case 'whisper-import': importShare().catch(errToast); break;
       case 'tools-key-create': { const role = $('tools-key-role').value; if (role) invoke('create_token', { group: role }).catch(errToast); break; }
+      case 'sound-play': playSound(el.dataset.kind); break;
+      case 'sound-pick': S.soundPick = el.dataset.kind; $('sound-file').click(); break;
+      case 'sound-reset': S.draftSounds[el.dataset.kind].file = ''; delete S.draftSoundData[el.dataset.kind]; renderSounds(); break;
+      case 'welcome-close': hide('modal-welcome'); break;
+      case 'welcome-preview': previewWelcome(); break;
+      case 'welcome-save': saveWelcome(); break;
       case 'tools-key-copy': copyText($('tools-key-value').textContent); break;
       case 'tools-export': invoke('export_channels', { passwords: $('tools-export-pw').checked }).catch(errToast); break;
       case 'tools-export-save': downloadText('riftcom_channels.json', $('tools-json').value); break;
@@ -1970,6 +2045,7 @@
       vad: Number($('set-vad').value) / 1000,
       mic_gain: Number($('set-gain').value),
       noise_suppression: $('set-denoise').checked,
+      sounds: S.draftSounds,
       ptt_enabled: ptt,
       ptt_key: S.draftKey,
       mute_key: S.draftMute,
@@ -1980,6 +2056,7 @@
       theme: $('set-theme').value || DEFAULT_THEME,
     };
     try {
+      for (const [kind, data] of Object.entries(S.draftSoundData)) await invoke('set_sound_file', { kind, data });
       await invoke('save_settings', { settings });
       S.settings = await invoke('get_settings');
       applyLanguage(S.settings.language);
@@ -1994,6 +2071,25 @@
       errToast(err);
     }
   });
+
+  $('set-sound-style').addEventListener('change', (e) => { S.draftSounds.style = e.target.value; });
+  $('set-sound-volume').addEventListener('input', (e) => { S.draftSounds.volume = Number(e.target.value); $('set-sound-volume-label').textContent = `${S.draftSounds.volume} %`; });
+  $('set-sound-list').addEventListener('change', (e) => { if (e.target.dataset.sound) S.draftSounds[e.target.dataset.sound].on = e.target.checked; });
+  $('sound-file').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    const kind = S.soundPick;
+    e.target.value = ''; // pour pouvoir choisir deux fois de suite le même fichier
+    if (!file || !kind) return;
+    try {
+      S.draftSoundData[kind] = await readSoundFile(file);
+      S.draftSounds[kind] = { on: true, file: file.name };
+      renderSounds();
+      playSound(kind);
+    } catch (err) { toast('Son', err.message || String(err), 'error'); }
+  });
+
+  $('admin-welcome').addEventListener('change', () => { S.welcomeDirty = true; });
+  $('welcome-text').addEventListener('input', () => { S.welcomeDirty = true; renderWelcomeCount(); });
 
   // Les champs du menu Whisper s'enregistrent à la fin de la saisie (évènement « change »), jamais à chaque lettre.
   $('whisper-list').addEventListener('change', (e) => {
@@ -2070,6 +2166,7 @@
     if (!$('modal-settings').classList.contains('hidden')) { applyTheme(S.settings.theme); invoke('preview_mic_gain', { percent: S.settings.mic_gain ?? 100 }).catch(() => {}); invoke('preview_noise_suppression', { on: !!S.settings.noise_suppression }).catch(() => {}); }
     hide('modal-settings');
     hide('modal-password');
+    hide('modal-welcome');
     hide('modal-prompt');
     S.prompt = null;
     S.pendingChannel = null;
@@ -2092,12 +2189,14 @@
     bypass_channel_access: ['Salons réservés', 'Entrer dans les salons réservés à certains rôles.'],
     move_users: ['Déplacer des utilisateurs', 'Envoyer des gens dans un salon, même fermé.'],
     mute_users: ['Réduire au silence', 'Couper la parole à une personne, un salon ou un rôle.'],
+    edit_welcome: ['Message d\'arrivée', 'Modifier le message montré à la connexion.'],
   };
-  const PERM_ORDER = Object.keys(PERM_LABELS);
+  // Un serveur antérieur à la 0.30.0 ne connaît pas « edit_welcome » : ne pas la proposer, ni l'exiger pour « Tous les droits ».
+  const permOrder = () => Object.keys(PERM_LABELS).filter((p) => p !== 'edit_welcome' || S.state.welcome);
   const ALL_PERMS = '*';
 
   const ICON_BTN = 'w-7 h-7 flex items-center justify-center rounded-md text-slate-400 hover:text-ink hover:bg-bg-hover border border-transparent disabled:opacity-30 disabled:hover:bg-transparent disabled:cursor-not-allowed';
-  const holdsAll = () => PERM_ORDER.every((p) => can(p));
+  const holdsAll = () => permOrder().every((p) => can(p));
 
   function adminRoleTag(g) {
     return `<span class="inline-flex items-center gap-1.5 text-[11px]"><span class="role-dot w-2 h-2 rounded-full" style="background:${safeColor(g.color)}"></span><span translate="no" style="color:${readableColor(g.color)}">${esc(g.display || g.name)}</span></span>`;
@@ -2116,9 +2215,10 @@
     const showRoles = can('manage_groups');
     const showBans = can('ban');
     const showTools = showChan || showRoles;
-    const avail = [showChan && 'channels', showRoles && 'roles', showBans && 'bans', showTools && 'tools'].filter(Boolean);
+    const showWelcome = can('edit_welcome');
+    const avail = [showChan && 'channels', showRoles && 'roles', showBans && 'bans', showTools && 'tools', showWelcome && 'welcome'].filter(Boolean);
     if (!avail.includes(S.adminTab)) S.adminTab = avail[0];
-    const sig = JSON.stringify([S.adminTab, st.channels, st.groups, st.permissions, st.my_priority, st.server, st.bans]);
+    const sig = JSON.stringify([S.adminTab, st.channels, st.groups, st.permissions, st.my_priority, st.server, st.bans, st.welcome]);
     if (sig === S.adminSig) return;
     S.adminSig = sig;
 
@@ -2133,6 +2233,9 @@
     $('admin-tab-bans').classList.toggle('hidden', !showBans);
     $('admin-tab-tools').className = `px-4 py-2 text-xs font-medium border border-b-0 rounded-t-lg ${S.adminTab === 'tools' ? TAB_ON : TAB_OFF}`;
     $('admin-tab-tools').classList.toggle('hidden', !showTools);
+    $('admin-tab-welcome').className = `px-4 py-2 text-xs font-medium border border-b-0 rounded-t-lg ${S.adminTab === 'welcome' ? TAB_ON : TAB_OFF}`;
+    $('admin-tab-welcome').classList.toggle('hidden', !showWelcome);
+    $('admin-welcome').classList.toggle('hidden', S.adminTab !== 'welcome');
     $('admin-tools').classList.toggle('hidden', S.adminTab !== 'tools');
     $('tools-keys').classList.toggle('hidden', !showRoles);
     $('tools-channels').classList.toggle('hidden', !showChan);
@@ -2142,7 +2245,54 @@
     if (S.adminTab === 'channels') renderAdminChannels();
     else if (S.adminTab === 'roles') renderAdminRoles();
     else if (S.adminTab === 'tools') renderAdminTools();
+    else if (S.adminTab === 'welcome') renderAdminWelcome();
     else renderAdminBans();
+  }
+
+  // ---- message d'arrivée
+  const WELCOME_MAX = 880; // octets : le message doit tenir dans un paquet réseau
+  const welcomeText = () => $('welcome-text').value.replace(/\r\n/g, '\n').trim();
+  const welcomePopup = () => document.querySelector('input[name="welcome-mode"]:checked').value === 'popup';
+
+  function renderWelcomeCount() {
+    const n = new TextEncoder().encode(welcomeText()).length;
+    $('welcome-count').textContent = `${n} / ${WELCOME_MAX}`;
+    $('welcome-count').classList.toggle('text-rose-400', n > WELCOME_MAX);
+  }
+
+  function renderAdminWelcome() {
+    const w = S.state.welcome || { popup: false, text: '' };
+    const key = JSON.stringify([S.state.server_fingerprint, w]);
+    if (S.welcomeSaving && w.text === S.welcomeSaving.text && w.popup === S.welcomeSaving.popup) {
+      S.welcomeSaving = null;
+      S.welcomeDirty = false;
+      toast('Message d\'arrivée', w.text ? 'Enregistré : il sera montré aux prochaines connexions.' : 'Retiré : plus rien n\'est montré à la connexion.', 'success');
+    }
+    if (key !== S.welcomeKey && (!S.welcomeDirty || S.welcomeFp !== S.state.server_fingerprint)) { // ne jamais écraser une saisie en cours
+      $('welcome-text').value = w.text;
+      document.querySelector(`input[name="welcome-mode"][value="${w.popup ? 'popup' : 'chat'}"]`).checked = true;
+      S.welcomeDirty = false;
+      S.welcomeKey = key;
+      S.welcomeFp = S.state.server_fingerprint;
+    }
+    renderWelcomeCount();
+  }
+
+  function previewWelcome() {
+    const me = S.state.users.find((u) => u.session === S.state.me);
+    const nick = me ? me.nick : '';
+    const text = welcomeText().replaceAll('{pseudo}', nick).replaceAll('{nick}', nick);
+    if (!text) { toast('Message d\'arrivée', 'Écris d\'abord un message.', 'info'); return; }
+    showWelcome(text, S.state.server);
+  }
+
+  function saveWelcome() {
+    const text = welcomeText();
+    const popup = welcomePopup();
+    if (new TextEncoder().encode(text).length > WELCOME_MAX) { toast('Message d\'arrivée', 'Ce message est trop long : raccourcis-le.', 'error'); return; }
+    S.welcomeSaving = { text, popup };
+    S.adminSig = ''; // confirme aussi un message enregistré sans changement
+    invoke('set_welcome', { popup, text }).catch((e) => { S.welcomeSaving = null; errToast(e); });
   }
 
   // ---- clés de privilège, export / import JSON des salons
@@ -2602,7 +2752,7 @@
         <input type="checkbox" data-perm="${esc(key)}" class="accent-sky-500 mt-0.5" ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''}>
         <span><span class="font-medium">${esc(label)}</span> <span class="text-slate-500">— ${esc(tip)}</span></span>
       </label>`;
-    $('role-perms').innerHTML = PERM_ORDER.map((p) => row(p, PERM_LABELS[p][0], PERM_LABELS[p][1], all || has.has(p), looksOnly || !can(p))).join('')
+    $('role-perms').innerHTML = permOrder().map((p) => row(p, PERM_LABELS[p][0], PERM_LABELS[p][1], all || has.has(p), looksOnly || !can(p))).join('')
       + (holdsAll() ? row(ALL_PERMS, 'Tous les droits', 'inclut ceux qui seront ajoutés plus tard (réservé aux administrateurs).', all, looksOnly) : '');
     show('modal-role');
     (g ? $('role-display') : $('role-name')).focus();

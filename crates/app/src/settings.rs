@@ -161,6 +161,8 @@ pub struct Settings {
     pub check_updates: bool,
     /// Version dont l'utilisateur a refusé la notification (« Ignorer cette version ») ; vide : aucune.
     pub skipped_version: String,
+    /// Sons d'événements (arrivées, départs, déconnexion, messages privés).
+    pub sounds: crate::sounds::SoundSettings,
 }
 
 impl Default for Settings {
@@ -187,6 +189,7 @@ impl Default for Settings {
             theme: crate::themes::DEFAULT_THEME.into(),
             check_updates: true,
             skipped_version: String::new(),
+            sounds: Default::default(),
         }
     }
 }
@@ -201,6 +204,7 @@ impl Settings {
         }
         self.vad = self.vad.min(1.0);
         self.master_volume = self.master_volume.min(100);
+        self.sounds = self.sounds.sanitized();
         self.mic_gain = self.mic_gain.min(riftcom_client::net::MAX_MIC_GAIN_PERCENT);
         self.nick = self.nick.trim().to_string();
         self.input_device = self.input_device.filter(|d| !d.trim().is_empty());

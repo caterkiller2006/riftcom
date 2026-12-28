@@ -20,10 +20,18 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.29.1</strong> &nbsp;·&nbsp; <a href="README.es.html">Guía (README)</a><a href="CHANGELOG.es.html">Historial de cambios</a></header>
+<header class="top"><strong>Riftcom 0.30.0</strong> &nbsp;·&nbsp; <a href="README.es.html">Guía (README)</a><a href="CHANGELOG.es.html">Historial de cambios</a></header>
 <h1 id="historial-de-cambios">Historial de cambios</h1>
 <p>Numeración: <code>0.&lt;hito&gt;.&lt;corrección&gt;</code>. El número de <strong>protocolo</strong> de red es independiente: un cliente y un servidor solo se entienden si coincide.
 Cuando cambia el protocolo, <strong>actualiza el servidor antes que los clientes</strong>. La guía completa está en <code>README</code>.</p>
+<h2 id="0300--mensaje-de-bienvenida-y-sonidos-protocolo-10-sin-cambios">0.30.0 — mensaje de bienvenida y sonidos (protocolo 10, sin cambios)</h2>
+<ul>
+<li><strong>Mensaje de bienvenida</strong>: escribe en el Admin Node un texto que se muestra en cada conexión, en el chat o en una ventana. <code>{pseudo}</code> se convierte en el apodo de la persona.</li>
+<li><strong>Nuevo permiso</strong> <code>edit_welcome</code> para elegir qué roles pueden modificarlo. Los roles con todos los permisos ya lo tienen.</li>
+<li><strong>Sonidos</strong> cuando entras en un canal, cuando alguien llega o sale, al desconectarte y, si quieres, para los mensajes privados. Cuatro estilos, volumen aparte y tus propios archivos si lo prefieres.</li>
+<li><strong>Sin ráfagas</strong>: cincuenta personas movidas de golpe solo producen un sonido. Con el sonido cortado, no suena nada.</li>
+<li>Actualiza el <strong>servidor</strong> y luego los clientes para tener el mensaje de bienvenida. Los clientes más antiguos siguen conectándose, sin verlo.</li>
+</ul>
 <h2 id="0291--volumen-por-persona-protocolo-10-sin-cambios">0.29.1 — volumen por persona (protocolo 10, sin cambios)</h2>
 <ul>
 <li><strong>Volumen por persona más eficaz</strong>: al 200 %, se oye a la persona aproximadamente el doble de fuerte (+10 dB en lugar de +6).</li>

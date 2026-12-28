@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.29.1</strong> &nbsp;·&nbsp; <a href="README.de.html">Anleitung (README)</a><a href="CHANGELOG.de.html">Änderungsprotokoll</a></header>
+<header class="top"><strong>Riftcom 0.30.0</strong> &nbsp;·&nbsp; <a href="README.de.html">Anleitung (README)</a><a href="CHANGELOG.de.html">Änderungsprotokoll</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom ist eine <strong>kostenlose, schlanke, selbst hostbare</strong> Alternative zu TeamSpeak 3: Sprachkanäle, Chat, Privatnachrichten, Flüstern, Durchsagen,
 Rollen und Berechtigungen, alles verschlüsselt. Es ist in Rust geschrieben und steht unter der MPL-2.0-Lizenz.</p>
@@ -107,7 +107,8 @@ mit <code>--log-chat</code> startest, und der Inhalt von Privatnachrichten nie.<
 <h3 id="kanäle-chat-und-status">Kanäle, Chat und Status</h3>
 <p>Klicke auf einen Kanal, um ihn zu betreten; ein Rechtsklick öffnet weitere Aktionen. Der Chat gehört zu dem Kanal, in dem du dich befindest. Die Schaltflächen unten schalten dein Mikrofon und dein Headset stumm (der Server
 sieht das: Neben deinem Namen erscheint ein Symbol). Ist ein Kanal passwortgeschützt, wird das Passwort beim Betreten abgefragt (ein Schloss zeigt es an).
-Die <strong>Lautstärke jeder Person</strong> (0 bis 200 %) stellst du rechts im Inspektor ein; sie wird auf diesem Computer gespeichert. Bei 200 % klingt die Person etwa doppelt so laut.
+Die <strong>Lautstärke jeder Person</strong> (0 bis 200 %) stellst du rechts im Inspektor ein; sie wird auf diesem Computer gespeichert. Bei 200 % klingt die Person etwa doppelt so laut.</p>
+<p><strong>Ereignistöne</strong> (Einstellungen → <em>Töne</em>): Betreten eines Kanals, jemand kommt in deinen Kanal oder verlässt ihn, Verbindungsende und private Nachricht (anfangs aus). Vier Stile zur Wahl, eine eigene Lautstärke und deine eigene Datei statt jedes Tons (höchstens 5 Sekunden). Eine auf einmal verschobene Gruppe erzeugt nur einen Ton, und bei stummgeschaltetem Kopfhörer ertönt nichts.
 Wenn dich jemand <strong>auf seiner Seite stummschaltet</strong>, wirst du benachrichtigt (Symbol und Meldung); nur du weißt es, der Server speichert nichts.</p>
 <h3 id="übertragungsmodus-mikrofon-und-tastenkürzel-einstellungen">Übertragungsmodus, Mikrofon und Tastenkürzel (Einstellungen)</h3>
 <ul>
@@ -192,6 +193,10 @@ Berechtigungen vergeben, die du selbst besitzt. Der Server entscheidet alles: Di
 <td>zwangsweise verschieben / zum Schweigen bringen</td>
 </tr>
 <tr>
+<td><code>edit_welcome</code></td>
+<td>Willkommensnachricht ändern</td>
+</tr>
+<tr>
 <td><code>*</code></td>
 <td>alle Berechtigungen, auch später hinzukommende</td>
 </tr>
@@ -207,13 +212,14 @@ Berechtigungen vergeben, die du selbst besitzt. Der Server entscheidet alles: Di
 <li>Es gibt immer mindestens eine Rolle mit allen Rechten. Das Löschen einer Rolle entzieht sie sofort allen, die sie hatten, und eine Rolle, die noch für einen Kanal reserviert ist, kann nicht gelöscht werden.</li>
 </ul>
 <h3 id="admin-node-im-client">Admin Node (im Client)</h3>
-<p>Der Eintrag <strong>Admin Node</strong> erscheint nur für alle, die <code>manage_channels</code> (Reiter <em>Kanäle</em>), <code>manage_groups</code> (Reiter <em>Rollen und Berechtigungen</em>) oder <code>ban</code> (Reiter <em>Gesperrt</em>) haben. Um einen Kanal hinzuzufügen, ohne ihn zu öffnen: <strong>Rechtsklick</strong> in die Kanalliste → „Neuer Kanal…“, oder auf einen Kanal → „Unterkanal hinzufügen…“ (<code>manage_channels</code>).
+<p>Der Eintrag <strong>Admin Node</strong> erscheint nur für alle, die <code>manage_channels</code> (Reiter <em>Kanäle</em>), <code>manage_groups</code> (Reiter <em>Rollen und Berechtigungen</em>), <code>ban</code> (Reiter <em>Gesperrt</em>) oder <code>edit_welcome</code> (Reiter <em>Willkommensnachricht</em>) haben. Um einen Kanal hinzuzufügen, ohne ihn zu öffnen: <strong>Rechtsklick</strong> in die Kanalliste → „Neuer Kanal…“, oder auf einen Kanal → „Unterkanal hinzufügen…“ (<code>manage_channels</code>).
 - <strong>Kanäle</strong>: erstellen (an der Wurzel oder unter einem anderen Kanal, bis zu 8 Ebenen), umbenennen, Plätze und Bitrate festlegen, nach oben / unten verschieben, unter einem Kanal einordnen oder herausnehmen, löschen, den <strong>Ankunftskanal</strong> wählen,
   für Rollen reservieren, ein Passwort setzen oder entfernen. Kanalpasswörter werden <strong>gehasht gespeichert</strong>: Niemand kann sie wieder auslesen, auch kein Administrator. Die Nummer eines gelöschten Kanals wird nie wiederverwendet.
   Der Ankunftskanal und ein Kanal mit Unterkanälen lassen sich nicht löschen; beim Löschen eines Kanals kommen seine Anwesenden in den Ankunftskanal.
 - <strong>Rollen</strong>: erstellen, bearbeiten (Anzeigename, Farbe, Priorität, Berechtigungen), löschen. Schaltflächen „Zum Schweigen bringen / Sprechen erlauben“, um die Mitglieder einer Rolle stummzuschalten.
 - <strong>Sperren</strong>: Liste (Spitzname, Grund, Urheber, Datum) und „Sperre aufheben“.
-- <strong>Schlüssel und Import/Export</strong>: einen Privilegschlüssel für eine Rolle erstellen; die Kanalliste als JSON exportieren oder importieren (siehe unten).</p>
+- <strong>Schlüssel und Import/Export</strong>: einen Privilegschlüssel für eine Rolle erstellen; die Kanalliste als JSON exportieren oder importieren (siehe unten).
+- <strong>Willkommensnachricht</strong> (<code>edit_welcome</code>): Text, der jeder Person beim Verbinden gezeigt wird, im Chat oder in einem Fenster zum Schließen. <code>{pseudo}</code> wird durch den Namen der Person ersetzt; ein leerer Text entfernt die Nachricht. Höchstens 880 Byte. Nach einer automatischen Wiederverbindung wird sie nicht erneut gezeigt.</p>
 <h3 id="moderation-verschieben-und-zum-schweigen-bringen">Moderation: verschieben und zum Schweigen bringen</h3>
 <ul>
 <li><strong>Verschieben</strong> (<code>move_users</code>): wähle eine oder mehrere Personen (Strg / Umschalt + Klick) und dann „Verschieben …“, oder ziehe sie auf einen Kanal, oder Rechtsklick auf einen Kanal → „Hierher verschieben“ / „Eine Rolle hierher verschieben“.
@@ -228,6 +234,7 @@ Berechtigungen vergeben, die du selbst besitzt. Der Server entscheidet alles: Di
 - <code>riftcom_channels.json</code> — Kanäle (Unterkanäle in <code>children</code>, <code>max_users</code>, <code>bitrate_kbps</code>, <code>default_channel</code>, Schutz mit <code>access.password</code> und <code>access.groups</code>).
   Jedes unbekannte Feld wird abgelehnt, um Tippfehler zu erkennen; ein von Hand im Klartext geschriebenes Passwort wird weiterhin akzeptiert und beim ersten Speichern der Anwendung gehasht.
 - <code>riftcom_groups.json</code> — Rollen, Prioritäten, Berechtigungen (im Admin Node bearbeitbar).
+- <code>riftcom_welcome.json</code> — Willkommensnachricht (im Admin Node bearbeitbar).
 - <code>riftcom_identities.json</code> — wer welche Rollen hat, auferlegte Spitznamen, Sperren. Sie kann <strong>bei laufendem Server</strong> bearbeitet werden: Sie wird bei jeder Änderung neu gelesen, verbundene Personen werden sofort aktualisiert,
   und ungültiges JSON lässt den vorherigen Zustand bestehen (das Protokoll meldet es).
 - <code>riftcom_tokens.json</code> — ausstehende Privilegschlüssel (nie im Klartext gespeichert).
@@ -425,9 +432,9 @@ Die Statusfarben (Grün verbunden, Bernstein Warnung, Rot Fehler) behalten in je
 <td>die Identität des Servers: Ohne sie sieht jeder Client einen <strong>anderen Fingerabdruck</strong>, und Identitäten (Rollen, Sperren) werden nicht mehr erkannt. <strong>Sichere sie, gib sie nie weiter.</strong></td>
 </tr>
 <tr>
-<td><code>riftcom_channels.json</code>, <code>riftcom_groups.json</code>, <code>riftcom_identities.json</code></td>
+<td><code>riftcom_channels.json</code>, <code>riftcom_groups.json</code>, <code>riftcom_identities.json</code>, <code>riftcom_welcome.json</code></td>
 <td>Datenordner des Servers</td>
-<td>Kanäle, Rollen, wer was hat, Sperren.</td>
+<td>Kanäle, Rollen, wer was hat, Sperren, Willkommensnachricht.</td>
 </tr>
 <tr>
 <td><code>riftcom_api_&lt;Name&gt;_&lt;…&gt;.key</code></td>
@@ -435,9 +442,9 @@ Die Statusfarben (Grün verbunden, Bernstein Warnung, Rot Fehler) behalten in je
 <td>Identität jedes API-Schlüssels der Server-Anwendung (trägt dessen Rolle: geheim; wird gelöscht, wenn der Schlüssel entfernt wird). <code>riftcom_api.key</code> ist die von <code>riftcom-ctl</code> / dem eigenständigen <code>riftcom-api</code> verwendete.</td>
 </tr>
 <tr>
-<td><code>settings.json</code>, <code>known_servers.txt</code>, <code>volumes.json</code></td>
+<td><code>settings.json</code>, <code>known_servers.txt</code>, <code>volumes.json</code>, <code>sounds\</code></td>
 <td><code>%APPDATA%\Riftcom</code> (Client)</td>
-<td>Einstellungen, vertrauenswürdige Fingerabdrücke und die für jede Person gewählte Lautstärke. Es wird dort kein Passwort gespeichert.</td>
+<td>Einstellungen, vertrauenswürdige Fingerabdrücke und die für jede Person gewählte Lautstärke; eigene Töne. Es wird dort kein Passwort gespeichert.</td>
 </tr>
 </tbody>
 </table>

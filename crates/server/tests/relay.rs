@@ -2106,3 +2106,36 @@ async fn channels_are_exported_and_imported_as_json_all_or_nothing() {
     let (ok, text) = import_result(&mut admin).await;
     assert!(ok && text.contains("0 salon(s) créé(s), 0 mis à jour, 0 supprimé(s)"), "{text}");
 }
+
+#[tokio::test]
+async fn the_welcome_message_is_shown_on_arrival_needs_a_permission_and_survives_a_restart() {
+    let dir = temp_dir("welcome");
+    let file = dir.join("welcome.json");
+    let mut cfg = with_password("pw");
+    cfg.welcome_path = Some(file.clone());
+    let srv = start_with(cfg.clone()).await;
+    let mut admin = join_as(&srv, &id(1), "root", GENERAL, &mint_token(&srv, "admin")).await;
+    assert!(admin.snapshot.iter().any(|c| matches!(c, Control::Welcome { text, .. } if text.is_empty())), "aucun message au départ");
+    let mut bob = join(&srv, "bob", GENERAL).await;
+
+    bob.send_ctl(Control::SetWelcome { popup: false, text: "pirate".into() }).await;
+    expect_notice(&mut bob, "permission").await;
+    let text = "Bienvenue {pseudo} !\nBriefing à 21 h.";
+    admin.send_ctl(Control::SetWelcome { popup: true, text: text.into() }).await;
+    let is_new = |c: &Control| matches!(c, Control::Welcome { popup: true, text: t } if t == text);
+    assert!(admin.expect_ctl(is_new).await.is_some(), "l'éditeur reçoit la nouvelle version");
+    assert!(bob.no_ctl(|c| matches!(c, Control::Welcome { popup: true, .. })).await, "les personnes présentes ne sont pas dérangées");
+    let zoe = join(&srv, "zoe", GENERAL).await;
+    assert!(zoe.snapshot.iter().any(is_new), "montré à l'arrivée");
+    admin.send_ctl(Control::SetWelcome { popup: false, text: "a\u{7}b".into() }).await;
+    expect_notice(&mut admin, "refusé").await;
+
+    // Relu au redémarrage ; un fichier abîmé n'empêche pas le serveur de démarrer.
+    let again = start_with(cfg.clone()).await;
+    let max = join(&again, "max", GENERAL).await;
+    assert!(max.snapshot.iter().any(is_new));
+    std::fs::write(&file, "{ cassé").unwrap();
+    let broken = start_with(cfg).await;
+    let lea = join(&broken, "lea", GENERAL).await;
+    assert!(lea.snapshot.iter().any(|c| matches!(c, Control::Welcome { text, .. } if text.is_empty())));
+}

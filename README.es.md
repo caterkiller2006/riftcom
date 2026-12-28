@@ -103,6 +103,8 @@ con `--log-chat`, y el contenido de los mensajes privados no aparece nunca.
 Haz clic en un canal para entrar en él; clic derecho para ver más acciones. El chat es el del canal en el que estás. Los botones de abajo silencian tu micrófono y tus auriculares (el servidor
 lo ve: aparece un icono junto a tu nombre). Si un canal está protegido con contraseña, se pide al entrar (un candado lo indica).
 El **volumen de cada persona** (de 0 a 200 %) se ajusta en el inspector, a la derecha, y se recuerda en este ordenador. Al 200 %, se la oye aproximadamente el doble de fuerte.
+
+**Sonidos de eventos** (Ajustes → *Sonidos*): entrar en un canal, llegada o salida de alguien en tu canal, desconexión y mensaje privado (desactivado al principio). Cuatro estilos a elegir, un volumen aparte y tu propio archivo en lugar de cualquier sonido (5 segundos como máximo). Un grupo movido de golpe solo produce un sonido, y nada suena con el sonido cortado.
 Si alguien **te silencia en su equipo**, se te avisa (icono y mensaje); solo lo sabes tú, el servidor no guarda nada.
 
 ### Modo de transmisión, micrófono y atajos (Ajustes)
@@ -175,6 +177,7 @@ permisos que tú mismo tengas. El servidor lo decide todo: la interfaz solo le e
 | `whisper` / `whisper_forced` | susurrar / hacer anuncios forzados |
 | `bypass_channel_access` | entrar en los canales reservados a ciertos roles |
 | `move_users` / `mute_users` | mover a la fuerza / silenciar |
+| `edit_welcome` | modificar el mensaje de bienvenida |
 | `*` | todos los permisos, incluidos los que se añadan más adelante |
 
 - **Ser administrador**: la clave de privilegio del primer inicio. Para dar un rol a otra persona: Admin Node → *Claves e importación/exportación*, o `riftcom-server token <rol>`,
@@ -187,13 +190,14 @@ permisos que tú mismo tengas. El servidor lo decide todo: la interfaz solo le e
 
 ### Admin Node (en el cliente)
 
-La entrada **Admin Node** solo aparece para quien tenga `manage_channels` (pestaña *Canales*), `manage_groups` (pestaña *Roles y permisos*), `ban` (pestaña *Vetados*). Para añadir un canal sin abrirlo: **clic derecho** en la lista de canales → «Nuevo canal…», o en un canal → «Añadir un subcanal…» (`manage_channels`).
+La entrada **Admin Node** solo aparece para quien tenga `manage_channels` (pestaña *Canales*), `manage_groups` (pestaña *Roles y permisos*), `ban` (pestaña *Vetados*), `edit_welcome` (pestaña *Mensaje de bienvenida*). Para añadir un canal sin abrirlo: **clic derecho** en la lista de canales → «Nuevo canal…», o en un canal → «Añadir un subcanal…» (`manage_channels`).
 - **Canales**: crear (en la raíz o bajo otro canal, hasta 8 niveles), renombrar, fijar plazas y tasa de bits, subir / bajar, anidar bajo un canal o sacarlo, eliminar, elegir el **canal de llegada**,
   reservar a roles, fijar o quitar una contraseña. Las contraseñas de los canales se **guardan con hash**: nadie puede volver a leerlas, ni siquiera un administrador. El número de un canal eliminado no se reutiliza nunca.
   No se puede eliminar el canal de llegada ni un canal que tenga subcanales; al eliminar un canal, sus ocupantes pasan al canal de llegada.
 - **Roles**: crear, editar (nombre mostrado, color, prioridad, permisos), eliminar. Botones «Silenciar / Devolver la palabra» para silenciar a los miembros de un rol.
 - **Vetos**: lista (apodo, motivo, autor, fecha) y «Levantar el veto».
 - **Claves e importación/exportación**: crear una clave de privilegio para un rol; exportar o importar la lista de canales como JSON (véase más abajo).
+- **Mensaje de bienvenida** (`edit_welcome`): texto que se muestra a cada persona al conectarse, en el chat o en una ventana que se cierra. `{pseudo}` se sustituye por el apodo de la persona; un texto vacío retira el mensaje. 880 bytes como máximo. No se vuelve a mostrar tras una reconexión automática.
 
 ### Moderación: mover y silenciar
 
@@ -210,6 +214,7 @@ Carpeta de datos: `%APPDATA%\Riftcom Server` (instalación de la aplicación) o 
 - `riftcom_channels.json` — canales (subcanales en `children`, `max_users`, `bitrate_kbps`, `default_channel`, protección con `access.password` y `access.groups`).
   Cualquier campo desconocido se rechaza para detectar erratas; una contraseña escrita en claro a mano se sigue aceptando y se convierte en hash en el primer guardado de la aplicación.
 - `riftcom_groups.json` — roles, prioridades, permisos (editable desde el Admin Node).
+- `riftcom_welcome.json` — mensaje de bienvenida (editable desde el Admin Node).
 - `riftcom_identities.json` — quién tiene qué roles, apodos impuestos, vetos. Se puede editar **con el servidor en marcha**: se vuelve a leer en cada cambio, las personas conectadas se actualizan al instante
   y un JSON no válido deja el estado anterior intacto (el registro lo indica).
 - `riftcom_tokens.json` — claves de privilegio pendientes (nunca se guardan en claro).
@@ -343,9 +348,9 @@ Los colores de estado (verde conectado, ámbar advertencia, rojo error) conserva
 |---|---|---|
 | `identity.key` | `%APPDATA%\Riftcom` (cliente) | tu identidad y tus roles. **No la compartas nunca.** Para cambiar de PC, cópiala. |
 | `riftcom_server.key` | carpeta de datos del servidor | la identidad del servidor: sin ella, cada cliente ve una **huella digital distinta** y las identidades (roles, vetos) dejan de reconocerse. **Haz una copia, no la compartas nunca.** |
-| `riftcom_channels.json`, `riftcom_groups.json`, `riftcom_identities.json` | carpeta de datos del servidor | canales, roles, quién tiene qué, vetos. |
+| `riftcom_channels.json`, `riftcom_groups.json`, `riftcom_identities.json`, `riftcom_welcome.json` | carpeta de datos del servidor | canales, roles, quién tiene qué, vetos, mensaje de bienvenida. |
 | `riftcom_api_<nombre>_<…>.key` | carpeta de datos del servidor | identidad de cada clave de API de la aplicación de servidor (lleva su rol: es secreta; se elimina al quitar la clave). `riftcom_api.key` es la que usan `riftcom-ctl` / `riftcom-api` independiente. |
-| `settings.json`, `known_servers.txt`, `volumes.json` | `%APPDATA%\Riftcom` (cliente) | ajustes, huellas digitales de confianza y volumen elegido para cada persona. No se guarda ninguna contraseña ahí. |
+| `settings.json`, `known_servers.txt`, `volumes.json`, `sounds\` | `%APPDATA%\Riftcom` (cliente) | ajustes, huellas digitales de confianza y volumen elegido para cada persona; sonidos propios. No se guarda ninguna contraseña ahí. |
 
 Desinstalar **nunca** elimina estas carpetas.
 

@@ -194,6 +194,7 @@ pub async fn start(dir: &Path, s: &HostSettings) -> io::Result<Running> {
         tokens_path: Some(dir.join("riftcom_tokens.json")),
         channels_path: Some(channels_path),
         groups_path: Some(groups_path),
+        welcome_path: Some(dir.join("riftcom_welcome.json")),
         next_channel_id: Some(chans.next_id),
         ..Config::default()
     };

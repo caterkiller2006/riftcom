@@ -103,6 +103,8 @@ avec `--log-chat`, et jamais celui des messages privés.
 Clic sur un salon pour y entrer ; clic droit pour plus d'actions. Le chat est celui du salon où tu es. Les boutons du bas coupent ton micro et ton casque (le serveur
 le voit : une icône s'affiche près de ton nom). Si un salon est protégé par un mot de passe, il est demandé à l'entrée (un cadenas le signale).
 Le **volume de chaque personne** (0 à 200 %) se règle dans l'inspecteur, à droite, et reste retenu sur cet ordinateur. À 200 %, on l'entend environ deux fois plus fort.
+
+**Sons d'événements** (Réglages → *Sons*) : arrivée dans un salon, arrivée ou départ de quelqu'un dans ton salon, déconnexion, et message privé (désactivé au départ). Quatre styles au choix, un volume à part, et ton propre fichier à la place de n'importe quel son (5 secondes au plus). Un groupe déplacé d'un coup ne donne qu'un seul son, et rien ne sonne casque coupé.
 Si quelqu'un **coupe ton son de son côté**, tu en es averti (icône et message) ; seul toi le sais, le serveur ne retient rien.
 
 ### Mode d'émission, micro et raccourcis (Réglages)
@@ -175,6 +177,7 @@ des permissions que l'on possède soi-même. Le serveur décide de tout : l'inte
 | `whisper` / `whisper_forced` | chuchoter / faire des annonces forcées |
 | `bypass_channel_access` | entrer dans les salons réservés à certains rôles |
 | `move_users` / `mute_users` | déplacer de force / réduire au silence |
+| `edit_welcome` | modifier le message d'arrivée |
 | `*` | toutes les permissions, y compris celles qui seront ajoutées plus tard |
 
 - **Devenir administrateur** : la clé de privilège du premier démarrage. Pour donner un rôle à quelqu'un d'autre : Admin Node → *Clés et import/export*, ou `riftcom-server token <rôle>`,
@@ -187,13 +190,14 @@ des permissions que l'on possède soi-même. Le serveur décide de tout : l'inte
 
 ### Admin Node (dans le client)
 
-L'entrée **Admin Node** n'apparaît que pour qui possède `manage_channels` (onglet *Salons*), `manage_groups` (onglet *Rôles et permissions*), `ban` (onglet *Bannis*). Pour ajouter un salon sans l'ouvrir : **clic droit** dans la liste des salons → « Nouveau salon… », ou sur un salon → « Ajouter un sous-salon… » (`manage_channels`).
+L'entrée **Admin Node** n'apparaît que pour qui possède `manage_channels` (onglet *Salons*), `manage_groups` (onglet *Rôles et permissions*), `ban` (onglet *Bannis*), `edit_welcome` (onglet *Message d'arrivée*). Pour ajouter un salon sans l'ouvrir : **clic droit** dans la liste des salons → « Nouveau salon… », ou sur un salon → « Ajouter un sous-salon… » (`manage_channels`).
 - **Salons** : créer (à la racine ou sous un autre salon, jusqu'à 8 niveaux), renommer, régler places et débit, monter / descendre, ranger sous un salon ou en sortir, supprimer, choisir le **salon d'arrivée**,
   réserver à des rôles, définir ou retirer un mot de passe. Les mots de passe de salon sont **enregistrés hachés** : personne ne peut les relire, pas même un administrateur. Un numéro de salon supprimé n'est jamais réutilisé.
   On ne supprime pas le salon d'arrivée, ni un salon qui a des sous-salons ; supprimer un salon renvoie ses occupants au salon d'arrivée.
 - **Rôles** : créer, modifier (nom affiché, couleur, priorité, permissions), supprimer. Boutons « Silence / Parole » pour réduire au silence les membres d'un rôle.
 - **Bannis** : liste (pseudo, motif, auteur, date) et « Lever le ban ».
 - **Clés et import/export** : créer une clé de privilège pour un rôle ; exporter ou importer la liste des salons au format JSON (voir plus bas).
+- **Message d'arrivée** (`edit_welcome`) : texte montré à chaque personne à sa connexion, dans le chat ou dans une fenêtre à fermer. `{pseudo}` y est remplacé par le pseudo de la personne ; un texte vide retire le message. 880 octets au plus. Il n'est pas remontré après une reconnexion automatique.
 
 ### Modération : déplacer et réduire au silence
 
@@ -210,6 +214,7 @@ Dossier de données : `%APPDATA%\Riftcom Server` (installation par application) 
 - `riftcom_channels.json` — salons (sous-salons dans `children`, `max_users`, `bitrate_kbps`, `default_channel`, protection par `access.password` et `access.groups`).
   Tout champ inconnu est refusé pour signaler les fautes de frappe ; un mot de passe écrit en clair à la main reste accepté et est haché au premier enregistrement fait par l'application.
 - `riftcom_groups.json` — rôles, priorités, permissions (modifiables depuis l'Admin Node).
+- `riftcom_welcome.json` — message d'arrivée (modifiable depuis l'Admin Node).
 - `riftcom_identities.json` — qui a quels rôles, pseudos imposés, bans. Il peut être édité **pendant que le serveur tourne** : il est relu à chaque modification, les personnes connectées sont mises à jour tout de suite,
   et un JSON invalide laisse l'ancien état en place (le journal le signale).
 - `riftcom_tokens.json` — clés de privilège en attente (jamais stockées en clair).
@@ -343,9 +348,9 @@ Les couleurs d'état (vert connecté, ambre attention, rouge erreur) gardent leu
 |---|---|---|
 | `identity.key` | `%APPDATA%\Riftcom` (client) | ton identité et tes rôles. **Ne la partage jamais.** Pour changer de PC, copie-la. |
 | `riftcom_server.key` | dossier de données du serveur | l'identité du serveur : sans elle, tous les clients voient une **empreinte différente** et les identités (rôles, bans) ne sont plus reconnues. **À sauvegarder, à ne jamais partager.** |
-| `riftcom_channels.json`, `riftcom_groups.json`, `riftcom_identities.json` | dossier de données du serveur | salons, rôles, qui a quoi, bans. |
+| `riftcom_channels.json`, `riftcom_groups.json`, `riftcom_identities.json`, `riftcom_welcome.json` | dossier de données du serveur | salons, rôles, qui a quoi, bans, message d'arrivée. |
 | `riftcom_api_<nom>_<…>.key` | dossier de données du serveur | identité de chaque clé d'API de l'application serveur (porte son rôle : secrète ; supprimée quand la clé est retirée). `riftcom_api.key` est celle de `riftcom-ctl` / `riftcom-api` autonome. |
-| `settings.json`, `known_servers.txt`, `volumes.json` | `%APPDATA%\Riftcom` (client) | réglages, empreintes de confiance et volume choisi pour chaque personne. Aucun mot de passe n'y figure. |
+| `settings.json`, `known_servers.txt`, `volumes.json`, `sounds\` | `%APPDATA%\Riftcom` (client) | réglages, empreintes de confiance et volume choisi pour chaque personne ; sons personnels. Aucun mot de passe n'y figure. |
 
 La désinstallation ne supprime **jamais** ces dossiers.
 

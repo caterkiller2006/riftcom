@@ -82,11 +82,18 @@ pub struct Playout {
     /// Volume général de sortie (0.0 à 1.0) ; `None` = plein volume.
     master: Option<f32>,
     limiter: Limiter,
+    /// Sons en cours de lecture (échantillons, position) ; le volume général ne s'y applique pas.
+    sounds: Vec<(Vec<f32>, usize)>,
 }
 
 impl Playout {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Joue un son (48 kHz mono) par-dessus le reste.
+    pub fn play_sound(&mut self, samples: Vec<f32>) {
+        self.sounds.push((samples, 0));
     }
 
     pub fn active_streams(&self) -> usize {
@@ -249,6 +256,13 @@ impl Playout {
         for o in out.iter_mut() {
             *o *= master;
         }
+        self.sounds.retain_mut(|(samples, pos)| {
+            for (o, v) in out.iter_mut().zip(&samples[*pos..]) {
+                *o += v;
+            }
+            *pos = (*pos + out.len()).min(samples.len());
+            *pos < samples.len()
+        });
         self.limiter.process(out);
     }
 
@@ -261,6 +275,21 @@ impl Playout {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_sound_plays_once_from_start_to_end() {
+        let mut p = Playout::new();
+        p.set_master(0.0); // le volume général ne coupe pas les sons, qui ont le leur
+        p.play_sound(vec![0.25; 700]);
+        let mut heard = Vec::new();
+        for _ in 0..3 {
+            let mut out = [0.0; 480];
+            p.mix(&mut out);
+            heard.extend(out);
+        }
+        assert_eq!(heard.iter().filter(|v| **v == 0.25).count(), 700);
+        assert!(heard[700..].iter().all(|v| *v == 0.0) && p.sounds.is_empty());
+    }
     use crate::codec::{Encoder, MAX_ENCODED};
 
     fn packets(n: usize) -> Vec<Vec<u8>> {

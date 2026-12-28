@@ -103,6 +103,8 @@ mit `--log-chat` startest, und der Inhalt von Privatnachrichten nie.
 Klicke auf einen Kanal, um ihn zu betreten; ein Rechtsklick öffnet weitere Aktionen. Der Chat gehört zu dem Kanal, in dem du dich befindest. Die Schaltflächen unten schalten dein Mikrofon und dein Headset stumm (der Server
 sieht das: Neben deinem Namen erscheint ein Symbol). Ist ein Kanal passwortgeschützt, wird das Passwort beim Betreten abgefragt (ein Schloss zeigt es an).
 Die **Lautstärke jeder Person** (0 bis 200 %) stellst du rechts im Inspektor ein; sie wird auf diesem Computer gespeichert. Bei 200 % klingt die Person etwa doppelt so laut.
+
+**Ereignistöne** (Einstellungen → *Töne*): Betreten eines Kanals, jemand kommt in deinen Kanal oder verlässt ihn, Verbindungsende und private Nachricht (anfangs aus). Vier Stile zur Wahl, eine eigene Lautstärke und deine eigene Datei statt jedes Tons (höchstens 5 Sekunden). Eine auf einmal verschobene Gruppe erzeugt nur einen Ton, und bei stummgeschaltetem Kopfhörer ertönt nichts.
 Wenn dich jemand **auf seiner Seite stummschaltet**, wirst du benachrichtigt (Symbol und Meldung); nur du weißt es, der Server speichert nichts.
 
 ### Übertragungsmodus, Mikrofon und Tastenkürzel (Einstellungen)
@@ -175,6 +177,7 @@ Berechtigungen vergeben, die du selbst besitzt. Der Server entscheidet alles: Di
 | `whisper` / `whisper_forced` | flüstern / erzwungene Durchsagen machen |
 | `bypass_channel_access` | Kanäle betreten, die bestimmten Rollen vorbehalten sind |
 | `move_users` / `mute_users` | zwangsweise verschieben / zum Schweigen bringen |
+| `edit_welcome` | Willkommensnachricht ändern |
 | `*` | alle Berechtigungen, auch später hinzukommende |
 
 - **Administrator werden**: der Privilegschlüssel vom ersten Start. Um jemand anderem eine Rolle zu geben: Admin Node → *Schlüssel und Import/Export*, oder `riftcom-server token <Rolle>`,
@@ -187,13 +190,14 @@ Berechtigungen vergeben, die du selbst besitzt. Der Server entscheidet alles: Di
 
 ### Admin Node (im Client)
 
-Der Eintrag **Admin Node** erscheint nur für alle, die `manage_channels` (Reiter *Kanäle*), `manage_groups` (Reiter *Rollen und Berechtigungen*) oder `ban` (Reiter *Gesperrt*) haben. Um einen Kanal hinzuzufügen, ohne ihn zu öffnen: **Rechtsklick** in die Kanalliste → „Neuer Kanal…“, oder auf einen Kanal → „Unterkanal hinzufügen…“ (`manage_channels`).
+Der Eintrag **Admin Node** erscheint nur für alle, die `manage_channels` (Reiter *Kanäle*), `manage_groups` (Reiter *Rollen und Berechtigungen*), `ban` (Reiter *Gesperrt*) oder `edit_welcome` (Reiter *Willkommensnachricht*) haben. Um einen Kanal hinzuzufügen, ohne ihn zu öffnen: **Rechtsklick** in die Kanalliste → „Neuer Kanal…“, oder auf einen Kanal → „Unterkanal hinzufügen…“ (`manage_channels`).
 - **Kanäle**: erstellen (an der Wurzel oder unter einem anderen Kanal, bis zu 8 Ebenen), umbenennen, Plätze und Bitrate festlegen, nach oben / unten verschieben, unter einem Kanal einordnen oder herausnehmen, löschen, den **Ankunftskanal** wählen,
   für Rollen reservieren, ein Passwort setzen oder entfernen. Kanalpasswörter werden **gehasht gespeichert**: Niemand kann sie wieder auslesen, auch kein Administrator. Die Nummer eines gelöschten Kanals wird nie wiederverwendet.
   Der Ankunftskanal und ein Kanal mit Unterkanälen lassen sich nicht löschen; beim Löschen eines Kanals kommen seine Anwesenden in den Ankunftskanal.
 - **Rollen**: erstellen, bearbeiten (Anzeigename, Farbe, Priorität, Berechtigungen), löschen. Schaltflächen „Zum Schweigen bringen / Sprechen erlauben“, um die Mitglieder einer Rolle stummzuschalten.
 - **Sperren**: Liste (Spitzname, Grund, Urheber, Datum) und „Sperre aufheben“.
 - **Schlüssel und Import/Export**: einen Privilegschlüssel für eine Rolle erstellen; die Kanalliste als JSON exportieren oder importieren (siehe unten).
+- **Willkommensnachricht** (`edit_welcome`): Text, der jeder Person beim Verbinden gezeigt wird, im Chat oder in einem Fenster zum Schließen. `{pseudo}` wird durch den Namen der Person ersetzt; ein leerer Text entfernt die Nachricht. Höchstens 880 Byte. Nach einer automatischen Wiederverbindung wird sie nicht erneut gezeigt.
 
 ### Moderation: verschieben und zum Schweigen bringen
 
@@ -210,6 +214,7 @@ Datenordner: `%APPDATA%\Riftcom Server` (Installation der Anwendung) oder `C:\Ri
 - `riftcom_channels.json` — Kanäle (Unterkanäle in `children`, `max_users`, `bitrate_kbps`, `default_channel`, Schutz mit `access.password` und `access.groups`).
   Jedes unbekannte Feld wird abgelehnt, um Tippfehler zu erkennen; ein von Hand im Klartext geschriebenes Passwort wird weiterhin akzeptiert und beim ersten Speichern der Anwendung gehasht.
 - `riftcom_groups.json` — Rollen, Prioritäten, Berechtigungen (im Admin Node bearbeitbar).
+- `riftcom_welcome.json` — Willkommensnachricht (im Admin Node bearbeitbar).
 - `riftcom_identities.json` — wer welche Rollen hat, auferlegte Spitznamen, Sperren. Sie kann **bei laufendem Server** bearbeitet werden: Sie wird bei jeder Änderung neu gelesen, verbundene Personen werden sofort aktualisiert,
   und ungültiges JSON lässt den vorherigen Zustand bestehen (das Protokoll meldet es).
 - `riftcom_tokens.json` — ausstehende Privilegschlüssel (nie im Klartext gespeichert).
@@ -343,9 +348,9 @@ Die Statusfarben (Grün verbunden, Bernstein Warnung, Rot Fehler) behalten in je
 |---|---|---|
 | `identity.key` | `%APPDATA%\Riftcom` (Client) | deine Identität und deine Rollen. **Gib sie nie weiter.** Zum PC-Wechsel kopierst du sie. |
 | `riftcom_server.key` | Datenordner des Servers | die Identität des Servers: Ohne sie sieht jeder Client einen **anderen Fingerabdruck**, und Identitäten (Rollen, Sperren) werden nicht mehr erkannt. **Sichere sie, gib sie nie weiter.** |
-| `riftcom_channels.json`, `riftcom_groups.json`, `riftcom_identities.json` | Datenordner des Servers | Kanäle, Rollen, wer was hat, Sperren. |
+| `riftcom_channels.json`, `riftcom_groups.json`, `riftcom_identities.json`, `riftcom_welcome.json` | Datenordner des Servers | Kanäle, Rollen, wer was hat, Sperren, Willkommensnachricht. |
 | `riftcom_api_<Name>_<…>.key` | Datenordner des Servers | Identität jedes API-Schlüssels der Server-Anwendung (trägt dessen Rolle: geheim; wird gelöscht, wenn der Schlüssel entfernt wird). `riftcom_api.key` ist die von `riftcom-ctl` / dem eigenständigen `riftcom-api` verwendete. |
-| `settings.json`, `known_servers.txt`, `volumes.json` | `%APPDATA%\Riftcom` (Client) | Einstellungen, vertrauenswürdige Fingerabdrücke und die für jede Person gewählte Lautstärke. Es wird dort kein Passwort gespeichert. |
+| `settings.json`, `known_servers.txt`, `volumes.json`, `sounds\` | `%APPDATA%\Riftcom` (Client) | Einstellungen, vertrauenswürdige Fingerabdrücke und die für jede Person gewählte Lautstärke; eigene Töne. Es wird dort kein Passwort gespeichert. |
 
 Das Deinstallieren löscht diese Ordner **nie**.
 

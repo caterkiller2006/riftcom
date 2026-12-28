@@ -110,6 +110,21 @@ fn unban(app: State<'_, AppState>, uid: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn set_welcome(app: State<'_, AppState>, popup: bool, text: String) -> Result<(), String> {
+    app.engine.set_welcome(popup, &text)
+}
+
+#[tauri::command]
+fn preview_sound(app: State<'_, AppState>, kind: String, sounds: riftcom_app::sounds::SoundSettings, device: Option<String>, custom: Option<String>) -> Result<(), String> {
+    app.engine.preview_sound(&kind, sounds, device, custom.as_deref())
+}
+
+#[tauri::command]
+fn set_sound_file(app: State<'_, AppState>, kind: String, data: String) -> Result<(), String> {
+    app.engine.set_sound_file(&kind, &data)
+}
+
+#[tauri::command]
 fn create_token(app: State<'_, AppState>, group: String) -> Result<(), String> {
     app.engine.create_token(&group)
 }
@@ -394,6 +409,9 @@ fn main() {
             request_bans,
             unban,
             create_token,
+            set_welcome,
+            preview_sound,
+            set_sound_file,
             export_channels,
             import_channels,
             get_settings,

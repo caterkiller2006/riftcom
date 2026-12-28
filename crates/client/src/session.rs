@@ -298,6 +298,11 @@ impl Session {
         lock(&self.playout).speaking(SPEAKING_WINDOW).into_iter().collect()
     }
 
+    /// Change le message d'arrivée du serveur (permission « edit_welcome »).
+    pub fn set_welcome(&self, popup: bool, text: &str) {
+        self.ctl.send(&Control::SetWelcome { popup, text: text.to_string() });
+    }
+
     /// Sessions qui nous chuchotent à l'instant (`true` : annonce forcée).
     pub fn whisperers(&self) -> Vec<(u32, bool)> {
         lock(&self.playout).whisperers(SPEAKING_WINDOW)

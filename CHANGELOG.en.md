@@ -3,6 +3,14 @@
 Numbering: `0.<milestone>.<fix>`. The network **protocol** number is independent: a client and a server only understand each other if it is identical.
 When the protocol changes, **update the server before the clients**. The full guide is in `README`.
 
+## 0.30.0 — welcome message and sounds (protocol 10, unchanged)
+
+- **Welcome message**: write a text in the Admin Node that is shown at every connection, in the chat or in a window. `{pseudo}` becomes the person's nickname.
+- **New permission** `edit_welcome` to choose which roles may edit it. Roles with every permission already have it.
+- **Sounds** when you enter a channel, when someone joins or leaves it, on disconnection and, if you want, for private messages. Four styles, a separate volume, and your own files if you prefer.
+- **No bursts**: fifty people moved at once make a single sound. No sound while deafened.
+- Update the **server**, then the clients, to get the welcome message. Older clients still connect, without seeing it.
+
 ## 0.29.1 — volume per person (protocol 10, unchanged)
 
 - **More effective volume per person**: at 200%, the person sounds about twice as loud (+10 dB instead of +6).

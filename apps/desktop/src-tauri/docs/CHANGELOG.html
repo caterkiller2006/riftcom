@@ -20,10 +20,18 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.29.1</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
+<header class="top"><strong>Riftcom 0.30.0</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
 <h1 id="journal-des-changements">Journal des changements</h1>
 <p>Numérotation : <code>0.&lt;jalon&gt;.&lt;correctif&gt;</code>. Le numéro de <strong>protocole</strong> réseau est indépendant : un client et un serveur ne se comprennent que s'il est identique.
 Quand le protocole change, <strong>mets le serveur à jour avant les clients</strong>. Le guide complet est dans <code>README</code>.</p>
+<h2 id="0300--message-darrivée-et-sons-protocole-10-inchangé">0.30.0 — message d'arrivée et sons (protocole 10, inchangé)</h2>
+<ul>
+<li><strong>Message d'arrivée</strong> : écris dans l'Admin Node un texte montré à chaque connexion, dans le chat ou dans une fenêtre. <code>{pseudo}</code> y devient le pseudo de la personne.</li>
+<li><strong>Nouvelle permission</strong> <code>edit_welcome</code> pour choisir les rôles qui peuvent le modifier. Les rôles qui ont tous les droits l'ont déjà.</li>
+<li><strong>Sons</strong> quand tu entres dans un salon, quand quelqu'un y arrive ou le quitte, à la déconnexion et, si tu le veux, pour les messages privés. Quatre styles, volume à part, et tes propres fichiers si tu préfères.</li>
+<li><strong>Pas de rafale</strong> : cinquante personnes déplacées d'un coup ne donnent qu'un seul son. Casque coupé, aucun son.</li>
+<li>Mets à jour le <strong>serveur</strong> puis les clients pour le message d'arrivée. Les clients plus anciens se connectent toujours, sans le voir.</li>
+</ul>
 <h2 id="0291--volume-par-personne-protocole-10-inchangé">0.29.1 — volume par personne (protocole 10, inchangé)</h2>
 <ul>
 <li><strong>Volume par personne plus efficace</strong> : à 200 %, on entend la personne environ deux fois plus fort (+10 dB au lieu de +6).</li>

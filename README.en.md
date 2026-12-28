@@ -103,6 +103,8 @@ with `--log-chat`, and private-message content never does.
 Click a channel to join it; right-click for more actions. The chat is that of the channel you are in. The bottom buttons mute your microphone and your headset (the server
 sees it: an icon appears next to your name). If a channel is password-protected, the password is asked on entry (a padlock shows it).
 The **volume of each person** (0 to 200%) is set in the inspector, on the right, and is remembered on this computer. At 200%, they sound about twice as loud.
+
+**Event sounds** (Settings → *Sounds*): entering a channel, someone joining or leaving your channel, disconnection, and private messages (off at first). Four styles to choose from, a separate volume, and your own file instead of any sound (5 seconds at most). A group moved at once makes a single sound, and nothing plays while deafened.
 If someone **mutes you on their side**, you are told (icon and message); only you know, the server keeps nothing.
 
 ### Transmit mode, microphone and shortcuts (Settings)
@@ -175,6 +177,7 @@ permissions you hold yourself. The server decides everything: the interface only
 | `whisper` / `whisper_forced` | whisper / make forced announcements |
 | `bypass_channel_access` | enter channels reserved to certain roles |
 | `move_users` / `mute_users` | force-move / silence |
+| `edit_welcome` | edit the welcome message |
 | `*` | all permissions, including those added later |
 
 - **Becoming administrator**: the privilege key from the first start. To give someone else a role: Admin Node → *Keys and import/export*, or `riftcom-server token <role>`,
@@ -187,13 +190,14 @@ permissions you hold yourself. The server decides everything: the interface only
 
 ### Admin Node (in the client)
 
-The **Admin Node** entry only appears for anyone with `manage_channels` (*Channels* tab), `manage_groups` (*Roles and permissions* tab), `ban` (*Bans* tab). To add a channel without opening it: **right-click** in the channel list → "New channel…", or on a channel → "Add a sub-channel…" (`manage_channels`).
+The **Admin Node** entry only appears for anyone with `manage_channels` (*Channels* tab), `manage_groups` (*Roles and permissions* tab), `ban` (*Bans* tab), `edit_welcome` (*Welcome message* tab). To add a channel without opening it: **right-click** in the channel list → "New channel…", or on a channel → "Add a sub-channel…" (`manage_channels`).
 - **Channels**: create (at the root or under another channel, up to 8 levels), rename, set slots and bitrate, move up / down, nest under a channel or take out, delete, choose the **arrival channel**,
   reserve for roles, set or remove a password. Channel passwords are **stored hashed**: nobody can read them back, not even an administrator. A deleted channel number is never reused.
   You cannot delete the arrival channel, nor a channel that has sub-channels; deleting a channel sends its occupants to the arrival channel.
 - **Roles**: create, edit (display name, colour, priority, permissions), delete. "Silence / Allow speaking" buttons to silence the members of a role.
 - **Bans**: list (nickname, reason, author, date) and "Lift ban".
 - **Keys and import/export**: create a privilege key for a role; export or import the channel list as JSON (see below).
+- **Welcome message** (`edit_welcome`): text shown to everyone when they connect, in the chat or in a window to close. `{pseudo}` is replaced by the person's nickname; an empty text removes the message. 880 bytes at most. It is not shown again after an automatic reconnection.
 
 ### Moderation: moving and silencing
 
@@ -210,6 +214,7 @@ Data folder: `%APPDATA%\Riftcom Server` (application install) or `C:\Riftcom\dat
 - `riftcom_channels.json` — channels (sub-channels in `children`, `max_users`, `bitrate_kbps`, `default_channel`, protection with `access.password` and `access.groups`).
   Any unknown field is refused to catch typos; a password written in clear by hand is still accepted and hashed at the application's first save.
 - `riftcom_groups.json` — roles, priorities, permissions (editable from the Admin Node).
+- `riftcom_welcome.json` — welcome message (editable from the Admin Node).
 - `riftcom_identities.json` — who has which roles, imposed nicknames, bans. It can be edited **while the server is running**: it is re-read on every change, connected people are updated immediately,
   and invalid JSON leaves the previous state in place (the log reports it).
 - `riftcom_tokens.json` — pending privilege keys (never stored in clear).
@@ -343,9 +348,9 @@ The status colours (green connected, amber warning, red error) keep their meanin
 |---|---|---|
 | `identity.key` | `%APPDATA%\Riftcom` (client) | your identity and roles. **Never share it.** To change PC, copy it. |
 | `riftcom_server.key` | server data folder | the server's identity: without it, every client sees a **different fingerprint** and identities (roles, bans) are no longer recognised. **Back it up, never share it.** |
-| `riftcom_channels.json`, `riftcom_groups.json`, `riftcom_identities.json` | server data folder | channels, roles, who has what, bans. |
+| `riftcom_channels.json`, `riftcom_groups.json`, `riftcom_identities.json`, `riftcom_welcome.json` | server data folder | channels, roles, who has what, bans, welcome message. |
 | `riftcom_api_<name>_<…>.key` | server data folder | identity of each API key of the server application (carries its role: secret; deleted when the key is removed). `riftcom_api.key` is the one used by `riftcom-ctl` / standalone `riftcom-api`. |
-| `settings.json`, `known_servers.txt`, `volumes.json` | `%APPDATA%\Riftcom` (client) | settings, trusted fingerprints and the volume chosen for each person. No password is stored there. |
+| `settings.json`, `known_servers.txt`, `volumes.json`, `sounds\` | `%APPDATA%\Riftcom` (client) | settings, trusted fingerprints and the volume chosen for each person; your own sounds. No password is stored there. |
 
 Uninstalling **never** deletes these folders.
 

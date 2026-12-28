@@ -20,10 +20,18 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.29.1</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
+<header class="top"><strong>Riftcom 0.30.0</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
 <h1 id="changelog">Changelog</h1>
 <p>Numbering: <code>0.&lt;milestone&gt;.&lt;fix&gt;</code>. The network <strong>protocol</strong> number is independent: a client and a server only understand each other if it is identical.
 When the protocol changes, <strong>update the server before the clients</strong>. The full guide is in <code>README</code>.</p>
+<h2 id="0300--welcome-message-and-sounds-protocol-10-unchanged">0.30.0 — welcome message and sounds (protocol 10, unchanged)</h2>
+<ul>
+<li><strong>Welcome message</strong>: write a text in the Admin Node that is shown at every connection, in the chat or in a window. <code>{pseudo}</code> becomes the person's nickname.</li>
+<li><strong>New permission</strong> <code>edit_welcome</code> to choose which roles may edit it. Roles with every permission already have it.</li>
+<li><strong>Sounds</strong> when you enter a channel, when someone joins or leaves it, on disconnection and, if you want, for private messages. Four styles, a separate volume, and your own files if you prefer.</li>
+<li><strong>No bursts</strong>: fifty people moved at once make a single sound. No sound while deafened.</li>
+<li>Update the <strong>server</strong>, then the clients, to get the welcome message. Older clients still connect, without seeing it.</li>
+</ul>
 <h2 id="0291--volume-per-person-protocol-10-unchanged">0.29.1 — volume per person (protocol 10, unchanged)</h2>
 <ul>
 <li><strong>More effective volume per person</strong>: at 200%, the person sounds about twice as loud (+10 dB instead of +6).</li>

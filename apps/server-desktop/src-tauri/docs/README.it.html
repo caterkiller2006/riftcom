@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.29.1</strong> &nbsp;·&nbsp; <a href="README.it.html">Guida (README)</a><a href="CHANGELOG.it.html">Registro delle modifiche</a></header>
+<header class="top"><strong>Riftcom 0.30.0</strong> &nbsp;·&nbsp; <a href="README.it.html">Guida (README)</a><a href="CHANGELOG.it.html">Registro delle modifiche</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom è un'alternativa <strong>gratuita, leggera e self-hosted</strong> a TeamSpeak 3: canali vocali, chat, messaggi privati, sussurri, annunci,
 ruoli e permessi, tutto cifrato. È scritto in Rust e rilasciato con licenza MPL-2.0.</p>
@@ -107,7 +107,8 @@ con <code>--log-chat</code>, e il contenuto dei messaggi privati non vi compare 
 <h3 id="canali-chat-e-stato">Canali, chat e stato</h3>
 <p>Clicca su un canale per entrarvi; clic destro per altre azioni. La chat è quella del canale in cui ti trovi. I pulsanti in basso disattivano il microfono e le cuffie (il server
 lo vede: accanto al tuo nome compare un'icona). Se un canale è protetto da password, questa viene chiesta all'ingresso (un lucchetto lo indica).
-Il <strong>volume di ogni persona</strong> (da 0 a 200%) si regola nell'ispettore, a destra, e viene ricordato su questo computer. Al 200% la si sente circa due volte più forte.
+Il <strong>volume di ogni persona</strong> (da 0 a 200%) si regola nell'ispettore, a destra, e viene ricordato su questo computer. Al 200% la si sente circa due volte più forte.</p>
+<p><strong>Suoni degli eventi</strong> (Impostazioni → <em>Suoni</em>): ingresso in un canale, arrivo o uscita di qualcuno nel tuo canale, disconnessione e messaggio privato (disattivato all'inizio). Quattro stili a scelta, un volume a parte e il tuo file al posto di qualsiasi suono (5 secondi al massimo). Un gruppo spostato in una volta produce un solo suono, e nulla suona con le cuffie disattivate.
 Se qualcuno <strong>ti disattiva dalla sua parte</strong>, vieni avvisato (icona e messaggio); lo sai solo tu, il server non conserva nulla.</p>
 <h3 id="modalità-di-trasmissione-microfono-e-scorciatoie-impostazioni">Modalità di trasmissione, microfono e scorciatoie (Impostazioni)</h3>
 <ul>
@@ -192,6 +193,10 @@ permessi che possiedi tu stesso. Il server decide tutto: l'interfaccia gli invia
 <td>spostare forzatamente / silenziare</td>
 </tr>
 <tr>
+<td><code>edit_welcome</code></td>
+<td>modificare il messaggio di benvenuto</td>
+</tr>
+<tr>
 <td><code>*</code></td>
 <td>tutti i permessi, compresi quelli aggiunti in seguito</td>
 </tr>
@@ -207,13 +212,14 @@ permessi che possiedi tu stesso. Il server decide tutto: l'interfaccia gli invia
 <li>Esiste sempre almeno un ruolo con tutti i diritti. Eliminare un ruolo lo toglie subito a chi lo aveva, e un ruolo ancora riservato a un canale non può essere eliminato.</li>
 </ul>
 <h3 id="admin-node-nel-client">Admin Node (nel client)</h3>
-<p>La voce <strong>Admin Node</strong> appare solo per chi ha <code>manage_channels</code> (scheda <em>Canali</em>), <code>manage_groups</code> (scheda <em>Ruoli e permessi</em>), <code>ban</code> (scheda <em>Bannati</em>). Per aggiungere un canale senza aprirlo: <strong>clic destro</strong> nell'elenco dei canali → «Nuovo canale…», oppure su un canale → «Aggiungi un sottocanale…» (<code>manage_channels</code>).
+<p>La voce <strong>Admin Node</strong> appare solo per chi ha <code>manage_channels</code> (scheda <em>Canali</em>), <code>manage_groups</code> (scheda <em>Ruoli e permessi</em>), <code>ban</code> (scheda <em>Bannati</em>), <code>edit_welcome</code> (scheda <em>Messaggio di benvenuto</em>). Per aggiungere un canale senza aprirlo: <strong>clic destro</strong> nell'elenco dei canali → «Nuovo canale…», oppure su un canale → «Aggiungi un sottocanale…» (<code>manage_channels</code>).
 - <strong>Canali</strong>: creare (alla radice o sotto un altro canale, fino a 8 livelli), rinominare, impostare posti e bitrate, spostare su / giù, annidare sotto un canale o estrarre, eliminare, scegliere il <strong>canale di arrivo</strong>,
   riservare a dei ruoli, impostare o rimuovere una password. Le password dei canali sono <strong>memorizzate sotto forma di hash</strong>: nessuno può rileggerle, nemmeno un amministratore. Il numero di un canale eliminato non viene mai riutilizzato.
   Non si può eliminare il canale di arrivo né un canale che ha sottocanali; eliminando un canale, i suoi occupanti vengono mandati nel canale di arrivo.
 - <strong>Ruoli</strong>: creare, modificare (nome visualizzato, colore, priorità, permessi), eliminare. Pulsanti «Silenzia / Restituisci la parola» per silenziare i membri di un ruolo.
 - <strong>Ban</strong>: elenco (nickname, motivo, autore, data) e «Revoca il ban».
-- <strong>Chiavi e importazione/esportazione</strong>: creare una chiave di privilegio per un ruolo; esportare o importare l'elenco dei canali in JSON (vedi sotto).</p>
+- <strong>Chiavi e importazione/esportazione</strong>: creare una chiave di privilegio per un ruolo; esportare o importare l'elenco dei canali in JSON (vedi sotto).
+- <strong>Messaggio di benvenuto</strong> (<code>edit_welcome</code>): testo mostrato a ogni persona alla connessione, nella chat o in una finestra da chiudere. <code>{pseudo}</code> viene sostituito dal nickname della persona; un testo vuoto rimuove il messaggio. 880 byte al massimo. Non viene mostrato di nuovo dopo una riconnessione automatica.</p>
 <h3 id="moderazione-spostare-e-silenziare">Moderazione: spostare e silenziare</h3>
 <ul>
 <li><strong>Spostare</strong> (<code>move_users</code>): seleziona una o più persone (Ctrl / Maiusc + clic), poi «Sposta…», oppure trascinale su un canale, oppure clic destro su un canale → «Sposta qui» / «Sposta un ruolo qui».
@@ -228,6 +234,7 @@ permessi che possiedi tu stesso. Il server decide tutto: l'interfaccia gli invia
 - <code>riftcom_channels.json</code> — canali (sottocanali in <code>children</code>, <code>max_users</code>, <code>bitrate_kbps</code>, <code>default_channel</code>, protezione con <code>access.password</code> e <code>access.groups</code>).
   Ogni campo sconosciuto viene rifiutato per individuare i refusi; una password scritta in chiaro a mano viene comunque accettata e sottoposta a hash al primo salvataggio dell'applicazione.
 - <code>riftcom_groups.json</code> — ruoli, priorità, permessi (modificabili dall'Admin Node).
+- <code>riftcom_welcome.json</code> — messaggio di benvenuto (modificabile dall'Admin Node).
 - <code>riftcom_identities.json</code> — chi ha quali ruoli, nickname imposti, ban. Può essere modificato <strong>mentre il server è in esecuzione</strong>: viene riletto a ogni modifica, le persone connesse vengono aggiornate subito
   e un JSON non valido lascia lo stato precedente (il registro lo segnala).
 - <code>riftcom_tokens.json</code> — chiavi di privilegio in sospeso (mai memorizzate in chiaro).
@@ -425,9 +432,9 @@ I colori di stato (verde connesso, ambra avviso, rosso errore) mantengono il lor
 <td>l'identità del server: senza di essa, ogni client vede un'<strong>impronta digitale diversa</strong> e le identità (ruoli, ban) non vengono più riconosciute. <strong>Fanne una copia, non condividerla mai.</strong></td>
 </tr>
 <tr>
-<td><code>riftcom_channels.json</code>, <code>riftcom_groups.json</code>, <code>riftcom_identities.json</code></td>
+<td><code>riftcom_channels.json</code>, <code>riftcom_groups.json</code>, <code>riftcom_identities.json</code>, <code>riftcom_welcome.json</code></td>
 <td>cartella dei dati del server</td>
-<td>canali, ruoli, chi ha cosa, ban.</td>
+<td>canali, ruoli, chi ha cosa, ban, messaggio di benvenuto.</td>
 </tr>
 <tr>
 <td><code>riftcom_api_&lt;nome&gt;_&lt;…&gt;.key</code></td>
@@ -435,9 +442,9 @@ I colori di stato (verde connesso, ambra avviso, rosso errore) mantengono il lor
 <td>identità di ogni chiave API dell'applicazione server (porta con sé il suo ruolo: è segreta; viene eliminata quando la chiave viene rimossa). <code>riftcom_api.key</code> è quella usata da <code>riftcom-ctl</code> / <code>riftcom-api</code> autonomo.</td>
 </tr>
 <tr>
-<td><code>settings.json</code>, <code>known_servers.txt</code>, <code>volumes.json</code></td>
+<td><code>settings.json</code>, <code>known_servers.txt</code>, <code>volumes.json</code>, <code>sounds\</code></td>
 <td><code>%APPDATA%\Riftcom</code> (client)</td>
-<td>impostazioni, impronte digitali attendibili e volume scelto per ogni persona. Nessuna password vi è memorizzata.</td>
+<td>impostazioni, impronte digitali attendibili e volume scelto per ogni persona; suoni personali. Nessuna password vi è memorizzata.</td>
 </tr>
 </tbody>
 </table>

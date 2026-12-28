@@ -57,6 +57,8 @@ pub enum Event {
     ChannelsImported { ok: bool, text: String },
     /// La liste des bannis a été reçue (ou mise à jour) : voir `ServerState::bans`.
     BansChanged,
+    /// Quelqu'un a modifié le message d'arrivée (reçu seulement si j'ai « edit_welcome »).
+    WelcomeChanged,
     /// Le serveur t'a exclu ; `banned` : définitivement. La session est terminée.
     Kicked { reason: String, banned: bool },
 }
@@ -75,6 +77,8 @@ pub struct ServerState {
     pub my_permissions: BTreeSet<String>,
     /// Version du logiciel du serveur (vide tant qu'elle n'est pas reçue, ou pour un serveur qui ne l'annonce pas).
     pub server_version: String,
+    /// Message d'arrivée : (dans une fenêtre ?, texte). `None` : serveur qui ne connaît pas cette fonction (avant 0.30.0).
+    pub welcome: Option<(bool, String)>,
     /// Permissions de chaque rôle (reçues seulement si j'ai « manage_groups »).
     pub group_perms: BTreeMap<String, Vec<String>>,
     /// Rôles autorisés dans chaque salon réservé (reçus seulement si j'ai « manage_channels »).
@@ -216,6 +220,10 @@ impl ServerState {
                 Some(Event::Chat(ChatMessage { session, nick: self.nick_of(session), channel, at, text }))
             }
             Control::Notice { text } => Some(Event::Notice(text)),
+            Control::Welcome { popup, text } => {
+                self.welcome = Some((popup, text));
+                self.synced.then_some(Event::WelcomeChanged)
+            }
             Control::ServerInfo { version } => {
                 self.server_version = version;
                 None
@@ -305,6 +313,7 @@ impl ServerState {
             Control::Kicked { reason, banned } => Some(Event::Kicked { reason, banned }),
             // Messages réservés au sens client -> serveur.
             Control::TokenCreate { .. }
+            | Control::SetWelcome { .. }
             | Control::ChannelsExportRequest { .. }
             | Control::ChannelsImportBegin { .. }
             | Control::SetChannel { .. }

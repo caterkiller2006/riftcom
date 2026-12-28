@@ -3,6 +3,14 @@
 Nummerierung: `0.<Meilenstein>.<Korrektur>`. Die Nummer des Netzwerk-**Protokolls** ist unabhängig: Ein Client und ein Server verstehen sich nur, wenn sie übereinstimmt.
 Ändert sich das Protokoll, **aktualisiere zuerst den Server, dann die Clients**. Die vollständige Anleitung steht in der `README`.
 
+## 0.30.0 — Willkommensnachricht und Töne (Protokoll 10, unverändert)
+
+- **Willkommensnachricht**: Schreibe im Admin Node einen Text, der bei jeder Verbindung gezeigt wird, im Chat oder in einem Fenster. `{pseudo}` wird zum Namen der Person.
+- **Neue Berechtigung** `edit_welcome`, um festzulegen, welche Rollen sie ändern dürfen. Rollen mit allen Rechten haben sie bereits.
+- **Töne**, wenn du einen Kanal betrittst, wenn jemand kommt oder geht, beim Verbindungsende und, wenn du willst, bei privaten Nachrichten. Vier Stile, eigene Lautstärke und auf Wunsch deine eigenen Dateien.
+- **Keine Tonsalven**: Fünfzig auf einmal verschobene Personen erzeugen nur einen Ton. Bei stummgeschaltetem Kopfhörer kein Ton.
+- Aktualisiere den **Server** und dann die Clients, um die Willkommensnachricht zu erhalten. Ältere Clients verbinden sich weiterhin, ohne sie zu sehen.
+
 ## 0.29.1 — Lautstärke pro Person (Protokoll 10, unverändert)
 
 - **Wirksamere Lautstärke pro Person**: Bei 200 % klingt die Person etwa doppelt so laut (+10 dB statt +6).

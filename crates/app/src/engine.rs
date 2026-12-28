@@ -25,6 +25,7 @@ use crate::dto::*;
 use crate::ptt::{self, KeySource, PttWatcher, SystemKeys};
 use crate::volumes::Volumes;
 use crate::settings::Settings;
+use crate::sounds::{self, Gate, SoundKind, SoundSettings};
 
 type Emit = Arc<dyn Fn(UiEvent) + Send + Sync>;
 
@@ -69,6 +70,8 @@ struct Shared {
     settings: Mutex<Settings>,
     /// Volume choisi pour chaque personne, par serveur.
     volumes: Mutex<Volumes>,
+    player: sounds::Player,
+    played: sounds::Played,
     session: Mutex<Option<Arc<Session>>>,
     server_label: Mutex<String>,
     trust_reply: Mutex<Option<Sender<bool>>>,
@@ -115,6 +118,8 @@ impl Engine {
             cfg,
             settings: Mutex::new(settings),
             volumes: Mutex::new(volumes),
+            player: Default::default(),
+            played: Default::default(),
             session: Mutex::new(None),
             server_label: Mutex::new(String::new()),
             trust_reply: Mutex::new(None),
@@ -250,6 +255,40 @@ impl Engine {
     pub fn request_bans(&self) -> Result<(), String> {
         self.session()?.request_bans();
         Ok(())
+    }
+
+    /// Change le message d'arrivée du serveur (vide : le retire). Le serveur vérifie la permission.
+    pub fn set_welcome(&self, popup: bool, text: &str) -> Result<(), String> {
+        let text = riftcom_protocol::sanitize_welcome(text).ok_or("Ce message est trop long ou contient des caractères non autorisés.")?;
+        self.session()?.set_welcome(popup, &text);
+        Ok(())
+    }
+
+    /// Bouton « Écouter » des réglages : joue le son tel qu'il serait avec ces réglages, même non enregistrés.
+    /// `custom` : son personnel pas encore enregistré (48 kHz mono 16 bits, en base64).
+    pub fn preview_sound(&self, kind: &str, sounds: SoundSettings, device: Option<String>, custom: Option<&str>) -> Result<(), String> {
+        let kind = SoundKind::parse(kind).ok_or("Son inconnu.")?;
+        let sounds = sounds.sanitized();
+        let samples = match custom {
+            Some(b) => sounds::at_volume(sounds::pcm_from_bytes(&crate::b64::decode(b).ok_or("Ce fichier ne contient pas de son lisible.")?)?, sounds.volume),
+            None => sounds::samples_for(&self.shared.cfg.config_dir, &sounds, kind),
+        };
+        if self.shared.cfg.audio {
+            self.shared.player.play(samples, device);
+        }
+        Ok(())
+    }
+
+    /// Enregistre le son personnel de cet événement (48 kHz mono 16 bits, en base64).
+    pub fn set_sound_file(&self, kind: &str, data: &str) -> Result<(), String> {
+        let kind = SoundKind::parse(kind).ok_or("Son inconnu.")?;
+        sounds::save_custom(&self.shared.cfg.config_dir, kind, &crate::b64::decode(data).ok_or("Ce fichier ne contient pas de son lisible.")?)
+    }
+
+    /// Combien de fois chaque son a été joué (pour les essais automatiques).
+    #[doc(hidden)]
+    pub fn sounds_played(&self, kind: SoundKind) -> u32 {
+        lock(&self.shared.played).get(&kind).copied().unwrap_or(0)
     }
 
     /// Demande une clé de privilège à usage unique pour ce rôle (le serveur vérifie droits et priorité) ; elle arrive par
@@ -580,6 +619,9 @@ struct Running {
     controls: Arc<TxControls>,
     req: ConnectRequest,
     restore: Option<Restore>,
+    /// Reconnexion automatique : le message d'arrivée n'est pas remontré.
+    resumed: bool,
+    gate: Gate,
     /// Mots de passe des salons protégés où l'on est entré.
     passwords: HashMap<u32, String>,
     prev_users: HashMap<u32, (String, u32)>,
@@ -633,6 +675,7 @@ fn supervisor(shared: Arc<Shared>, rx: Receiver<Cmd>) {
                     (shared.emit)(empty_state(&shared));
                 }
                 if let Some(r) = running.take() {
+                    play(&shared, &r, SoundKind::Disconnect);
                     teardown(&shared, r, Some("Déconnecté."));
                 }
             }
@@ -657,6 +700,9 @@ fn supervisor(shared: Arc<Shared>, rx: Receiver<Cmd>) {
         let (lost, kicked) = match running.as_mut() {
             Some(r) => {
                 let kicked = pump(&shared, r);
+                if let Some(kind) = r.gate.due(Instant::now()) {
+                    play(&shared, r, kind);
+                }
                 (r.session.is_lost(), kicked)
             }
             None => (false, None),
@@ -664,12 +710,14 @@ fn supervisor(shared: Arc<Shared>, rx: Receiver<Cmd>) {
         // Exclu par le serveur : session terminée, et surtout pas de reconnexion automatique.
         if let Some(message) = kicked {
             if let Some(r) = running.take() {
+                play(&shared, &r, SoundKind::Disconnect);
                 teardown(&shared, r, Some(&message));
             }
             continue;
         }
         if lost {
             if let Some(r) = running.take() {
+                play(&shared, &r, SoundKind::Disconnect);
                 let restore = Restore {
                     channel: r.session.snapshot().current_channel(),
                     passwords: r.passwords.clone(),
@@ -831,6 +879,8 @@ fn do_connect(shared: &Arc<Shared>, req: ConnectRequest, restore: Option<Restore
         req: ConnectRequest { address, nick, password: req.password, token: String::new() },
         restore,
         passwords: HashMap::new(),
+        resumed: !fresh,
+        gate: Gate::default(),
         prev_users: HashMap::new(),
         last_speaking: HashSet::new(),
         last_self_speaking: false,
@@ -945,6 +995,10 @@ fn build_state(shared: &Shared, session: &Session) -> StateDto {
         announcement: None,
         whispering: None,
         whispers: Vec::new(),
+        welcome: st.welcome.as_ref().map(|(popup, text)| {
+            let text = if st.my_permissions.contains(perm::EDIT_WELCOME) { text.clone() } else { String::new() };
+            WelcomeDto { popup: *popup, text }
+        }),
     }
 }
 
@@ -1061,6 +1115,24 @@ fn emit_state(shared: &Shared, r: &mut Running) {
     (shared.emit)(UiEvent::State(state));
 }
 
+/// Joue le son de cet événement, s'il est activé et que le casque n'est pas coupé.
+fn play(shared: &Shared, r: &Running, kind: SoundKind) {
+    if r.session.is_deafened() {
+        return;
+    }
+    let (sounds, device) = {
+        let s = lock(&shared.settings);
+        (s.sounds.clone(), s.output_device.clone())
+    };
+    if !sounds.event(kind).on || sounds.volume == 0 {
+        return;
+    }
+    *lock(&shared.played).entry(kind).or_default() += 1;
+    if shared.cfg.audio {
+        shared.player.play(sounds::samples_for(&shared.cfg.config_dir, &sounds, kind), device);
+    }
+}
+
 fn system(shared: &Shared, text: String, channel: Option<u32>) {
     (shared.emit)(UiEvent::System { text, channel, at: unix_now() });
 }
@@ -1097,7 +1169,7 @@ fn pump(shared: &Shared, r: &mut Running) -> Option<String> {
         let st = r.session.snapshot();
         let me = st.me;
         match ev {
-            Event::BansChanged => changed = true,
+            Event::BansChanged | Event::WelcomeChanged => changed = true,
             Event::TokenCreated { group, token } => (shared.emit)(UiEvent::TokenCreated { group, token }),
             Event::ChannelsExported { json } => (shared.emit)(UiEvent::ChannelsExported { json }),
             Event::ChannelsImported { ok, text } => (shared.emit)(UiEvent::ChannelsImported { ok, text }),
@@ -1125,26 +1197,49 @@ fn pump(shared: &Shared, r: &mut Running) -> Option<String> {
                 if let Some(ch) = st.current_channel() {
                     system(shared, format!("Vous avez rejoint le salon « {} ».", st.channel_name(ch)), Some(ch));
                 }
+                r.gate.event(SoundKind::Enter, Instant::now());
+                if let Some((popup, text)) = st.welcome.clone().filter(|(_, t)| !t.is_empty() && !r.resumed) {
+                    let nick = st.nick_of(me);
+                    let text = text.replace("{pseudo}", &nick).replace("{nick}", &nick);
+                    (shared.emit)(UiEvent::Welcome { popup, text, server: r.req.address.clone(), channel: st.current_channel(), at: unix_now() });
+                }
             }
             Event::ChannelsChanged => changed = true,
-            Event::UserJoined { nick, channel, .. } => {
+            Event::UserJoined { session, nick, channel } => {
                 changed = true;
+                r.prev_users.insert(session, (nick.clone(), channel));
+                if session != me && st.current_channel() == Some(channel) {
+                    r.gate.event(SoundKind::Join, Instant::now());
+                }
                 system(shared, format!("{nick} s'est connecté dans « {} ».", st.channel_name(channel)), Some(channel));
             }
             Event::UserLeft { session, nick } => {
                 changed = true;
-                let ch = r.prev_users.get(&session).map(|(_, c)| *c);
+                let ch = r.prev_users.remove(&session).map(|(_, c)| c);
+                if ch.is_some() && ch == st.current_channel() {
+                    r.gate.event(SoundKind::Leave, Instant::now());
+                }
                 system(shared, format!("{nick} s'est déconnecté."), ch);
             }
             Event::UserMoved { session, nick, channel } => {
                 changed = true;
                 let name = st.channel_name(channel);
+                // Retenu tout de suite : deux déplacements rapprochés partent chacun du bon salon.
+                let old = r.prev_users.insert(session, (nick.clone(), channel)).map(|(_, c)| c);
+                let mine = st.current_channel();
+                if session == me {
+                    r.gate.event(SoundKind::Enter, Instant::now());
+                } else if mine == Some(channel) {
+                    r.gate.event(SoundKind::Join, Instant::now());
+                } else if old.is_some() && old == mine {
+                    r.gate.event(SoundKind::Leave, Instant::now());
+                }
                 if session == me {
                     system(shared, format!("Vous avez rejoint le salon « {name} »."), Some(channel));
                 } else {
-                    if let Some((_, old)) = r.prev_users.get(&session) {
-                        system(shared, format!("{nick} est parti vers « {name} »."), Some(*old));
-                        system(shared, format!("{nick} est arrivé de « {} ».", st.channel_name(*old)), Some(channel));
+                    if let Some(old) = old {
+                        system(shared, format!("{nick} est parti vers « {name} »."), Some(old));
+                        system(shared, format!("{nick} est arrivé de « {} ».", st.channel_name(old)), Some(channel));
                     } else {
                         system(shared, format!("{nick} est arrivé dans « {name} »."), Some(channel));
                     }
@@ -1180,6 +1275,7 @@ fn pump(shared: &Shared, r: &mut Running) -> Option<String> {
                 }));
             }
             Event::Private(m) => {
+                r.gate.event(SoundKind::Private, Instant::now());
                 (shared.emit)(UiEvent::Private(PrivateDto {
                     session: m.session,
                     uid: if m.uid == 0 { String::new() } else { crate::settings::uid_to_hex(m.uid) },
