@@ -3,6 +3,11 @@
 Nummerierung: `0.<Meilenstein>.<Korrektur>`. Die Nummer des Netzwerk-**Protokolls** ist unabhängig: Ein Client und ein Server verstehen sich nur, wenn sie übereinstimmt.
 Ändert sich das Protokoll, **aktualisiere zuerst den Server, dann die Clients**. Die vollständige Anleitung steht in der `README`.
 
+## 0.28.1 — Wartung (Protokoll 10, unverändert)
+
+- **Server-Anwendung**: Die Schaltflächen unten im Dashboard sind ausgerichtet und gruppiert; *Beenden* steht für sich.
+- API-Schlüssel: Das Feld für den Schlüsselnamen, das zusammengedrückt und fast unsichtbar war, hat wieder genug Platz.
+
 ## 0.28.0 — Server-Update mit einem Klick (Protokoll 10, unverändert)
 
 - **Server-Anwendung: Updates werden aus dem Dashboard heraus installiert.** Das Banner bietet *Aktualisieren* an: Der Download läuft, während der Server weiterarbeitet, danach wird die Anwendung installiert und startet zusammen mit dem Server neu.

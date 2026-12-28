@@ -3,6 +3,11 @@
 Numérotation : `0.<jalon>.<correctif>`. Le numéro de **protocole** réseau est indépendant : un client et un serveur ne se comprennent que s'il est identique.
 Quand le protocole change, **mets le serveur à jour avant les clients**. Le guide complet est dans `README`.
 
+## 0.28.1 — maintenance (protocole 10, inchangé)
+
+- **Application serveur** : les boutons du bas du tableau de bord sont alignés et regroupés ; *Quitter* est à part.
+- Clés d'API : le champ du nom de la clé, écrasé et presque invisible, a retrouvé sa place.
+
 ## 0.28.0 — mise à jour en un clic du serveur (protocole 10, inchangé)
 
 - **Application serveur : la mise à jour s'installe depuis le tableau de bord.** Le bandeau propose *Mettre à jour* : le téléchargement se fait pendant que le serveur tourne, puis l'application s'installe et redémarre avec le serveur.

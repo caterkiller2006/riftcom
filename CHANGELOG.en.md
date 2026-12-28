@@ -3,6 +3,11 @@
 Numbering: `0.<milestone>.<fix>`. The network **protocol** number is independent: a client and a server only understand each other if it is identical.
 When the protocol changes, **update the server before the clients**. The full guide is in `README`.
 
+## 0.28.1 — maintenance (protocol 10, unchanged)
+
+- **Server application**: the buttons at the bottom of the dashboard are aligned and grouped; *Quit* stands apart.
+- API keys: the key name field, squashed and almost invisible, has its space back.
+
 ## 0.28.0 — one-click server update (protocol 10, unchanged)
 
 - **Server application: updates install from the dashboard.** The banner offers *Update*: the download runs while the server keeps working, then the application installs and restarts together with the server.

@@ -16,6 +16,8 @@ button{background:var(--elev);color:var(--text);border:1px solid var(--line);bor
 button:hover{border-color:var(--acc)}button:disabled{opacity:.5;cursor:default}
 button.primary{background:linear-gradient(135deg,var(--acc),var(--acc2));border:0;font-weight:600}
 button.small{padding:5px 10px;font-size:12px}
+.row>button{white-space:nowrap;flex:none} /* le texte d'un bouton reste sur une ligne ; ce sont les champs qui rétrécissent */
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tools .wide{grid-column:1/-1} /* deux boutons de même largeur, quelle que soit la langue */
 .dot{width:10px;height:10px;border-radius:50%;background:var(--mute);flex:none}
 .dot.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}.dot.bad{background:var(--bad)}
 .mono{font-family:Consolas,monospace;font-size:12px;word-break:break-all;background:var(--elev);border:1px solid var(--line);border-radius:8px;padding:7px 9px}

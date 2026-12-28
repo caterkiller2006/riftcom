@@ -3,6 +3,11 @@
 Numerazione: `0.<tappa>.<correzione>`. Il numero di **protocollo** di rete è indipendente: un client e un server si capiscono solo se coincide.
 Quando il protocollo cambia, **aggiorna il server prima dei client**. La guida completa è nel `README`.
 
+## 0.28.1 — manutenzione (protocollo 10, invariato)
+
+- **Applicazione server**: i pulsanti in fondo al pannello di controllo sono allineati e raggruppati; *Esci* è separato.
+- Chiavi API: il campo del nome della chiave, schiacciato e quasi invisibile, ha ritrovato il suo spazio.
+
 ## 0.28.0 — aggiornamento del server con un clic (protocollo 10, invariato)
 
 - **Applicazione server: l'aggiornamento si installa dal pannello di controllo.** Il banner propone *Aggiorna*: il download avviene mentre il server funziona, poi l'applicazione si installa e si riavvia insieme al server.

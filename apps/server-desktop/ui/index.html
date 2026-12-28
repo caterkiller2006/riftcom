@@ -115,7 +115,7 @@
       </div>
       <h2 style="margin-top:16px">Clés d'API</h2>
       <div id="a-keys"></div>
-      <div class="row" style="margin-top:8px"><input id="a-keyname" class="grow" placeholder="Nom de la clé (ex. domotique)" maxlength="40"><select id="a-keyrole" title="Rôle exercé par cette clé"></select><button id="a-keynew">Créer une clé</button></div>
+      <div class="row" style="margin-top:8px"><input id="a-keyname" type="text" class="grow" placeholder="Nom de la clé (ex. domotique)" maxlength="40"><select id="a-keyrole" class="grow" title="Rôle exercé par cette clé"></select><button id="a-keynew">Créer une clé</button></div>
       <div style="color:var(--mute);font-size:12px;margin-top:6px">Le nom de la clé devient son pseudo sur le serveur (visible dans le journal) ; le rôle fixe ses droits. Pour des droits particuliers, crée d'abord un rôle dans l'Admin Node du client : il apparaîtra ici.</div>
       <div id="a-newkey" class="hide" style="margin-top:10px">
         <div class="msg warn">Note cette clé maintenant : elle ne sera plus jamais affichée.</div>
@@ -127,15 +127,16 @@
       <details id="d-logs-box"><summary>Journal du serveur</summary><pre id="d-logs" style="margin-top:10px"></pre></details>
     </div>
 
-    <div class="row wrap">
+    <div class="tools">
       <button id="d-data" class="small">Ouvrir le dossier des données</button>
       <button id="d-logs-dir" class="small" title="Fichiers de journal (6 au plus, 5 Mo chacun)">Ouvrir le dossier des journaux</button>
-      <button id="d-fw-open" class="small">Réparer la règle de pare-feu</button>
-      <span class="grow"></span>
-      <button id="d-quit" class="small">Quitter (arrête le serveur)</button>
+      <button id="d-fw-open" class="small wide">Réparer la règle de pare-feu</button>
     </div>
     <div class="msg warn" style="margin-top:14px;font-size:12px">Sauvegarde le dossier des données (bouton ci-dessus) : <b>riftcom_server.key</b> est l'identité du serveur, ne la partage jamais. Si tu la perds, tous tes utilisateurs devront revalider le serveur.</div>
-    <div class="foot" id="d-ver"></div>
+    <div class="row" style="margin-top:14px">
+      <div class="foot grow" id="d-ver" style="margin:0;text-align:left"></div>
+      <button id="d-quit" class="small">Quitter (arrête le serveur)</button>
+    </div>
   </section>
 </main>
 <script src="lang/en.js"></script>

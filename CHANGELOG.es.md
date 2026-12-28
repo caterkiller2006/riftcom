@@ -3,6 +3,11 @@
 Numeración: `0.<hito>.<corrección>`. El número de **protocolo** de red es independiente: un cliente y un servidor solo se entienden si coincide.
 Cuando cambia el protocolo, **actualiza el servidor antes que los clientes**. La guía completa está en `README`.
 
+## 0.28.1 — mantenimiento (protocolo 10, sin cambios)
+
+- **Aplicación de servidor**: los botones de la parte inferior del panel de control están alineados y agrupados; *Salir* queda aparte.
+- Claves de API: el campo del nombre de la clave, aplastado y casi invisible, ha recuperado su espacio.
+
 ## 0.28.0 — actualización del servidor con un clic (protocolo 10, sin cambios)
 
 - **Aplicación de servidor: la actualización se instala desde el panel de control.** El aviso ofrece *Actualizar*: la descarga se hace mientras el servidor funciona y después la aplicación se instala y se reinicia junto con el servidor.

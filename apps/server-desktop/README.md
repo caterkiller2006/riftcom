@@ -10,7 +10,7 @@ Prérequis : les mêmes que pour le client (Rust, outils C++ de Visual Studio, `
     cd C:\riftcom\apps\server-desktop
     cargo tauri build          # installeur dans src-tauri\target\release\bundle\nsis\
 
-Résultat : `Riftcom Server_0.28.0_x64-setup.exe`. Il s'installe pour l'utilisateur courant (aucun droit d'administrateur).
+Résultat : `Riftcom Server_0.28.1_x64-setup.exe`. Il s'installe pour l'utilisateur courant (aucun droit d'administrateur).
 
 ## Premier lancement
 
