@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.28.1</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
+<header class="top"><strong>Riftcom 0.29.0</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom is a <strong>free, lightweight, self-hostable</strong> alternative to TeamSpeak 3: voice channels, chat, private messages, whispers, announcements,
 roles and permissions, all encrypted. It is written in Rust and released under the MPL-2.0 licence.</p>
@@ -128,6 +128,7 @@ to them <strong>instead of</strong> your channel; it returns there as soon as yo
 - Recipients are remembered by <strong>identifier</strong>: nickname changed, channel renamed, reconnection… the profile follows. An absent recipient is greyed out but kept. They are specific to each server.
 - You need the <code>whisper</code> permission. A <strong>forced announcement</strong> also needs <code>whisper_forced</code>: it is heard <strong>even with the headset muted</strong>, even if the person muted your transmitter on their side,
   and appears as a <strong>banner inside the application</strong> ("Announcement — Race director Marc"), never as a window over a game.
+- When someone whispers to you, their avatar is <strong>ringed in the color of their role</strong> in the list and a speaker appears next to their name (a megaphone for a forced announcement). Only the recipients see it.
 - <strong>Shortcuts</strong>: right-click a user, a role or a channel → "Whisper to…" to add it to a profile or create a profile. <strong>Ctrl + click</strong> adds a person to the selection, <strong>Shift + click</strong> takes a range:
   right-click the selection (or a channel, for "the people present") to add everyone at once (16 recipients per profile at most).
 - <strong>Sharing your profiles</strong>: "Share my profiles" section of the Whisper menu. The export file contains names, the "forced announcement" option and the recipients <strong>of the current server</strong>, <strong>never the keys</strong>;
@@ -205,7 +206,7 @@ permissions you hold yourself. The server decides everything: the interface only
 <li>There is always at least one role with all rights. Deleting a role removes it immediately from those who had it, and a role still reserved by a channel cannot be deleted.</li>
 </ul>
 <h3 id="admin-node-in-the-client">Admin Node (in the client)</h3>
-<p>The <strong>Admin Node</strong> entry lights up for anyone with <code>manage_channels</code> (<em>Channels</em> tab), <code>manage_groups</code> (<em>Roles and permissions</em> tab), <code>ban</code> (<em>Bans</em> tab).
+<p>The <strong>Admin Node</strong> entry only appears for anyone with <code>manage_channels</code> (<em>Channels</em> tab), <code>manage_groups</code> (<em>Roles and permissions</em> tab), <code>ban</code> (<em>Bans</em> tab). To add a channel without opening it: <strong>right-click</strong> in the channel list → "New channel…", or on a channel → "Add a sub-channel…" (<code>manage_channels</code>).
 - <strong>Channels</strong>: create (at the root or under another channel, up to 8 levels), rename, set slots and bitrate, move up / down, nest under a channel or take out, delete, choose the <strong>arrival channel</strong>,
   reserve for roles, set or remove a password. Channel passwords are <strong>stored hashed</strong>: nobody can read them back, not even an administrator. A deleted channel number is never reused.
   You cannot delete the arrival channel, nor a channel that has sub-channels; deleting a channel sends its occupants to the arrival channel.

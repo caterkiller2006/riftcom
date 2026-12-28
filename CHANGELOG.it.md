@@ -3,6 +3,13 @@
 Numerazione: `0.<tappa>.<correzione>`. Il numero di **protocollo** di rete è indipendente: un client e un server si capiscono solo se coincide.
 Quando il protocollo cambia, **aggiorna il server prima dei client**. La guida completa è nel `README`.
 
+## 0.29.0 — sussurri visibili e finestre piccole (protocollo 10, invariato)
+
+- **Si vede chi ti sussurra**: il suo avatar è circondato dal colore del suo ruolo, con un altoparlante accanto al nome, o un megafono per un annuncio forzato. Lo vedono solo i destinatari del sussurro.
+- **Aggiungere un canale con il clic destro** dalla finestra principale: nell'elenco dei canali (*Nuovo canale…*) o su un canale (*Aggiungi un sottocanale…*), per chi può gestire i canali.
+- **Admin Node** appare ormai solo per le persone che hanno permessi di amministrazione.
+- **Finestre piccole**: la chat mantiene sempre una larghezza utilizzabile, le colonne si restringono da sole e poi riprendono la larghezza scelta; niente più testi sovrapposti né pulsante *Invia* che scompare.
+
 ## 0.28.1 — manutenzione (protocollo 10, invariato)
 
 - **Applicazione server**: i pulsanti in fondo al pannello di controllo sono allineati e raggruppati; *Esci* è separato.

@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.28.1</strong> &nbsp;·&nbsp; <a href="README.it.html">Guida (README)</a><a href="CHANGELOG.it.html">Registro delle modifiche</a></header>
+<header class="top"><strong>Riftcom 0.29.0</strong> &nbsp;·&nbsp; <a href="README.it.html">Guida (README)</a><a href="CHANGELOG.it.html">Registro delle modifiche</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom è un'alternativa <strong>gratuita, leggera e self-hosted</strong> a TeamSpeak 3: canali vocali, chat, messaggi privati, sussurri, annunci,
 ruoli e permessi, tutto cifrato. È scritto in Rust e rilasciato con licenza MPL-2.0.</p>
@@ -128,6 +128,7 @@ a loro <strong>al posto del</strong> tuo canale; torna al canale appena rilasci.
 - I destinatari sono ricordati tramite <strong>identificatore</strong>: nickname cambiato, canale rinominato, riconnessione… il profilo li segue. Un destinatario assente appare attenuato ma viene conservato. Sono specifici di ogni server.
 - Serve il permesso <code>whisper</code>. Un <strong>annuncio forzato</strong> richiede inoltre <code>whisper_forced</code>: si sente <strong>anche con le cuffie disattivate</strong>, anche se la persona ha disattivato il tuo trasmettitore dalla sua parte,
   e appare come un <strong>banner all'interno dell'applicazione</strong> («Annuncio — Direttore di gara Marc»), mai come una finestra sopra un gioco.
+- Quando qualcuno ti sussurra, il suo avatar è <strong>circondato dal colore del suo ruolo</strong> nell'elenco e accanto al nome appare un altoparlante (un megafono per un annuncio forzato). Lo vedono solo i destinatari.
 - <strong>Scorciatoie</strong>: clic destro su un utente, un ruolo o un canale → «Sussurra a…» per aggiungerlo a un profilo o creare un profilo. <strong>Ctrl + clic</strong> aggiunge una persona alla selezione, <strong>Maiusc + clic</strong> seleziona un intervallo:
   clic destro sulla selezione (o su un canale, per «le persone presenti») per aggiungere tutti in una volta (al massimo 16 destinatari per profilo).
 - <strong>Condividere i tuoi profili</strong>: sezione «Condividi i miei profili» del menu Whisper. Il file esportato contiene i nomi, l'opzione «annuncio forzato» e i destinatari <strong>del server attuale</strong>, <strong>mai i tasti</strong>;
@@ -205,7 +206,7 @@ permessi che possiedi tu stesso. Il server decide tutto: l'interfaccia gli invia
 <li>Esiste sempre almeno un ruolo con tutti i diritti. Eliminare un ruolo lo toglie subito a chi lo aveva, e un ruolo ancora riservato a un canale non può essere eliminato.</li>
 </ul>
 <h3 id="admin-node-nel-client">Admin Node (nel client)</h3>
-<p>La voce <strong>Admin Node</strong> si attiva per chi ha <code>manage_channels</code> (scheda <em>Canali</em>), <code>manage_groups</code> (scheda <em>Ruoli e permessi</em>), <code>ban</code> (scheda <em>Bannati</em>).
+<p>La voce <strong>Admin Node</strong> appare solo per chi ha <code>manage_channels</code> (scheda <em>Canali</em>), <code>manage_groups</code> (scheda <em>Ruoli e permessi</em>), <code>ban</code> (scheda <em>Bannati</em>). Per aggiungere un canale senza aprirlo: <strong>clic destro</strong> nell'elenco dei canali → «Nuovo canale…», oppure su un canale → «Aggiungi un sottocanale…» (<code>manage_channels</code>).
 - <strong>Canali</strong>: creare (alla radice o sotto un altro canale, fino a 8 livelli), rinominare, impostare posti e bitrate, spostare su / giù, annidare sotto un canale o estrarre, eliminare, scegliere il <strong>canale di arrivo</strong>,
   riservare a dei ruoli, impostare o rimuovere una password. Le password dei canali sono <strong>memorizzate sotto forma di hash</strong>: nessuno può rileggerle, nemmeno un amministratore. Il numero di un canale eliminato non viene mai riutilizzato.
   Non si può eliminare il canale di arrivo né un canale che ha sottocanali; eliminando un canale, i suoi occupanti vengono mandati nel canale di arrivo.

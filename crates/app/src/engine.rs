@@ -572,6 +572,7 @@ struct Running {
     prev_users: HashMap<u32, (String, u32)>,
     last_speaking: HashSet<u32>,
     last_self_speaking: bool,
+    last_whisperers: Vec<(u32, bool)>,
     last_state_emit: Instant,
     last_mic_emit: Instant,
     last_periodic: Instant,
@@ -818,6 +819,7 @@ fn do_connect(shared: &Arc<Shared>, req: ConnectRequest, restore: Option<Restore
         prev_users: HashMap::new(),
         last_speaking: HashSet::new(),
         last_self_speaking: false,
+        last_whisperers: Vec::new(),
         last_state_emit: now - STATE_THROTTLE,
         last_mic_emit: now,
         last_periodic: now,
@@ -850,6 +852,7 @@ fn build_state(shared: &Shared, session: &Session) -> StateDto {
     let st = session.snapshot();
     let speaking = session.speaking();
     let self_speaking = session.tx_controls().is_speaking();
+    let whisperers: HashMap<u32, bool> = session.whisperers().into_iter().collect();
     let playout = session.playout();
     let playout = lock(&playout);
     let channels = st
@@ -881,6 +884,7 @@ fn build_state(shared: &Shared, session: &Session) -> StateDto {
                 muted: if u.session == st.me { session.is_muted() } else { u.muted },
                 deafened: if u.session == st.me { session.is_deafened() } else { u.deafened },
                 speaking: if u.session == st.me { self_speaking } else { speaking.contains(&u.session) },
+                whisper: whisperers.get(&u.session).map_or("", |&forced| whisper_label(forced)),
                 volume: (pref.gain * 100.0).round() as u32,
                 local_muted: pref.muted,
                 loss_percent: playout.loss_percent(u.session),
@@ -926,6 +930,11 @@ fn build_state(shared: &Shared, session: &Session) -> StateDto {
         whispering: None,
         whispers: Vec::new(),
     }
+}
+
+/// Valeur de `UserDto::whisper`.
+fn whisper_label(forced: bool) -> &'static str {
+    if forced { "announce" } else { "whisper" }
 }
 
 const ANNOUNCE_LINGER: Duration = Duration::from_millis(2500);
@@ -1000,6 +1009,13 @@ fn emit_state(shared: &Shared, r: &mut Running) {
     state.whispers = r.whisper_status.clone();
     state.announcement = current_announcement(r, &state);
     state.whispering = r.controls_slot_name(shared);
+    let slot = r.controls.whisper_slot();
+    if slot != 0 && r.controls.is_speaking() {
+        let forced = r.whisper_status.iter().any(|w| w.slot == slot && w.forced);
+        if let Some(u) = state.users.iter_mut().find(|u| u.session == state.me) {
+            u.whisper = whisper_label(forced);
+        }
+    }
     {
         let mut pending = lock(&shared.pending_channel_pw);
         if let Some((id, pw)) = pending.clone() {
@@ -1183,6 +1199,11 @@ fn pump(shared: &Shared, r: &mut Running) -> Option<String> {
     if speaking != r.last_speaking || self_speaking != r.last_self_speaking {
         r.last_speaking = speaking;
         r.last_self_speaking = self_speaking;
+        changed = true;
+    }
+    let whisperers = r.session.whisperers();
+    if whisperers != r.last_whisperers {
+        r.last_whisperers = whisperers;
         changed = true;
     }
     if r.last_periodic.elapsed() >= PERIODIC_REFRESH {

@@ -118,6 +118,13 @@ impl Playout {
         self.streams.iter().filter(|(_, s)| s.forced && s.last_rx.elapsed() < within).map(|(k, _)| k.0).collect()
     }
 
+    /// Locuteurs qui nous chuchotent à l'instant ; le booléen dit si c'est une annonce forcée.
+    pub fn whisperers(&self, within: Duration) -> Vec<(u32, bool)> {
+        let mut v: Vec<(u32, bool)> = self.streams.iter().filter(|(k, s)| k.1 && s.last_rx.elapsed() < within).map(|(k, s)| (k.0, s.forced)).collect();
+        v.sort_unstable();
+        v
+    }
+
     /// Traite un paquet vocal. Renvoie `true` si un nouveau locuteur vient d'apparaître.
     pub fn on_voice(&mut self, session: u32, seq: u32, payload: &[u8], now: Instant) -> bool {
         if self.deaf {
@@ -393,6 +400,9 @@ mod tests {
         p.on_whisper(3, 0, false, &pk[0], t);
         assert_eq!(p.active_streams(), 2);
         assert_eq!(p.speaking(Duration::from_secs(1)), vec![3], "un seul locuteur affiché");
+        p.on_voice(4, 0, &pk[0], t);
+        p.on_whisper(5, 0, true, &pk[0], t);
+        assert_eq!(p.whisperers(Duration::from_secs(1)), vec![(3, false), (5, true)], "la voix de salon ne compte pas ; l'annonce forcée est signalée");
     }
 
     #[test]

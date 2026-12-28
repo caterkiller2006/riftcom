@@ -3,6 +3,13 @@
 Nummerierung: `0.<Meilenstein>.<Korrektur>`. Die Nummer des Netzwerk-**Protokolls** ist unabhängig: Ein Client und ein Server verstehen sich nur, wenn sie übereinstimmt.
 Ändert sich das Protokoll, **aktualisiere zuerst den Server, dann die Clients**. Die vollständige Anleitung steht in der `README`.
 
+## 0.29.0 — sichtbares Flüstern und kleine Fenster (Protokoll 10, unverändert)
+
+- **Man sieht, wer dir zuflüstert**: Der Avatar ist in der Farbe der Rolle umrandet, mit einem Lautsprecher neben dem Namen oder einem Megafon bei einer erzwungenen Durchsage. Nur die Empfänger des Flüsterns sehen das.
+- **Kanal per Rechtsklick hinzufügen**, direkt im Hauptfenster: in der Kanalliste (*Neuer Kanal…*) oder auf einem Kanal (*Unterkanal hinzufügen…*), für alle, die Kanäle verwalten dürfen.
+- **Admin Node** erscheint nur noch für Personen mit Verwaltungsrechten.
+- **Kleine Fenster**: Der Chat behält immer eine brauchbare Breite, die Spalten werden von selbst schmaler und kehren danach zur gewählten Breite zurück; keine überlappenden Texte und kein verschwindender *Senden*-Knopf mehr.
+
 ## 0.28.1 — Wartung (Protokoll 10, unverändert)
 
 - **Server-Anwendung**: Die Schaltflächen unten im Dashboard sind ausgerichtet und gruppiert; *Beenden* steht für sich.

@@ -128,6 +128,7 @@ Menü **Whisper**. Ein **Profil** verbindet eine **Taste** (deiner Wahl) mit **E
 - Empfänger werden über ihre **Kennung** gespeichert: Spitzname geändert, Kanal umbenannt, Wiederverbindung … das Profil folgt. Ein abwesender Empfänger wird ausgegraut, aber behalten. Sie gelten jeweils für einen Server.
 - Du brauchst die Berechtigung `whisper`. Eine **erzwungene Durchsage** braucht zusätzlich `whisper_forced`: Sie ist **auch bei stummgeschaltetem Headset** zu hören, auch wenn die Person deinen Sender auf ihrer Seite stummgeschaltet hat,
   und erscheint als **Banner innerhalb der Anwendung** („Durchsage — Rennleiter Marc“), nie als Fenster über einem Spiel.
+- Wenn dir jemand zuflüstert, ist sein Avatar in der Liste **in der Farbe seiner Rolle umrandet** und neben dem Namen erscheint ein Lautsprecher (ein Megafon bei einer erzwungenen Durchsage). Nur die Empfänger sehen das.
 - **Abkürzungen**: Rechtsklick auf einen Benutzer, eine Rolle oder einen Kanal → „Flüstern an …“, um ihn einem Profil hinzuzufügen oder ein Profil zu erstellen. **Strg + Klick** fügt der Auswahl eine Person hinzu, **Umschalt + Klick** wählt einen Bereich:
   Rechtsklick auf die Auswahl (oder auf einen Kanal, für „die anwesenden Personen“), um alle auf einmal hinzuzufügen (höchstens 16 Empfänger pro Profil).
 - **Profile teilen**: Abschnitt „Meine Profile teilen“ im Menü Whisper. Die Exportdatei enthält Namen, die Option „Erzwungene Durchsage“ und die Empfänger **des aktuellen Servers**, **niemals die Tasten**;
@@ -185,7 +186,7 @@ Berechtigungen vergeben, die du selbst besitzt. Der Server entscheidet alles: Di
 
 ### Admin Node (im Client)
 
-Der Eintrag **Admin Node** leuchtet für alle auf, die `manage_channels` (Reiter *Kanäle*), `manage_groups` (Reiter *Rollen und Berechtigungen*) oder `ban` (Reiter *Gesperrt*) haben.
+Der Eintrag **Admin Node** erscheint nur für alle, die `manage_channels` (Reiter *Kanäle*), `manage_groups` (Reiter *Rollen und Berechtigungen*) oder `ban` (Reiter *Gesperrt*) haben. Um einen Kanal hinzuzufügen, ohne ihn zu öffnen: **Rechtsklick** in die Kanalliste → „Neuer Kanal…“, oder auf einen Kanal → „Unterkanal hinzufügen…“ (`manage_channels`).
 - **Kanäle**: erstellen (an der Wurzel oder unter einem anderen Kanal, bis zu 8 Ebenen), umbenennen, Plätze und Bitrate festlegen, nach oben / unten verschieben, unter einem Kanal einordnen oder herausnehmen, löschen, den **Ankunftskanal** wählen,
   für Rollen reservieren, ein Passwort setzen oder entfernen. Kanalpasswörter werden **gehasht gespeichert**: Niemand kann sie wieder auslesen, auch kein Administrator. Die Nummer eines gelöschten Kanals wird nie wiederverwendet.
   Der Ankunftskanal und ein Kanal mit Unterkanälen lassen sich nicht löschen; beim Löschen eines Kanals kommen seine Anwesenden in den Ankunftskanal.

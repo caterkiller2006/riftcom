@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.28.1</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
+<header class="top"><strong>Riftcom 0.29.0</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom est une alternative <strong>libre, légère et auto-hébergeable</strong> à TeamSpeak 3 : salons vocaux, chat, messages privés, chuchotements, annonces,
 rôles et permissions, le tout chiffré. Il est écrit en Rust et distribué sous licence MPL-2.0.</p>
@@ -128,6 +128,7 @@ vers eux <strong>à la place</strong> de ton salon ; elle y revient dès que tu 
 - Les destinataires sont retenus par <strong>identifiant</strong> : pseudo changé, salon renommé, reconnexion… le profil suit. Un destinataire absent est grisé mais conservé. Ils sont propres à chaque serveur.
 - Il faut le droit <code>whisper</code>. Une <strong>annonce forcée</strong> demande en plus <code>whisper_forced</code> : elle est entendue <strong>même casque coupé</strong>, même si la personne a coupé ton émetteur chez elle,
   et s'affiche en <strong>bandeau dans l'application</strong> (« Annonce — Directeur de course Marc »), jamais en fenêtre par-dessus un jeu.
+- Quand quelqu'un te chuchote, son avatar est <strong>entouré de la couleur de son rôle</strong> dans la liste et un haut-parleur s'affiche à côté de son nom (un mégaphone pour une annonce forcée). Seuls les destinataires le voient.
 - <strong>Raccourcis</strong> : clic droit sur un utilisateur, un rôle ou un salon → « Chuchoter à… » pour l'ajouter à un profil ou créer un profil. <strong>Ctrl + clic</strong> ajoute une personne à la sélection, <strong>Maj + clic</strong> prend une plage :
   clic droit sur la sélection (ou sur un salon, pour « les personnes présentes ») pour tout ajouter d'un coup (16 destinataires par profil au plus).
 - <strong>Partager ses profils</strong> : section « Partager mes profils » du menu Whisper. Le fichier d'export contient les noms, l'option « annonce forcée » et les destinataires <strong>du serveur courant</strong>, <strong>jamais les touches</strong> ;
@@ -205,7 +206,7 @@ des permissions que l'on possède soi-même. Le serveur décide de tout : l'inte
 <li>Il reste toujours au moins un rôle avec tous les droits. Supprimer un rôle le retire aussitôt à ceux qui l'avaient, et un rôle encore réservé à un salon ne peut pas être supprimé.</li>
 </ul>
 <h3 id="admin-node-dans-le-client">Admin Node (dans le client)</h3>
-<p>L'entrée <strong>Admin Node</strong> s'allume pour qui possède <code>manage_channels</code> (onglet <em>Salons</em>), <code>manage_groups</code> (onglet <em>Rôles et permissions</em>), <code>ban</code> (onglet <em>Bannis</em>).
+<p>L'entrée <strong>Admin Node</strong> n'apparaît que pour qui possède <code>manage_channels</code> (onglet <em>Salons</em>), <code>manage_groups</code> (onglet <em>Rôles et permissions</em>), <code>ban</code> (onglet <em>Bannis</em>). Pour ajouter un salon sans l'ouvrir : <strong>clic droit</strong> dans la liste des salons → « Nouveau salon… », ou sur un salon → « Ajouter un sous-salon… » (<code>manage_channels</code>).
 - <strong>Salons</strong> : créer (à la racine ou sous un autre salon, jusqu'à 8 niveaux), renommer, régler places et débit, monter / descendre, ranger sous un salon ou en sortir, supprimer, choisir le <strong>salon d'arrivée</strong>,
   réserver à des rôles, définir ou retirer un mot de passe. Les mots de passe de salon sont <strong>enregistrés hachés</strong> : personne ne peut les relire, pas même un administrateur. Un numéro de salon supprimé n'est jamais réutilisé.
   On ne supprime pas le salon d'arrivée, ni un salon qui a des sous-salons ; supprimer un salon renvoie ses occupants au salon d'arrivée.

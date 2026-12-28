@@ -128,6 +128,7 @@ to them **instead of** your channel; it returns there as soon as you release. Yo
 - Recipients are remembered by **identifier**: nickname changed, channel renamed, reconnection… the profile follows. An absent recipient is greyed out but kept. They are specific to each server.
 - You need the `whisper` permission. A **forced announcement** also needs `whisper_forced`: it is heard **even with the headset muted**, even if the person muted your transmitter on their side,
   and appears as a **banner inside the application** ("Announcement — Race director Marc"), never as a window over a game.
+- When someone whispers to you, their avatar is **ringed in the color of their role** in the list and a speaker appears next to their name (a megaphone for a forced announcement). Only the recipients see it.
 - **Shortcuts**: right-click a user, a role or a channel → "Whisper to…" to add it to a profile or create a profile. **Ctrl + click** adds a person to the selection, **Shift + click** takes a range:
   right-click the selection (or a channel, for "the people present") to add everyone at once (16 recipients per profile at most).
 - **Sharing your profiles**: "Share my profiles" section of the Whisper menu. The export file contains names, the "forced announcement" option and the recipients **of the current server**, **never the keys**;
@@ -185,7 +186,7 @@ permissions you hold yourself. The server decides everything: the interface only
 
 ### Admin Node (in the client)
 
-The **Admin Node** entry lights up for anyone with `manage_channels` (*Channels* tab), `manage_groups` (*Roles and permissions* tab), `ban` (*Bans* tab).
+The **Admin Node** entry only appears for anyone with `manage_channels` (*Channels* tab), `manage_groups` (*Roles and permissions* tab), `ban` (*Bans* tab). To add a channel without opening it: **right-click** in the channel list → "New channel…", or on a channel → "Add a sub-channel…" (`manage_channels`).
 - **Channels**: create (at the root or under another channel, up to 8 levels), rename, set slots and bitrate, move up / down, nest under a channel or take out, delete, choose the **arrival channel**,
   reserve for roles, set or remove a password. Channel passwords are **stored hashed**: nobody can read them back, not even an administrator. A deleted channel number is never reused.
   You cannot delete the arrival channel, nor a channel that has sub-channels; deleting a channel sends its occupants to the arrival channel.

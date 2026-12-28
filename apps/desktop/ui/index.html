@@ -21,7 +21,7 @@
           <img src="logo.png" alt="Riftcom" class="w-9 h-9 shrink-0 drop-shadow-[0_0_8px_rgb(var(--accent-soft)/0.35)]">
           <div data-nav-label class="hidden md:block overflow-hidden">
             <div class="font-bold text-sm tracking-tight text-ink leading-none">Riftcom</div>
-            <div id="app-version" class="text-[11px] text-sky-400 font-mono mt-1" title="Version de l'application">v0.28.1</div>
+            <div id="app-version" class="text-[11px] text-sky-400 font-mono mt-1" title="Version de l'application">v0.29.0</div>
           </div>
         </div>
 
@@ -39,7 +39,7 @@
             <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"/></svg>
             <span data-nav-label class="hidden md:inline truncate">Server Hub</span>
           </button>
-          <button id="nav-admin" data-action="nav" data-view="admin" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium border border-transparent text-slate-600 cursor-not-allowed" title="Réservé aux administrateurs du serveur">
+          <button id="nav-admin" data-action="nav" data-view="admin" class="hidden w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium border">
             <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
             <span data-nav-label class="hidden md:inline truncate">Admin Node</span>
           </button>
@@ -125,9 +125,9 @@
           <div class="flex items-center gap-2 min-w-0"><span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span><span id="reconnect-message" class="truncate"></span></div>
           <button data-action="disconnect" class="px-2.5 py-1 rounded-md bg-bg-elevated border border-border-subtle text-slate-200 hover:bg-bg-hover shrink-0">Annuler</button>
         </div>
-        <header class="h-14 bg-bg-surface border-b border-border-subtle px-4 flex items-center justify-between gap-4 shrink-0">
+        <header id="client-header" class="h-14 bg-bg-surface border-b border-border-subtle px-4 flex items-center justify-between gap-4 shrink-0">
           <div class="flex items-center gap-3 min-w-0">
-            <div class="hidden lg:flex items-center gap-2 pr-3 border-r border-border-subtle">
+            <div id="server-block" class="hidden lg:flex shrink-0 whitespace-nowrap items-center gap-2 pr-3 border-r border-border-subtle">
               <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]"></span>
               <div class="leading-tight">
                 <div class="text-xs font-semibold text-ink truncate max-w-[220px]" id="server-title">Connecté</div>
@@ -198,7 +198,7 @@
                 </div>
                 <div class="min-w-0">
                   <h2 id="channel-name" class="text-sm font-semibold text-ink truncate"></h2>
-                  <p id="channel-meta" class="text-[11px] text-slate-400 font-mono"></p>
+                  <p id="channel-meta" class="text-[11px] text-slate-400 font-mono truncate"></p>
                 </div>
               </div>
               <button data-action="invite" class="px-2.5 py-1.5 rounded-lg bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-xs font-medium text-slate-300 flex items-center gap-1.5 transition-colors shrink-0" title="Copier l'adresse du serveur">
@@ -213,8 +213,8 @@
 
             <div class="p-4 border-t border-border-subtle bg-bg-surface/30 shrink-0">
               <form id="chat-form" class="flex items-center gap-2 bg-bg-surface border border-border-strong rounded-xl px-3 py-2 focus-within:border-sky-500/60 focus-within:ring-2 focus-within:ring-sky-500/15 transition-all" autocomplete="off">
-                <input id="chat-input" type="text" maxlength="500" placeholder="Envoyer un message dans le salon..." class="flex-1 bg-transparent text-sm text-ink placeholder-slate-500 focus:outline-none select-text">
-                <button type="submit" class="px-3 py-1.5 rounded-lg bg-accent-blue hover:brightness-110 text-on-accent text-xs font-medium transition-colors flex items-center gap-1.5">
+                <input id="chat-input" type="text" maxlength="500" placeholder="Envoyer un message dans le salon..." class="flex-1 min-w-0 bg-transparent text-sm text-ink placeholder-slate-500 focus:outline-none select-text">
+                <button type="submit" class="shrink-0 px-3 py-1.5 rounded-lg bg-accent-blue hover:brightness-110 text-on-accent text-xs font-medium transition-colors flex items-center gap-1.5">
                   <span>Envoyer</span>
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
                 </button>
@@ -451,33 +451,33 @@
           <div class="flex items-center gap-3 min-w-0">
             <div id="me-avatar" class="w-9 h-9 rounded-xl flex items-center justify-center text-ink font-bold text-sm shrink-0 ring-2 ring-emerald-500/40 overflow-hidden">?</div>
             <div class="hidden sm:block leading-tight min-w-0">
-              <button id="me-name" data-action="edit-nick" class="block text-left text-sm font-semibold text-ink truncate max-w-[160px] hover:underline decoration-dotted" title="Changer mon pseudo"></button>
-              <div id="me-status" class="text-[11px] text-emerald-400 font-mono">Micro actif</div>
+              <button id="me-name" data-action="edit-nick" class="block text-left text-sm font-semibold text-ink truncate hover:underline decoration-dotted" title="Changer mon pseudo"></button>
+              <div id="me-status" class="text-[11px] text-emerald-400 font-mono truncate">Micro actif</div>
             </div>
           </div>
 
-          <div class="flex items-center gap-2 sm:gap-3">
-            <button id="btn-mic" data-action="toggle-mic" class="w-10 h-10 rounded-xl bg-bg-elevated hover:bg-bg-hover border border-border-subtle flex items-center justify-center transition-all" title="Couper / activer le micro">
+          <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+            <button id="btn-mic" data-action="toggle-mic" class="shrink-0 w-10 h-10 rounded-xl bg-bg-elevated hover:bg-bg-hover border border-border-subtle flex items-center justify-center transition-all" title="Couper / activer le micro">
               <svg id="icon-mic-on" class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4m-4 0h8"/></svg>
               <svg id="icon-mic-off" class="w-5 h-5 text-rose-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18"/></svg>
             </button>
-            <button id="btn-deaf" data-action="toggle-deaf" class="w-10 h-10 rounded-xl bg-bg-elevated hover:bg-bg-hover border border-border-subtle flex items-center justify-center transition-all" title="Couper / rétablir le casque">
+            <button id="btn-deaf" data-action="toggle-deaf" class="shrink-0 w-10 h-10 rounded-xl bg-bg-elevated hover:bg-bg-hover border border-border-subtle flex items-center justify-center transition-all" title="Couper / rétablir le casque">
               <svg id="icon-deaf-off" class="w-5 h-5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
               <svg id="icon-deaf-on" class="w-5 h-5 text-rose-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/><path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/></svg>
             </button>
-            <button data-action="open-settings" class="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-bg-base border border-border-subtle hover:bg-bg-elevated text-[11px] font-mono text-slate-300 transition-colors" title="Seuil de détection de voix (réglages)">
+            <button id="vad-button" data-action="open-settings" class="hidden md:flex shrink-0 whitespace-nowrap items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-bg-base border border-border-subtle hover:bg-bg-elevated text-[11px] font-mono text-slate-300 transition-colors" title="Seuil de détection de voix (réglages)">
               <span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
               <span id="vad-chip">Voix</span>
             </button>
-            <div id="whisper-pill" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-violet-500/15 border border-violet-500/40 text-[11px] font-semibold text-violet-300 max-w-[200px]"><span class="w-1.5 h-1.5 rounded-full bg-violet-400 animate-pulse shrink-0"></span><span id="whisper-pill-text" class="truncate"></span></div>
-            <div id="vu-meter" class="hidden sm:flex items-center gap-0.5 h-7 px-2 bg-bg-base rounded-lg border border-border-subtle" title="Niveau du micro"></div>
-            <div class="hidden lg:flex items-center gap-2 ml-2" title="Volume général">
+            <div id="whisper-pill" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-violet-500/15 border border-violet-500/40 text-[11px] font-semibold text-violet-300 min-w-0 max-w-[200px]"><span class="w-1.5 h-1.5 rounded-full bg-violet-400 animate-pulse shrink-0"></span><span id="whisper-pill-text" class="truncate"></span></div>
+            <div id="vu-meter" class="hidden sm:flex shrink-0 items-center gap-0.5 h-7 px-2 bg-bg-base rounded-lg border border-border-subtle" title="Niveau du micro"></div>
+            <div class="hidden lg:flex shrink-0 items-center gap-2 ml-2" title="Volume général">
               <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/></svg>
               <input id="master-vol" type="range" min="0" max="100" value="100" class="w-20">
             </div>
           </div>
 
-          <div class="flex items-center gap-3">
+          <div class="flex items-center gap-3 shrink-0 whitespace-nowrap">
             <div class="hidden sm:flex items-center gap-1.5 text-xs font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
               <span id="foot-ping">— ms</span>

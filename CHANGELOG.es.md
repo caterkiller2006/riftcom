@@ -3,6 +3,13 @@
 Numeración: `0.<hito>.<corrección>`. El número de **protocolo** de red es independiente: un cliente y un servidor solo se entienden si coincide.
 Cuando cambia el protocolo, **actualiza el servidor antes que los clientes**. La guía completa está en `README`.
 
+## 0.29.0 — susurros visibles y ventanas pequeñas (protocolo 10, sin cambios)
+
+- **Se ve quién te susurra**: su avatar aparece rodeado del color de su rol, con un altavoz junto a su nombre, o un megáfono para un anuncio forzado. Solo lo ven los destinatarios del susurro.
+- **Añadir un canal con clic derecho** desde la ventana principal: en la lista de canales (*Nuevo canal…*) o en un canal (*Añadir un subcanal…*), para quien pueda gestionar los canales.
+- **Admin Node** ya solo aparece para las personas que tienen permisos de administración.
+- **Ventanas pequeñas**: el chat conserva siempre un ancho utilizable, las columnas se estrechan solas y después recuperan el ancho elegido; se acabaron los textos superpuestos y el botón *Enviar* que desaparecía.
+
 ## 0.28.1 — mantenimiento (protocolo 10, sin cambios)
 
 - **Aplicación de servidor**: los botones de la parte inferior del panel de control están alineados y agrupados; *Salir* queda aparte.

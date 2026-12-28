@@ -150,10 +150,11 @@
     return '';
   }
   // Pastille d'un utilisateur : son avatar s'il en a un (et qu'il est arrivé), sinon l'initiale sur fond de couleur.
-  function avatarBox(nick, hash, cls, textCls) {
+  function avatarBox(nick, hash, cls, textCls, style = '') {
     const url = avatarUrl(hash);
-    if (url) return `<div class="${cls} overflow-hidden bg-bg-base shrink-0"><img src="${url}" alt="" draggable="false" class="w-full h-full object-cover"></div>`;
-    return `<div class="${cls} bg-gradient-to-br ${colorOf(nick)} flex items-center justify-center ${textCls} text-on-accent shrink-0">${esc(initial(nick))}</div>`;
+    if (style) style = ` style="${style}"`;
+    if (url) return `<div${style} class="${cls} overflow-hidden bg-bg-base shrink-0"><img src="${url}" alt="" draggable="false" class="w-full h-full object-cover"></div>`;
+    return `<div${style} class="${cls} bg-gradient-to-br ${colorOf(nick)} flex items-center justify-center ${textCls} text-on-accent shrink-0">${esc(initial(nick))}</div>`;
   }
   const avatarOf = (session) => { const u = S.state.users.find((x) => x.session === session); return u ? u.avatar : ''; };
 
@@ -433,11 +434,10 @@
     const NAV_EMERALD = 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
     const NAV_AMBER = 'bg-amber-500/15 text-amber-300 border-amber-500/30';
     const NAV_OFF = 'text-slate-400 hover:text-slate-100 hover:bg-bg-elevated border-transparent';
-    const NAV_DISABLED = 'text-slate-600 border-transparent cursor-not-allowed';
     $('nav-voice').className = `${NAV_BASE} ${other ? NAV_OFF : NAV_SKY}`;
     $('nav-whisper').className = `${NAV_BASE} ${whisper ? NAV_VIOLET : NAV_OFF}`;
     $('nav-hub').className = `${NAV_BASE} ${hub ? NAV_EMERALD : NAV_OFF}`;
-    $('nav-admin').className = `${NAV_BASE} ${admin ? NAV_AMBER : canAdmin() ? NAV_OFF : NAV_DISABLED}`;
+    $('nav-admin').className = `${NAV_BASE} ${admin ? NAV_AMBER : NAV_OFF} ${canAdmin() ? '' : 'hidden'}`; // sans droit d'administration, l'entrée n'existe pas
     $('engine-dot').className = `w-1.5 h-1.5 rounded-full ${S.status.phase === 'reconnecting' ? 'bg-amber-400 animate-pulse' : connected ? 'bg-emerald-500 animate-pulse' : S.status.phase === 'connecting' ? 'bg-amber-400 animate-pulse' : 'bg-slate-500'}`;
     $('engine-label').textContent = S.status.phase === 'reconnecting' ? 'Reconnexion…' : connected ? 'Connecté' : S.status.phase === 'connecting' ? 'Connexion…' : 'Hors ligne';
   }
@@ -458,6 +458,7 @@
     $('server-title').textContent = `Connecté : ${st.server}`;
     $('server-meta').textContent = `${st.channels.length} salons • ${st.rtt_ms} ms • Opus 48 kHz${st.server_version ? ` • serveur v${st.server_version}` : ''}`;
     $('server-tab').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span translate="no">${esc(st.server)}</span>`;
+    $('server-tab').title = $('server-meta').textContent; // quand la place manque, le bloc de gauche est masqué
     $('top-users').textContent = String(st.users.length);
     $('top-ping').textContent = `${st.rtt_ms} ms`;
     $('top-loss').textContent = `${st.avg_loss_percent.toFixed(1)}%`;
@@ -479,6 +480,16 @@
   // Cette personne a coupé mon son chez elle : haut-parleur barré (le texte de l'infobulle est complété avec son pseudo).
   const MUTED_YOU = '<svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/><path stroke-linecap="round" stroke-linejoin="round" d="M16 9.5a4 4 0 010 5M19 7a8 8 0 010 10"/><path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18"/></svg>';
 
+  // Chuchotement en cours : haut-parleur ; annonce forcée : mégaphone. Le serveur n'indique le chuchotement qu'à ses destinataires.
+  const SPEAKER = '<path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>';
+  const MEGAPHONE = '<path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/>';
+  function whisperIcon(u, color) {
+    const isMe = u.session === S.state.me;
+    const forced = u.whisper === 'announce';
+    const label = forced ? (isMe ? 'Tu fais une annonce' : 'Te fait une annonce') : (isMe ? 'Tu chuchotes' : 'Te chuchote');
+    return `<span class="inline-flex shrink-0 text-violet-300" title="${label}"${color ? ` style="color:${color}"` : ''}><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">${forced ? MEGAPHONE : SPEAKER}</svg></span>`;
+  }
+
   // Tri : poids du rôle le plus haut (décroissant), puis pseudo.
   const usersIn = (id) => S.state.users.filter((u) => u.channel === id).sort((a, b) => userPriority(b) - userPriority(a) || byNick(a, b));
   const childrenOf = (parent) => S.state.channels.filter((c) => c.parent === parent).sort((a, b) => (a.position - b.position) || (a.id - b.id));
@@ -496,13 +507,17 @@
     const sel = u.session === S.selected;
     const picked = S.multi.has(u.session);
     const draggable = can('move_users') && (isMe || S.state.my_priority > userPriority(u));
+    const role = topRole(u);
+    const roleColor = role ? readableColor(role.color) : '';
+    const ring = u.whisper ? 'whisper-ring' : u.speaking && !u.muted ? 'speaking-ring' : '';
     const flags = (u.silenced ? SILENCED : '') + (u.muted_you ? `<span class="inline-flex" title="Cette personne a coupé votre son chez elle : elle ne vous entend plus">${MUTED_YOU}</span>` : '') + (u.deafened ? HEADSET_OFF : u.muted ? MIC_OFF : '') + (u.local_muted ? '<span class="text-[9px] text-amber-400 font-mono" title="Coupé chez vous">local</span>' : '');
     return `
       <button data-action="user" data-session="${u.session}"${draggable ? ' draggable="true"' : ''} class="w-full flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-bg-elevated transition-colors ${picked ? 'bg-sky-500/15 ring-1 ring-sky-500/50' : sel ? 'bg-bg-elevated/80 ring-1 ring-border-strong' : ''}">
         <div class="flex items-center gap-2 min-w-0">
-          ${avatarBox(u.nick, u.avatar, `w-6 h-6 rounded-full ${u.speaking && !u.muted ? 'speaking-ring' : ''}`, 'text-[10px] font-bold')}
-          <span translate="no" class="text-xs truncate ${isMe ? 'font-semibold text-ink' : 'text-slate-200'}"${topRole(u) ? ` style="color:${readableColor(topRole(u).color)}"` : ''}>${esc(u.nick)}</span>
-          ${topRole(u) ? `<span class="text-[8px] font-bold uppercase tracking-wide shrink-0 max-w-[110px] truncate" style="color:${readableColor(topRole(u).color)}" title="${esc(topRole(u).display)}">${esc(topRole(u).display)}</span>` : ''}
+          ${avatarBox(u.nick, u.avatar, `w-6 h-6 rounded-full ${ring}`, 'text-[10px] font-bold', u.whisper && roleColor ? `--ring:${roleColor}` : '')}
+          <span translate="no" class="text-xs truncate ${isMe ? 'font-semibold text-ink' : 'text-slate-200'}"${role ? ` style="color:${roleColor}"` : ''}>${esc(u.nick)}</span>
+          ${u.whisper ? whisperIcon(u, roleColor) : ''}
+          ${role ? `<span class="text-[8px] font-bold uppercase tracking-wide role-tag max-w-[110px] truncate" style="color:${roleColor}" title="${esc(role.display)}">${esc(role.display)}</span>` : ''}
         </div>
         <div class="flex items-center gap-1 shrink-0">${flags}</div>
       </button>`;
@@ -554,7 +569,7 @@
     // On ne reconstruit l'arbre que s'il a changé : sinon un clic pourrait être perdu pendant une mise à jour.
     const sig = JSON.stringify([
       st.channels, st.me, st.current_channel, S.selected, S.filter, [...S.collapsed],
-      st.users.map((u) => [u.session, u.nick, u.channel, u.muted, u.deafened, u.speaking, u.local_muted, u.groups, u.silenced, u.muted_you, u.avatar]),
+      st.users.map((u) => [u.session, u.nick, u.channel, u.muted, u.deafened, u.speaking, u.whisper, u.local_muted, u.groups, u.silenced, u.muted_you, u.avatar]),
       S.avatarVer, [...S.multi], st.permissions, st.my_priority,
       st.groups,
     ]);
@@ -570,6 +585,7 @@
     $('channel-meta').textContent = ch
       ? `${ch.bitrate_kbps} kbps Opus Voice • Latence : ${S.state.rtt_ms} ms • Chiffré (ChaCha20-Poly1305)${ch.has_password ? ' • Protégé' : ''}`
       : '';
+    $('channel-meta').title = $('channel-meta').textContent; // la ligne est coupée quand la place manque
   }
 
   function renderChat() {
@@ -1245,6 +1261,8 @@
     const ps = profiles();
     const rows = [];
     if (t.type === 'selection') return bulkRows(t, flip).join('');
+    const newChannel = (parent, label) => `<button type="button" role="menuitem" data-action="ctx-chan-new" data-parent="${parent}" class="${CTX_ITEM} text-sky-300"><span class="w-3 shrink-0">+</span><span>${label}</span></button>`;
+    if (t.type === 'tree') return can('manage_channels') ? newChannel('', 'Nouveau salon…') : '';
     for (const sec of whisperSections(t)) {
       const items = ps.map((p, i) => {
         const on = hasTarget(p, sec.kind, sec.id, sec.name);
@@ -1285,6 +1303,7 @@
         const ch = channelById(t.id);
         if (ch && ch.id !== st.current_channel) rows.push(`<button type="button" role="menuitem" data-action="ctx-join" class="${CTX_ITEM}"><span class="w-3 shrink-0"></span>Rejoindre ce salon</button>`);
         const adminRows = [];
+        if (ch && can('manage_channels')) adminRows.push(newChannel('', 'Nouveau salon…'), newChannel(ch.id, 'Ajouter un sous-salon…'));
         const picked = movableSelection();
         if (ch && can('move_users') && picked.length) adminRows.push(`<button type="button" role="menuitem" data-action="ctx-move-here" class="${CTX_ITEM}"><span class="w-3 shrink-0"></span>Déplacer ici : ${picked.length} sélectionné${picked.length > 1 ? 's' : ''}</button>`);
         if (ch && can('move_users')) {
@@ -1425,6 +1444,7 @@
       }
       case 'ctx-dm': if (u) openDm(u.uid, u.nick); break;
       case 'ctx-mute': if (u) invoke('set_user_muted', { session: u.session, muted: !u.local_muted }).catch(errToast); break;
+      case 'ctx-chan-new': openChannelEditor(0, el.dataset.parent === '' ? null : Number(el.dataset.parent)); break;
       case 'ctx-rename': if (u) adminRename(u); break;
       case 'ctx-kick': if (u) adminKick(u); break;
       case 'ctx-ban': if (u) adminBan(u); break;
@@ -1807,7 +1827,7 @@
         break;
       }
       case 'ctx-noop': break;
-      case 'ctx-toggle': case 'ctx-new': case 'ctx-dm': case 'ctx-mute': case 'ctx-rename': case 'ctx-kick': case 'ctx-ban': case 'ctx-join': case 'ctx-move': case 'ctx-silence': case 'ctx-move-here': case 'ctx-edit-nick': case 'ctx-avatar-set': case 'ctx-avatar-clear': case 'ctx-move-group': case 'ctx-chan-silence': case 'ctx-bulk-prof': case 'ctx-bulk-new': case 'ctx-role-add': case 'ctx-role-del':
+      case 'ctx-toggle': case 'ctx-new': case 'ctx-dm': case 'ctx-mute': case 'ctx-rename': case 'ctx-kick': case 'ctx-ban': case 'ctx-join': case 'ctx-move': case 'ctx-silence': case 'ctx-move-here': case 'ctx-edit-nick': case 'ctx-avatar-set': case 'ctx-avatar-clear': case 'ctx-move-group': case 'ctx-chan-silence': case 'ctx-bulk-prof': case 'ctx-bulk-new': case 'ctx-chan-new': case 'ctx-role-add': case 'ctx-role-del':
         onCtxAction(el.dataset.action, el);
         break;
       case 'settings-cancel': applyTheme(S.settings.theme); hide('modal-settings'); invoke('preview_mic_gain', { percent: S.settings.mic_gain ?? 100 }).catch(() => {}); invoke('preview_noise_suppression', { on: !!S.settings.noise_suppression }).catch(() => {}); break;
@@ -2002,6 +2022,7 @@
       return;
     }
     if (!e.target.closest('input, textarea, select, .select-text')) e.preventDefault();
+    if (S.state.connected && S.view === 'voice' && e.target.closest('#list-pane') && openCtx({ type: 'tree' }, e.clientX, e.clientY)) return; // zone vide de la liste
     closeCtx();
   });
   window.addEventListener('blur', closeCtx);
@@ -2745,12 +2766,31 @@
       nav: clampPx('nav', o.nav), list: clampPx('list', o.list), insp: clampPx('insp', o.insp),
     };
   }
+  // Place minimale gardée au chat. Quand la fenêtre rétrécit, les colonnes se serrent (menu, puis liste, puis volet de droite) sans
+  // toucher aux largeurs choisies : elles reviennent dès que la place revient.
+  const CHAT_MIN = 340;
+  const NAV_ICONS = 64;
+  function fitLayout() {
+    const L = S.layout;
+    const insp = !L.inspHidden && window.innerWidth >= 1024; // même seuil que « lg: » dans index.html
+    const w = { nav: L.navCollapsed ? NAV_ICONS : L.nav, list: L.list, insp: insp ? L.insp : 0 };
+    let over = w.nav + w.list + w.insp + CHAT_MIN - window.innerWidth;
+    for (const k of ['nav', 'list', 'insp']) {
+      if (over <= 0) break;
+      if ((k === 'nav' && L.navCollapsed) || (k === 'insp' && !insp)) continue;
+      const cut = Math.min(over, w[k] - LAYOUT_LIMITS[k][0]);
+      w[k] -= cut;
+      over -= cut;
+    }
+    return w;
+  }
   function applyLayout(save = true) {
     const L = S.layout;
+    const w = fitLayout();
     const root = document.documentElement.style;
-    root.setProperty('--nav-w', `${L.nav}px`);
-    root.setProperty('--list-w', `${L.list}px`);
-    root.setProperty('--insp-w', `${L.insp}px`);
+    root.setProperty('--nav-w', `${L.navCollapsed ? L.nav : w.nav}px`);
+    root.setProperty('--list-w', `${w.list}px`);
+    root.setProperty('--insp-w', `${w.insp || L.insp}px`);
     document.body.classList.toggle('nav-collapsed', L.navCollapsed);
     document.body.classList.toggle('insp-hidden', L.inspHidden);
     const nt = document.querySelector('[data-action="nav-toggle"]');
@@ -2761,12 +2801,16 @@
   }
   function setPaneWidth(which, px) {
     if (which === 'nav' && px < NAV_COLLAPSE_BELOW) { S.layout.navCollapsed = true; applyLayout(); return; }
-    S.layout[which] = clampPx(which, px);
+    // On ne tire pas une colonne au-delà de ce qui tient à l'écran : sinon le séparateur se décrocherait de la souris.
+    const w = fitLayout();
+    const room = window.innerWidth - CHAT_MIN - (w.nav + w.list + w.insp - w[which]);
+    S.layout[which] = clampPx(which, Math.min(px, Math.max(room, LAYOUT_LIMITS[which][0])));
     applyLayout();
   }
   function initLayout() {
     S.layout = loadLayout();
     applyLayout(false);
+    window.addEventListener('resize', () => applyLayout(false));
     // Les titres des boutons du menu servent d'info-bulle quand seules les icônes restent.
     document.querySelectorAll('#nav-aside [data-action="nav"]').forEach((b) => {
       const label = b.querySelector('[data-nav-label]');

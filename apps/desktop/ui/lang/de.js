@@ -605,4 +605,10 @@ window.OV_LANGS.de = {
   'La mise à jour a échoué : {0}': 'Das Update ist fehlgeschlagen: {0}',
   'Le téléchargement est déjà en cours.': 'Der Download läuft bereits.',
   'Aucune mise à jour téléchargée.': 'Kein Update heruntergeladen.',
+  'Te chuchote': 'Flüstert dir zu',
+  'Te fait une annonce': 'Macht dir eine Durchsage',
+  'Tu chuchotes': 'Du flüsterst',
+  'Tu fais une annonce': 'Du machst eine Durchsage',
+  'Nouveau salon…': 'Neuer Kanal…',
+  'Ajouter un sous-salon…': 'Unterkanal hinzufügen…',
 };

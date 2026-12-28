@@ -3,6 +3,13 @@
 Numbering: `0.<milestone>.<fix>`. The network **protocol** number is independent: a client and a server only understand each other if it is identical.
 When the protocol changes, **update the server before the clients**. The full guide is in `README`.
 
+## 0.29.0 — visible whispers and small windows (protocol 10, unchanged)
+
+- **See who is whispering to you**: their avatar is ringed in the color of their role, with a speaker next to their name, or a megaphone for a forced announcement. Only the recipients of a whisper see it.
+- **Add a channel with a right-click** from the main window: in the channel list (*New channel…*) or on a channel (*Add a sub-channel…*), for anyone who can manage channels.
+- **Admin Node** now only appears for people who have administration permissions.
+- **Small windows**: the chat always keeps a usable width, the columns shrink by themselves and then return to the width you chose; no more overlapping text or vanishing *Send* button.
+
 ## 0.28.1 — maintenance (protocol 10, unchanged)
 
 - **Server application**: the buttons at the bottom of the dashboard are aligned and grouped; *Quit* stands apart.

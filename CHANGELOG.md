@@ -3,6 +3,13 @@
 Numérotation : `0.<jalon>.<correctif>`. Le numéro de **protocole** réseau est indépendant : un client et un serveur ne se comprennent que s'il est identique.
 Quand le protocole change, **mets le serveur à jour avant les clients**. Le guide complet est dans `README`.
 
+## 0.29.0 — chuchotements visibles et petites fenêtres (protocole 10, inchangé)
+
+- **On voit qui te chuchote** : son avatar est entouré de la couleur de son rôle, avec un haut-parleur à côté de son nom, ou un mégaphone pour une annonce forcée. Seuls les destinataires d'un chuchotement le voient.
+- **Ajouter un salon par clic droit** depuis la fenêtre principale : dans la liste des salons (*Nouveau salon…*) ou sur un salon (*Ajouter un sous-salon…*), pour qui peut gérer les salons.
+- **Admin Node** n'apparaît plus que pour les personnes qui ont des droits d'administration.
+- **Petites fenêtres** : le chat garde toujours une largeur utilisable, les colonnes se resserrent d'elles-mêmes puis reprennent la largeur choisie ; plus de textes superposés ni de bouton *Envoyer* qui disparaît.
+
 ## 0.28.1 — maintenance (protocole 10, inchangé)
 
 - **Application serveur** : les boutons du bas du tableau de bord sont alignés et regroupés ; *Quitter* est à part.

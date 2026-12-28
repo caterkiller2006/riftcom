@@ -44,6 +44,13 @@
 }
 .speaking-ring { animation: speaking-pulse 1.4s ease-in-out infinite; }
 
+/* Quelqu'un me chuchote (ou je chuchote) : anneau de la couleur de son rôle, posée par app.js dans --ring. */
+@keyframes whisper-pulse {
+  0%, 100% { box-shadow: 0 0 0 2px var(--ring), 0 0 6px var(--ring); }
+  50% { box-shadow: 0 0 0 2.5px var(--ring), 0 0 14px var(--ring); }
+}
+.whisper-ring { --ring: rgb(var(--violet)); animation: whisper-pulse 1.4s ease-in-out infinite; }
+
 /* Curseurs */
 input[type="range"] { -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; }
 input[type="range"]:disabled { opacity: 0.4; cursor: not-allowed; }
@@ -97,6 +104,18 @@ select option { background: rgb(var(--bg-surface)); color: rgb(var(--text-2)); }
 .nav-collapsed .nav-chevron { transform: rotate(180deg); }
 .insp-hidden #insp-pane, .insp-hidden .splitter[data-split="insp"] { display: none !important; }
 @media (max-width: 767px) { .splitter[data-split="nav"] { display: none; } }
+/* En-tête : l'adresse y figure deux fois ; faute de place, seul l'onglet reste (détails dans son info-bulle). */
+#client-header { container-type: inline-size; }
+@container (max-width: 1040px) { #server-block { display: none; } }
+/* Liste des personnes : faute de place, l'étiquette du rôle se raccourcit bien avant le pseudo (sa couleur suffit). */
+.role-tag { flex: 0 1000 auto; min-width: 1.5rem; }
+/* Bandeau audio : selon la place RÉELLE (elle dépend de la largeur donnée au menu), on retire d'abord ce qui n'est qu'informatif. */
+#voice-bar { container-type: inline-size; }
+#me-name { max-width: min(160px, 100%); }
+@container (max-width: 860px) { #vad-button { display: none; } }
+@container (max-width: 740px) { #whisper-pill.flex + #vu-meter { display: none; } }
+/* Texte d'aide trop long pour son champ : points de suspension plutôt qu'un mot coupé. */
+input:placeholder-shown { text-overflow: ellipsis; }
 /* Séparateur : invisible, large de 0 ; une zone de saisie de 8 px s'allume au survol. */
 .splitter { position: relative; width: 0; flex: none; z-index: 30; cursor: col-resize; outline: none; }
 .splitter::before { content: ''; position: absolute; top: 0; bottom: 0; left: -4px; width: 8px; transition: background-color .15s; }

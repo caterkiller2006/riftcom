@@ -605,4 +605,10 @@ window.OV_LANGS.es = {
   'La mise à jour a échoué : {0}': 'La actualización ha fallado: {0}',
   'Le téléchargement est déjà en cours.': 'La descarga ya está en curso.',
   'Aucune mise à jour téléchargée.': 'No hay ninguna actualización descargada.',
+  'Te chuchote': 'Te susurra',
+  'Te fait une annonce': 'Te hace un anuncio',
+  'Tu chuchotes': 'Estás susurrando',
+  'Tu fais une annonce': 'Estás haciendo un anuncio',
+  'Nouveau salon…': 'Nuevo canal…',
+  'Ajouter un sous-salon…': 'Añadir un subcanal…',
 };

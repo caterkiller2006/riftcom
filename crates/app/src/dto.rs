@@ -52,6 +52,9 @@ pub struct UserDto {
     pub muted: bool,
     pub deafened: bool,
     pub speaking: bool,
+    /// Voix chuchotée en cours : « whisper », « announce » (annonce forcée), ou vide. Pour les autres, seulement si c'est à nous
+    /// qu'ils chuchotent (le serveur n'en dit rien aux tiers) ; pour soi-même, quand on parle dans un profil.
+    pub whisper: &'static str,
     /// Volume local de cet utilisateur, en % (100 = d'origine).
     pub volume: u32,
     /// Coupé pour nous seulement.

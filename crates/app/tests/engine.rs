@@ -757,12 +757,15 @@ fn a_forced_announcement_shows_a_banner_with_the_sender_and_role_then_it_fades()
         director
     });
     let st = pilot.wait_state(|s| s.announcement.is_some()).expect("bandeau d'annonce");
-    let a = st.announcement.unwrap();
+    let a = st.announcement.as_ref().unwrap();
     assert_eq!(a.nick, "direction");
     assert_eq!(a.role.as_ref().map(|r| r.display.as_str()), Some("Administrateur"), "rôle de l'émetteur affiché");
+    let marks = |s: &riftcom_app::StateDto| s.users.iter().map(|u| (u.nick.clone(), u.whisper)).filter(|(_, w)| !w.is_empty()).collect::<Vec<_>>();
+    assert_eq!(marks(&st), vec![("direction".to_string(), "announce")], "l'émetteur est signalé dans la liste, et lui seul");
     let director = talker.join().unwrap();
     // L'annonce finie, le bandeau s'efface de lui-même.
     assert!(pilot.wait_state(|s| s.announcement.is_none()).is_some(), "le bandeau disparaît après l'annonce");
+    assert!(pilot.wait_state(|s| marks(s).is_empty()).is_some(), "la marque disparaît aussi");
     let _ = director;
 }
 

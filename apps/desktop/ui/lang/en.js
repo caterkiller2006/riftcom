@@ -605,4 +605,10 @@ window.OV_LANGS.en = {
   'La mise à jour a échoué : {0}': 'The update failed: {0}',
   'Le téléchargement est déjà en cours.': 'The download is already in progress.',
   'Aucune mise à jour téléchargée.': 'No update downloaded.',
+  'Te chuchote': 'Whispering to you',
+  'Te fait une annonce': 'Making an announcement to you',
+  'Tu chuchotes': 'You are whispering',
+  'Tu fais une annonce': 'You are making an announcement',
+  'Nouveau salon…': 'New channel…',
+  'Ajouter un sous-salon…': 'Add a sub-channel…',
 };

@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.28.1</strong> &nbsp;·&nbsp; <a href="README.de.html">Anleitung (README)</a><a href="CHANGELOG.de.html">Änderungsprotokoll</a></header>
+<header class="top"><strong>Riftcom 0.29.0</strong> &nbsp;·&nbsp; <a href="README.de.html">Anleitung (README)</a><a href="CHANGELOG.de.html">Änderungsprotokoll</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom ist eine <strong>kostenlose, schlanke, selbst hostbare</strong> Alternative zu TeamSpeak 3: Sprachkanäle, Chat, Privatnachrichten, Flüstern, Durchsagen,
 Rollen und Berechtigungen, alles verschlüsselt. Es ist in Rust geschrieben und steht unter der MPL-2.0-Lizenz.</p>
@@ -128,6 +128,7 @@ Rollen, Sperren und auferlegte Spitznamen hängen an ihm: Spitznamen, Adresse od
 - Empfänger werden über ihre <strong>Kennung</strong> gespeichert: Spitzname geändert, Kanal umbenannt, Wiederverbindung … das Profil folgt. Ein abwesender Empfänger wird ausgegraut, aber behalten. Sie gelten jeweils für einen Server.
 - Du brauchst die Berechtigung <code>whisper</code>. Eine <strong>erzwungene Durchsage</strong> braucht zusätzlich <code>whisper_forced</code>: Sie ist <strong>auch bei stummgeschaltetem Headset</strong> zu hören, auch wenn die Person deinen Sender auf ihrer Seite stummgeschaltet hat,
   und erscheint als <strong>Banner innerhalb der Anwendung</strong> („Durchsage — Rennleiter Marc“), nie als Fenster über einem Spiel.
+- Wenn dir jemand zuflüstert, ist sein Avatar in der Liste <strong>in der Farbe seiner Rolle umrandet</strong> und neben dem Namen erscheint ein Lautsprecher (ein Megafon bei einer erzwungenen Durchsage). Nur die Empfänger sehen das.
 - <strong>Abkürzungen</strong>: Rechtsklick auf einen Benutzer, eine Rolle oder einen Kanal → „Flüstern an …“, um ihn einem Profil hinzuzufügen oder ein Profil zu erstellen. <strong>Strg + Klick</strong> fügt der Auswahl eine Person hinzu, <strong>Umschalt + Klick</strong> wählt einen Bereich:
   Rechtsklick auf die Auswahl (oder auf einen Kanal, für „die anwesenden Personen“), um alle auf einmal hinzuzufügen (höchstens 16 Empfänger pro Profil).
 - <strong>Profile teilen</strong>: Abschnitt „Meine Profile teilen“ im Menü Whisper. Die Exportdatei enthält Namen, die Option „Erzwungene Durchsage“ und die Empfänger <strong>des aktuellen Servers</strong>, <strong>niemals die Tasten</strong>;
@@ -205,7 +206,7 @@ Berechtigungen vergeben, die du selbst besitzt. Der Server entscheidet alles: Di
 <li>Es gibt immer mindestens eine Rolle mit allen Rechten. Das Löschen einer Rolle entzieht sie sofort allen, die sie hatten, und eine Rolle, die noch für einen Kanal reserviert ist, kann nicht gelöscht werden.</li>
 </ul>
 <h3 id="admin-node-im-client">Admin Node (im Client)</h3>
-<p>Der Eintrag <strong>Admin Node</strong> leuchtet für alle auf, die <code>manage_channels</code> (Reiter <em>Kanäle</em>), <code>manage_groups</code> (Reiter <em>Rollen und Berechtigungen</em>) oder <code>ban</code> (Reiter <em>Gesperrt</em>) haben.
+<p>Der Eintrag <strong>Admin Node</strong> erscheint nur für alle, die <code>manage_channels</code> (Reiter <em>Kanäle</em>), <code>manage_groups</code> (Reiter <em>Rollen und Berechtigungen</em>) oder <code>ban</code> (Reiter <em>Gesperrt</em>) haben. Um einen Kanal hinzuzufügen, ohne ihn zu öffnen: <strong>Rechtsklick</strong> in die Kanalliste → „Neuer Kanal…“, oder auf einen Kanal → „Unterkanal hinzufügen…“ (<code>manage_channels</code>).
 - <strong>Kanäle</strong>: erstellen (an der Wurzel oder unter einem anderen Kanal, bis zu 8 Ebenen), umbenennen, Plätze und Bitrate festlegen, nach oben / unten verschieben, unter einem Kanal einordnen oder herausnehmen, löschen, den <strong>Ankunftskanal</strong> wählen,
   für Rollen reservieren, ein Passwort setzen oder entfernen. Kanalpasswörter werden <strong>gehasht gespeichert</strong>: Niemand kann sie wieder auslesen, auch kein Administrator. Die Nummer eines gelöschten Kanals wird nie wiederverwendet.
   Der Ankunftskanal und ein Kanal mit Unterkanälen lassen sich nicht löschen; beim Löschen eines Kanals kommen seine Anwesenden in den Ankunftskanal.

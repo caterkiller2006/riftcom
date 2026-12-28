@@ -298,6 +298,11 @@ impl Session {
         lock(&self.playout).speaking(SPEAKING_WINDOW).into_iter().collect()
     }
 
+    /// Sessions qui nous chuchotent à l'instant (`true` : annonce forcée).
+    pub fn whisperers(&self) -> Vec<(u32, bool)> {
+        lock(&self.playout).whisperers(SPEAKING_WINDOW)
+    }
+
     /// Chaîne d'émission liée à cette session (respecte le bouton « micro coupé »).
     pub fn transmitter(&self, device_rate: u32, vad_threshold: f32, verbose: bool) -> Result<Transmitter, String> {
         let sock = self.sock.try_clone().map_err(|e| e.to_string())?;

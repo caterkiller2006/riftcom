@@ -128,6 +128,7 @@ hacia ellos **en lugar de** a tu canal; vuelve al canal en cuanto sueltas. Puede
 - Los destinatarios se recuerdan por **identificador**: apodo cambiado, canal renombrado, reconexión… el perfil los sigue. Un destinatario ausente aparece atenuado pero se conserva. Son propios de cada servidor.
 - Necesitas el permiso `whisper`. Un **anuncio forzado** necesita además `whisper_forced`: se oye **incluso con los auriculares silenciados**, incluso si la persona ha silenciado tu transmisor en su equipo,
   y aparece como un **aviso dentro de la aplicación** («Anuncio — Director de carrera Marc»), nunca como una ventana sobre un juego.
+- Cuando alguien te susurra, su avatar aparece **rodeado del color de su rol** en la lista y se muestra un altavoz junto a su nombre (un megáfono para un anuncio forzado). Solo lo ven los destinatarios.
 - **Atajos**: clic derecho en un usuario, un rol o un canal → «Susurrar a…» para añadirlo a un perfil o crear un perfil. **Ctrl + clic** añade a una persona a la selección, **Mayús + clic** selecciona un intervalo:
   haz clic derecho en la selección (o en un canal, para «las personas presentes») para añadir a todos de una vez (16 destinatarios por perfil como máximo).
 - **Compartir tus perfiles**: sección «Compartir mis perfiles» del menú Whisper. El archivo exportado contiene los nombres, la opción «anuncio forzado» y los destinatarios **del servidor actual**, **nunca las teclas**;
@@ -185,7 +186,7 @@ permisos que tú mismo tengas. El servidor lo decide todo: la interfaz solo le e
 
 ### Admin Node (en el cliente)
 
-La entrada **Admin Node** se activa para quien tenga `manage_channels` (pestaña *Canales*), `manage_groups` (pestaña *Roles y permisos*), `ban` (pestaña *Vetados*).
+La entrada **Admin Node** solo aparece para quien tenga `manage_channels` (pestaña *Canales*), `manage_groups` (pestaña *Roles y permisos*), `ban` (pestaña *Vetados*). Para añadir un canal sin abrirlo: **clic derecho** en la lista de canales → «Nuevo canal…», o en un canal → «Añadir un subcanal…» (`manage_channels`).
 - **Canales**: crear (en la raíz o bajo otro canal, hasta 8 niveles), renombrar, fijar plazas y tasa de bits, subir / bajar, anidar bajo un canal o sacarlo, eliminar, elegir el **canal de llegada**,
   reservar a roles, fijar o quitar una contraseña. Las contraseñas de los canales se **guardan con hash**: nadie puede volver a leerlas, ni siquiera un administrador. El número de un canal eliminado no se reutiliza nunca.
   No se puede eliminar el canal de llegada ni un canal que tenga subcanales; al eliminar un canal, sus ocupantes pasan al canal de llegada.

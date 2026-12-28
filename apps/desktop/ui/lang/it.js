@@ -605,4 +605,10 @@ window.OV_LANGS.it = {
   'La mise à jour a échoué : {0}': 'Aggiornamento non riuscito: {0}',
   'Le téléchargement est déjà en cours.': 'Il download è già in corso.',
   'Aucune mise à jour téléchargée.': 'Nessun aggiornamento scaricato.',
+  'Te chuchote': 'Ti sussurra',
+  'Te fait une annonce': 'Ti fa un annuncio',
+  'Tu chuchotes': 'Stai sussurrando',
+  'Tu fais une annonce': 'Stai facendo un annuncio',
+  'Nouveau salon…': 'Nuovo canale…',
+  'Ajouter un sous-salon…': 'Aggiungi un sottocanale…',
 };

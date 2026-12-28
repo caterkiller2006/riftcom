@@ -128,6 +128,7 @@ vers eux **à la place** de ton salon ; elle y revient dès que tu relâches. Tu
 - Les destinataires sont retenus par **identifiant** : pseudo changé, salon renommé, reconnexion… le profil suit. Un destinataire absent est grisé mais conservé. Ils sont propres à chaque serveur.
 - Il faut le droit `whisper`. Une **annonce forcée** demande en plus `whisper_forced` : elle est entendue **même casque coupé**, même si la personne a coupé ton émetteur chez elle,
   et s'affiche en **bandeau dans l'application** (« Annonce — Directeur de course Marc »), jamais en fenêtre par-dessus un jeu.
+- Quand quelqu'un te chuchote, son avatar est **entouré de la couleur de son rôle** dans la liste et un haut-parleur s'affiche à côté de son nom (un mégaphone pour une annonce forcée). Seuls les destinataires le voient.
 - **Raccourcis** : clic droit sur un utilisateur, un rôle ou un salon → « Chuchoter à… » pour l'ajouter à un profil ou créer un profil. **Ctrl + clic** ajoute une personne à la sélection, **Maj + clic** prend une plage :
   clic droit sur la sélection (ou sur un salon, pour « les personnes présentes ») pour tout ajouter d'un coup (16 destinataires par profil au plus).
 - **Partager ses profils** : section « Partager mes profils » du menu Whisper. Le fichier d'export contient les noms, l'option « annonce forcée » et les destinataires **du serveur courant**, **jamais les touches** ;
@@ -185,7 +186,7 @@ des permissions que l'on possède soi-même. Le serveur décide de tout : l'inte
 
 ### Admin Node (dans le client)
 
-L'entrée **Admin Node** s'allume pour qui possède `manage_channels` (onglet *Salons*), `manage_groups` (onglet *Rôles et permissions*), `ban` (onglet *Bannis*).
+L'entrée **Admin Node** n'apparaît que pour qui possède `manage_channels` (onglet *Salons*), `manage_groups` (onglet *Rôles et permissions*), `ban` (onglet *Bannis*). Pour ajouter un salon sans l'ouvrir : **clic droit** dans la liste des salons → « Nouveau salon… », ou sur un salon → « Ajouter un sous-salon… » (`manage_channels`).
 - **Salons** : créer (à la racine ou sous un autre salon, jusqu'à 8 niveaux), renommer, régler places et débit, monter / descendre, ranger sous un salon ou en sortir, supprimer, choisir le **salon d'arrivée**,
   réserver à des rôles, définir ou retirer un mot de passe. Les mots de passe de salon sont **enregistrés hachés** : personne ne peut les relire, pas même un administrateur. Un numéro de salon supprimé n'est jamais réutilisé.
   On ne supprime pas le salon d'arrivée, ni un salon qui a des sous-salons ; supprimer un salon renvoie ses occupants au salon d'arrivée.
