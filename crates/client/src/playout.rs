@@ -34,7 +34,7 @@ type StreamKey = (u32, bool);
 /// Réglages locaux par locuteur (ne concernent que ce que NOUS entendons).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct UserPref {
-    /// 1.0 = volume d'origine ; jusqu'à 2.0.
+    /// Position du curseur : 1.0 = volume d'origine ; jusqu'à 2.0 (voir `amplitude`).
     pub gain: f32,
     pub muted: bool,
 }
@@ -45,6 +45,35 @@ impl Default for UserPref {
     }
 }
 
+/// Le signal est multiplié par ceci. Jusqu'à 100 %, c'est proportionnel ; au-delà, on monte en décibels jusqu'à +10 dB à 200 %,
+/// ce que l'oreille perçoit comme « deux fois plus fort » (doubler le signal, +6 dB, s'entend à peine).
+fn amplitude(gain: f32) -> f32 {
+    if gain <= 1.0 { gain } else { 10f32.powf((gain - 1.0) * BOOST_DB / 20.0) }
+}
+const BOOST_DB: f32 = 10.0;
+
+/// Limiteur de sortie : quand la somme dépasse le plafond, on baisse le volume un instant au lieu d'écrêter (grésillement).
+#[derive(Default)]
+struct Limiter {
+    /// Crête récente ; monte aussitôt, redescend en ~200 ms.
+    envelope: f32,
+}
+
+impl Limiter {
+    const CEILING: f32 = 0.97;
+    const RELEASE_SAMPLES: f32 = 0.2 * crate::codec::SAMPLE_RATE as f32;
+
+    fn process(&mut self, out: &mut [f32]) {
+        let decay = (-1.0 / Self::RELEASE_SAMPLES).exp();
+        for o in out.iter_mut() {
+            self.envelope = o.abs().max(self.envelope * decay);
+            if self.envelope > Self::CEILING {
+                *o *= Self::CEILING / self.envelope;
+            }
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct Playout {
     streams: HashMap<StreamKey, Stream>,
@@ -52,6 +81,7 @@ pub struct Playout {
     prefs: HashMap<u32, UserPref>,
     /// Volume général de sortie (0.0 à 1.0) ; `None` = plein volume.
     master: Option<f32>,
+    limiter: Limiter,
 }
 
 impl Playout {
@@ -195,9 +225,9 @@ impl Playout {
         out.fill(0.0);
         let prefs = &self.prefs;
         for (session, s) in self.streams.iter_mut() {
-            // Une annonce forcée ignore volume et sourdine locaux du locuteur (le volume général reste celui de l'utilisateur).
-            let pref = if s.forced { UserPref::default() } else { prefs.get(&session.0).copied().unwrap_or_default() };
-            let gain = if pref.muted { 0.0 } else { pref.gain };
+            let pref = prefs.get(&session.0).copied().unwrap_or_default();
+            // Une annonce forcée ignore la sourdine locale et s'entend au moins à 100 % (le volume général reste celui de l'utilisateur).
+            let gain = amplitude(if s.forced { pref.gain.max(1.0) } else if pref.muted { 0.0 } else { pref.gain });
             // Fin de prise de parole : on vide ce qui reste même sous le seuil de pré-tampon.
             if !s.playing && !s.queue.is_empty() && s.last_rx.elapsed() > FLUSH_AFTER {
                 s.playing = true;
@@ -217,8 +247,9 @@ impl Playout {
         }
         let master = self.master.unwrap_or(1.0);
         for o in out.iter_mut() {
-            *o = (*o * master).clamp(-1.0, 1.0);
+            *o *= master;
         }
+        self.limiter.process(out);
     }
 
     /// Retire les locuteurs silencieux depuis longtemps.
@@ -323,6 +354,56 @@ mod tests {
         let mut p = Playout::new();
         p.set_user_gain(7, 9.0);
         assert_eq!(p.user_pref(7).gain, 2.0);
+    }
+
+    #[test]
+    fn two_hundred_percent_is_ten_decibels_louder_and_forced_announcements_keep_a_boost() {
+        let at = |gain: f32, forced: bool| {
+            let mut p = Playout::new();
+            p.set_user_gain(1, gain);
+            p.streams.clear();
+            let pk = packets(1);
+            for i in 0..4u32 {
+                p.on_whisper(1, i, forced, &pk[0], Instant::now());
+            }
+            let mut out = vec![0f32; FRAME];
+            p.mix(&mut out);
+            (out.iter().map(|v| v * v).sum::<f32>() / FRAME as f32).sqrt()
+        };
+        let db = |a: f32, b: f32| 20.0 * (a / b).log10();
+        let base = at(1.0, false);
+        assert!((db(at(1.5, false), base) - 5.0).abs() < 0.2);
+        assert!((db(at(2.0, false), base) - 10.0).abs() < 0.6, "{}", db(at(2.0, false), base));
+        assert!((db(at(0.0, true), base)).abs() < 0.1, "annonce forcée : au moins 100 %");
+        assert!((db(at(1.5, true), base) - 5.0).abs() < 0.2, "annonce forcée : garde un volume augmenté");
+    }
+
+    #[test]
+    fn the_limiter_prevents_clipping_without_touching_normal_levels() {
+        let sine = |amp: f32| -> Vec<f32> { (0..48_000).map(|i| amp * (2.0 * std::f32::consts::PI * 220.0 * i as f32 / 48_000.0).sin()).collect() };
+        // Distorsion : ce qui reste une fois retirée la sinusoïde d'origine, sur la dernière demi-seconde.
+        let distortion = |v: &[f32]| {
+            let r = sine(1.0);
+            let (v, r) = (&v[24_000..], &r[24_000..]);
+            let k = v.iter().zip(r).map(|(a, b)| a * b).sum::<f32>() / r.iter().map(|b| b * b).sum::<f32>();
+            let rest = v.iter().zip(r).map(|(a, b)| (a - k * b).powi(2)).sum::<f32>();
+            (rest / v.iter().map(|a| a * a).sum::<f32>()).sqrt()
+        };
+        let mut calm = sine(0.9);
+        Limiter::default().process(&mut calm);
+        assert_eq!(calm, sine(0.9), "sous le plafond : aucun changement");
+        let mut loud = sine(3.0);
+        let mut l = Limiter::default();
+        loud.chunks_mut(480).for_each(|c| l.process(c)); // par blocs de 10 ms, comme en vrai
+        assert!(loud.iter().all(|v| v.abs() <= Limiter::CEILING + 1e-4));
+        let clipped: Vec<f32> = sine(3.0).iter().map(|v| v.clamp(-1.0, 1.0)).collect();
+        let (new, old) = (distortion(&loud), distortion(&clipped));
+        eprintln!("distorsion : limiteur {:.2} %, écrêtage {:.2} %", new * 100.0, old * 100.0);
+        assert!(new < 0.02 && old > 0.15, "{new} / {old}");
+        // Après la pointe, le niveau normal revient en moins d'une seconde.
+        let mut after = sine(0.5);
+        l.process(&mut after);
+        assert!(after[43_000..].iter().fold(0f32, |m, v| m.max(v.abs())) > 0.49);
     }
 
     #[test]

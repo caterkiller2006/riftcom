@@ -102,6 +102,7 @@ mit `--log-chat` startest, und der Inhalt von Privatnachrichten nie.
 
 Klicke auf einen Kanal, um ihn zu betreten; ein Rechtsklick öffnet weitere Aktionen. Der Chat gehört zu dem Kanal, in dem du dich befindest. Die Schaltflächen unten schalten dein Mikrofon und dein Headset stumm (der Server
 sieht das: Neben deinem Namen erscheint ein Symbol). Ist ein Kanal passwortgeschützt, wird das Passwort beim Betreten abgefragt (ein Schloss zeigt es an).
+Die **Lautstärke jeder Person** (0 bis 200 %) stellst du rechts im Inspektor ein; sie wird auf diesem Computer gespeichert. Bei 200 % klingt die Person etwa doppelt so laut.
 Wenn dich jemand **auf seiner Seite stummschaltet**, wirst du benachrichtigt (Symbol und Meldung); nur du weißt es, der Server speichert nichts.
 
 ### Übertragungsmodus, Mikrofon und Tastenkürzel (Einstellungen)
@@ -127,7 +128,7 @@ Menü **Whisper**. Ein **Profil** verbindet eine **Taste** (deiner Wahl) mit **E
 **statt** an deinen Kanal an sie; sobald du loslässt, kehrt sie dorthin zurück. Du kannst 8 Profile haben, jedes mit einer anderen Taste (und anders als die Push-to-Talk-Taste).
 - Empfänger werden über ihre **Kennung** gespeichert: Spitzname geändert, Kanal umbenannt, Wiederverbindung … das Profil folgt. Ein abwesender Empfänger wird ausgegraut, aber behalten. Sie gelten jeweils für einen Server.
 - Du brauchst die Berechtigung `whisper`. Eine **erzwungene Durchsage** braucht zusätzlich `whisper_forced`: Sie ist **auch bei stummgeschaltetem Headset** zu hören, auch wenn die Person deinen Sender auf ihrer Seite stummgeschaltet hat,
-  und erscheint als **Banner innerhalb der Anwendung** („Durchsage — Rennleiter Marc“), nie als Fenster über einem Spiel.
+  und erscheint als **Banner innerhalb der Anwendung** („Durchsage — Rennleiter Marc“), nie als Fenster über einem Spiel. Die lokale Lautstärke des Sprechers wird ignoriert: Die Durchsage ist mit mindestens 100 % zu hören.
 - Wenn dir jemand zuflüstert, ist sein Avatar in der Liste **in der Farbe seiner Rolle umrandet** und neben dem Namen erscheint ein Lautsprecher (ein Megafon bei einer erzwungenen Durchsage). Nur die Empfänger sehen das.
 - **Abkürzungen**: Rechtsklick auf einen Benutzer, eine Rolle oder einen Kanal → „Flüstern an …“, um ihn einem Profil hinzuzufügen oder ein Profil zu erstellen. **Strg + Klick** fügt der Auswahl eine Person hinzu, **Umschalt + Klick** wählt einen Bereich:
   Rechtsklick auf die Auswahl (oder auf einen Kanal, für „die anwesenden Personen“), um alle auf einmal hinzuzufügen (höchstens 16 Empfänger pro Profil).
@@ -344,7 +345,7 @@ Die Statusfarben (Grün verbunden, Bernstein Warnung, Rot Fehler) behalten in je
 | `riftcom_server.key` | Datenordner des Servers | die Identität des Servers: Ohne sie sieht jeder Client einen **anderen Fingerabdruck**, und Identitäten (Rollen, Sperren) werden nicht mehr erkannt. **Sichere sie, gib sie nie weiter.** |
 | `riftcom_channels.json`, `riftcom_groups.json`, `riftcom_identities.json` | Datenordner des Servers | Kanäle, Rollen, wer was hat, Sperren. |
 | `riftcom_api_<Name>_<…>.key` | Datenordner des Servers | Identität jedes API-Schlüssels der Server-Anwendung (trägt dessen Rolle: geheim; wird gelöscht, wenn der Schlüssel entfernt wird). `riftcom_api.key` ist die von `riftcom-ctl` / dem eigenständigen `riftcom-api` verwendete. |
-| `settings.json`, `known_servers.txt` | `%APPDATA%\Riftcom` (Client) | Einstellungen und vertrauenswürdige Fingerabdrücke. Es wird dort kein Passwort gespeichert. |
+| `settings.json`, `known_servers.txt`, `volumes.json` | `%APPDATA%\Riftcom` (Client) | Einstellungen, vertrauenswürdige Fingerabdrücke und die für jede Person gewählte Lautstärke. Es wird dort kein Passwort gespeichert. |
 
 Das Deinstallieren löscht diese Ordner **nie**.
 

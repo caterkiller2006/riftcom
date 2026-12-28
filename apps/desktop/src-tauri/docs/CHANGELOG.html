@@ -20,10 +20,17 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.29.0</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
+<header class="top"><strong>Riftcom 0.29.1</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
 <h1 id="journal-des-changements">Journal des changements</h1>
 <p>Numérotation : <code>0.&lt;jalon&gt;.&lt;correctif&gt;</code>. Le numéro de <strong>protocole</strong> réseau est indépendant : un client et un serveur ne se comprennent que s'il est identique.
 Quand le protocole change, <strong>mets le serveur à jour avant les clients</strong>. Le guide complet est dans <code>README</code>.</p>
+<h2 id="0291--volume-par-personne-protocole-10-inchangé">0.29.1 — volume par personne (protocole 10, inchangé)</h2>
+<ul>
+<li><strong>Volume par personne plus efficace</strong> : à 200 %, on entend la personne environ deux fois plus fort (+10 dB au lieu de +6).</li>
+<li><strong>Plus de saturation</strong> : un limiteur retient les pointes au lieu de les couper, même quand plusieurs personnes parlent fort en même temps.</li>
+<li><strong>Volume retenu</strong> pour chaque personne et chaque serveur, même après une reconnexion, un redémarrage ou un changement de pseudo. Une personne réglée à 0 % est signalée dans la liste.</li>
+<li>Annonces forcées : elles s'entendent au moins à 100 %, et gardent un volume que tu aurais augmenté.</li>
+</ul>
 <h2 id="0290--chuchotements-visibles-et-petites-fenêtres-protocole-10-inchangé">0.29.0 — chuchotements visibles et petites fenêtres (protocole 10, inchangé)</h2>
 <ul>
 <li><strong>On voit qui te chuchote</strong> : son avatar est entouré de la couleur de son rôle, avec un haut-parleur à côté de son nom, ou un mégaphone pour une annonce forcée. Seuls les destinataires d'un chuchotement le voient.</li>

@@ -510,7 +510,7 @@
     const role = topRole(u);
     const roleColor = role ? readableColor(role.color) : '';
     const ring = u.whisper ? 'whisper-ring' : u.speaking && !u.muted ? 'speaking-ring' : '';
-    const flags = (u.silenced ? SILENCED : '') + (u.muted_you ? `<span class="inline-flex" title="Cette personne a coupé votre son chez elle : elle ne vous entend plus">${MUTED_YOU}</span>` : '') + (u.deafened ? HEADSET_OFF : u.muted ? MIC_OFF : '') + (u.local_muted ? '<span class="text-[9px] text-amber-400 font-mono" title="Coupé chez vous">local</span>' : '');
+    const flags = (u.silenced ? SILENCED : '') + (u.muted_you ? `<span class="inline-flex" title="Cette personne a coupé votre son chez elle : elle ne vous entend plus">${MUTED_YOU}</span>` : '') + (u.deafened ? HEADSET_OFF : u.muted ? MIC_OFF : '') + (u.local_muted ? '<span class="text-[9px] text-amber-400 font-mono" title="Coupé chez vous">local</span>' : u.volume === 0 ? '<span class="text-[9px] text-amber-400 font-mono" title="Volume à 0 chez vous">0%</span>' : '');
     return `
       <button data-action="user" data-session="${u.session}"${draggable ? ' draggable="true"' : ''} class="w-full flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-bg-elevated transition-colors ${picked ? 'bg-sky-500/15 ring-1 ring-sky-500/50' : sel ? 'bg-bg-elevated/80 ring-1 ring-border-strong' : ''}">
         <div class="flex items-center gap-2 min-w-0">
@@ -569,7 +569,7 @@
     // On ne reconstruit l'arbre que s'il a changé : sinon un clic pourrait être perdu pendant une mise à jour.
     const sig = JSON.stringify([
       st.channels, st.me, st.current_channel, S.selected, S.filter, [...S.collapsed],
-      st.users.map((u) => [u.session, u.nick, u.channel, u.muted, u.deafened, u.speaking, u.whisper, u.local_muted, u.groups, u.silenced, u.muted_you, u.avatar]),
+      st.users.map((u) => [u.session, u.nick, u.channel, u.muted, u.deafened, u.speaking, u.whisper, u.local_muted, u.volume === 0, u.groups, u.silenced, u.muted_you, u.avatar]),
       S.avatarVer, [...S.multi], st.permissions, st.my_priority,
       st.groups,
     ]);

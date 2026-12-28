@@ -3,6 +3,13 @@
 Nummerierung: `0.<Meilenstein>.<Korrektur>`. Die Nummer des Netzwerk-**Protokolls** ist unabhängig: Ein Client und ein Server verstehen sich nur, wenn sie übereinstimmt.
 Ändert sich das Protokoll, **aktualisiere zuerst den Server, dann die Clients**. Die vollständige Anleitung steht in der `README`.
 
+## 0.29.1 — Lautstärke pro Person (Protokoll 10, unverändert)
+
+- **Wirksamere Lautstärke pro Person**: Bei 200 % klingt die Person etwa doppelt so laut (+10 dB statt +6).
+- **Kein Übersteuern mehr**: Ein Limiter hält Spitzen zurück, statt sie abzuschneiden, auch wenn mehrere Personen gleichzeitig laut sprechen.
+- **Lautstärke gespeichert** für jede Person und jeden Server, auch nach einer Wiederverbindung, einem Neustart oder einem neuen Spitznamen. Eine auf 0 % gestellte Person ist in der Liste markiert.
+- Erzwungene Durchsagen: mit mindestens 100 % zu hören; eine von dir erhöhte Lautstärke bleibt erhalten.
+
 ## 0.29.0 — sichtbares Flüstern und kleine Fenster (Protokoll 10, unverändert)
 
 - **Man sieht, wer dir zuflüstert**: Der Avatar ist in der Farbe der Rolle umrandet, mit einem Lautsprecher neben dem Namen oder einem Megafon bei einer erzwungenen Durchsage. Nur die Empfänger des Flüsterns sehen das.

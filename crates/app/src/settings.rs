@@ -99,7 +99,7 @@ fn id_is_valid(kind: TargetKind, id: &str) -> bool {
     }
 }
 
-fn fingerprint_is_valid(fp: &str) -> bool {
+pub(crate) fn fingerprint_is_valid(fp: &str) -> bool {
     !fp.is_empty() && fp.len() <= 64 && fp.bytes().all(|b| b.is_ascii_hexdigit() || b == b'-')
 }
 

@@ -71,7 +71,7 @@ mémoire pendant la session et disparaît à la fermeture de l'onglet, à la dé
 ## Versions
 
 La version de l'application s'affiche sous le logo (survol : version du protocole réseau) et celle du serveur dans l'en-tête
-(« serveur v0.29.0 », si le serveur l'annonce).
+(« serveur v0.29.1 », si le serveur l'annonce).
 
 ## Publier une version (mise à jour en un clic)
 
@@ -87,8 +87,8 @@ Une compilation locale (`cargo tauri build`) n'a pas besoin de la clé : la sign
 
 ## Données
 
-`%APPDATA%\Riftcom\` : `settings.json` (pseudo, dernier serveur, périphériques audio, seuil de voix, volume)
-et `known_servers.txt` (empreintes des serveurs de confiance). Les mots de passe ne sont jamais dans ces fichiers : si tu choisis de retenir celui d'un serveur du Hub, il va dans le coffre d'identifiants de Windows.
+`%APPDATA%\Riftcom\` : `settings.json` (pseudo, dernier serveur, périphériques audio, seuil de voix, volume),
+`known_servers.txt` (empreintes des serveurs de confiance) et `volumes.json` (volume choisi pour chaque personne). Les mots de passe ne sont jamais dans ces fichiers : si tu choisis de retenir celui d'un serveur du Hub, il va dans le coffre d'identifiants de Windows.
 
 ## Modifier l'interface
 

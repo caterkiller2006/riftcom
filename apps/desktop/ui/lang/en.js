@@ -611,4 +611,5 @@ window.OV_LANGS.en = {
   'Tu fais une annonce': 'You are making an announcement',
   'Nouveau salon…': 'New channel…',
   'Ajouter un sous-salon…': 'Add a sub-channel…',
+  'Volume à 0 chez vous': 'Volume at 0 on your side',
 };

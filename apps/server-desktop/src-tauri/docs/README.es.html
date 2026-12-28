@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.29.0</strong> &nbsp;·&nbsp; <a href="README.es.html">Guía (README)</a><a href="CHANGELOG.es.html">Historial de cambios</a></header>
+<header class="top"><strong>Riftcom 0.29.1</strong> &nbsp;·&nbsp; <a href="README.es.html">Guía (README)</a><a href="CHANGELOG.es.html">Historial de cambios</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom es una alternativa <strong>gratuita, ligera y autoalojable</strong> a TeamSpeak 3: canales de voz, chat, mensajes privados, susurros, anuncios,
 roles y permisos, todo cifrado. Está escrito en Rust y se distribuye bajo la licencia MPL-2.0.</p>
@@ -107,6 +107,7 @@ con <code>--log-chat</code>, y el contenido de los mensajes privados no aparece 
 <h3 id="canales-chat-y-estado">Canales, chat y estado</h3>
 <p>Haz clic en un canal para entrar en él; clic derecho para ver más acciones. El chat es el del canal en el que estás. Los botones de abajo silencian tu micrófono y tus auriculares (el servidor
 lo ve: aparece un icono junto a tu nombre). Si un canal está protegido con contraseña, se pide al entrar (un candado lo indica).
+El <strong>volumen de cada persona</strong> (de 0 a 200 %) se ajusta en el inspector, a la derecha, y se recuerda en este ordenador. Al 200 %, se la oye aproximadamente el doble de fuerte.
 Si alguien <strong>te silencia en su equipo</strong>, se te avisa (icono y mensaje); solo lo sabes tú, el servidor no guarda nada.</p>
 <h3 id="modo-de-transmisión-micrófono-y-atajos-ajustes">Modo de transmisión, micrófono y atajos (Ajustes)</h3>
 <ul>
@@ -127,7 +128,7 @@ Los roles, los vetos y los apodos impuestos están ligados a ella: cambiar de ap
 hacia ellos <strong>en lugar de</strong> a tu canal; vuelve al canal en cuanto sueltas. Puedes tener 8 perfiles, cada uno con una tecla distinta (y distinta de la del push-to-talk).
 - Los destinatarios se recuerdan por <strong>identificador</strong>: apodo cambiado, canal renombrado, reconexión… el perfil los sigue. Un destinatario ausente aparece atenuado pero se conserva. Son propios de cada servidor.
 - Necesitas el permiso <code>whisper</code>. Un <strong>anuncio forzado</strong> necesita además <code>whisper_forced</code>: se oye <strong>incluso con los auriculares silenciados</strong>, incluso si la persona ha silenciado tu transmisor en su equipo,
-  y aparece como un <strong>aviso dentro de la aplicación</strong> («Anuncio — Director de carrera Marc»), nunca como una ventana sobre un juego.
+  y aparece como un <strong>aviso dentro de la aplicación</strong> («Anuncio — Director de carrera Marc»), nunca como una ventana sobre un juego. El volumen local del emisor se ignora: el anuncio se oye como mínimo al 100 %.
 - Cuando alguien te susurra, su avatar aparece <strong>rodeado del color de su rol</strong> en la lista y se muestra un altavoz junto a su nombre (un megáfono para un anuncio forzado). Solo lo ven los destinatarios.
 - <strong>Atajos</strong>: clic derecho en un usuario, un rol o un canal → «Susurrar a…» para añadirlo a un perfil o crear un perfil. <strong>Ctrl + clic</strong> añade a una persona a la selección, <strong>Mayús + clic</strong> selecciona un intervalo:
   haz clic derecho en la selección (o en un canal, para «las personas presentes») para añadir a todos de una vez (16 destinatarios por perfil como máximo).
@@ -434,9 +435,9 @@ Los colores de estado (verde conectado, ámbar advertencia, rojo error) conserva
 <td>identidad de cada clave de API de la aplicación de servidor (lleva su rol: es secreta; se elimina al quitar la clave). <code>riftcom_api.key</code> es la que usan <code>riftcom-ctl</code> / <code>riftcom-api</code> independiente.</td>
 </tr>
 <tr>
-<td><code>settings.json</code>, <code>known_servers.txt</code></td>
+<td><code>settings.json</code>, <code>known_servers.txt</code>, <code>volumes.json</code></td>
 <td><code>%APPDATA%\Riftcom</code> (cliente)</td>
-<td>ajustes y huellas digitales de confianza. No se guarda ninguna contraseña ahí.</td>
+<td>ajustes, huellas digitales de confianza y volumen elegido para cada persona. No se guarda ninguna contraseña ahí.</td>
 </tr>
 </tbody>
 </table>

@@ -102,6 +102,7 @@ con `--log-chat`, y el contenido de los mensajes privados no aparece nunca.
 
 Haz clic en un canal para entrar en él; clic derecho para ver más acciones. El chat es el del canal en el que estás. Los botones de abajo silencian tu micrófono y tus auriculares (el servidor
 lo ve: aparece un icono junto a tu nombre). Si un canal está protegido con contraseña, se pide al entrar (un candado lo indica).
+El **volumen de cada persona** (de 0 a 200 %) se ajusta en el inspector, a la derecha, y se recuerda en este ordenador. Al 200 %, se la oye aproximadamente el doble de fuerte.
 Si alguien **te silencia en su equipo**, se te avisa (icono y mensaje); solo lo sabes tú, el servidor no guarda nada.
 
 ### Modo de transmisión, micrófono y atajos (Ajustes)
@@ -127,7 +128,7 @@ Menú **Whisper**. Un **perfil** une una **tecla** (a tu elección) con unos **d
 hacia ellos **en lugar de** a tu canal; vuelve al canal en cuanto sueltas. Puedes tener 8 perfiles, cada uno con una tecla distinta (y distinta de la del push-to-talk).
 - Los destinatarios se recuerdan por **identificador**: apodo cambiado, canal renombrado, reconexión… el perfil los sigue. Un destinatario ausente aparece atenuado pero se conserva. Son propios de cada servidor.
 - Necesitas el permiso `whisper`. Un **anuncio forzado** necesita además `whisper_forced`: se oye **incluso con los auriculares silenciados**, incluso si la persona ha silenciado tu transmisor en su equipo,
-  y aparece como un **aviso dentro de la aplicación** («Anuncio — Director de carrera Marc»), nunca como una ventana sobre un juego.
+  y aparece como un **aviso dentro de la aplicación** («Anuncio — Director de carrera Marc»), nunca como una ventana sobre un juego. El volumen local del emisor se ignora: el anuncio se oye como mínimo al 100 %.
 - Cuando alguien te susurra, su avatar aparece **rodeado del color de su rol** en la lista y se muestra un altavoz junto a su nombre (un megáfono para un anuncio forzado). Solo lo ven los destinatarios.
 - **Atajos**: clic derecho en un usuario, un rol o un canal → «Susurrar a…» para añadirlo a un perfil o crear un perfil. **Ctrl + clic** añade a una persona a la selección, **Mayús + clic** selecciona un intervalo:
   haz clic derecho en la selección (o en un canal, para «las personas presentes») para añadir a todos de una vez (16 destinatarios por perfil como máximo).
@@ -344,7 +345,7 @@ Los colores de estado (verde conectado, ámbar advertencia, rojo error) conserva
 | `riftcom_server.key` | carpeta de datos del servidor | la identidad del servidor: sin ella, cada cliente ve una **huella digital distinta** y las identidades (roles, vetos) dejan de reconocerse. **Haz una copia, no la compartas nunca.** |
 | `riftcom_channels.json`, `riftcom_groups.json`, `riftcom_identities.json` | carpeta de datos del servidor | canales, roles, quién tiene qué, vetos. |
 | `riftcom_api_<nombre>_<…>.key` | carpeta de datos del servidor | identidad de cada clave de API de la aplicación de servidor (lleva su rol: es secreta; se elimina al quitar la clave). `riftcom_api.key` es la que usan `riftcom-ctl` / `riftcom-api` independiente. |
-| `settings.json`, `known_servers.txt` | `%APPDATA%\Riftcom` (cliente) | ajustes y huellas digitales de confianza. No se guarda ninguna contraseña ahí. |
+| `settings.json`, `known_servers.txt`, `volumes.json` | `%APPDATA%\Riftcom` (cliente) | ajustes, huellas digitales de confianza y volumen elegido para cada persona. No se guarda ninguna contraseña ahí. |
 
 Desinstalar **nunca** elimina estas carpetas.
 

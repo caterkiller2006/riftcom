@@ -20,10 +20,17 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.29.0</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
+<header class="top"><strong>Riftcom 0.29.1</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
 <h1 id="changelog">Changelog</h1>
 <p>Numbering: <code>0.&lt;milestone&gt;.&lt;fix&gt;</code>. The network <strong>protocol</strong> number is independent: a client and a server only understand each other if it is identical.
 When the protocol changes, <strong>update the server before the clients</strong>. The full guide is in <code>README</code>.</p>
+<h2 id="0291--volume-per-person-protocol-10-unchanged">0.29.1 — volume per person (protocol 10, unchanged)</h2>
+<ul>
+<li><strong>More effective volume per person</strong>: at 200%, the person sounds about twice as loud (+10 dB instead of +6).</li>
+<li><strong>No more clipping</strong>: a limiter holds back peaks instead of cutting them, even when several people speak loudly at once.</li>
+<li><strong>Volume remembered</strong> for each person and each server, even after a reconnection, a restart or a nickname change. A person set to 0% is marked in the list.</li>
+<li>Forced announcements: heard at 100% or more, keeping a volume you had raised.</li>
+</ul>
 <h2 id="0290--visible-whispers-and-small-windows-protocol-10-unchanged">0.29.0 — visible whispers and small windows (protocol 10, unchanged)</h2>
 <ul>
 <li><strong>See who is whispering to you</strong>: their avatar is ringed in the color of their role, with a speaker next to their name, or a megaphone for a forced announcement. Only the recipients of a whisper see it.</li>

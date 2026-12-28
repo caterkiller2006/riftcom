@@ -699,6 +699,43 @@ fn whisper_targets_are_kept_by_id_so_renames_and_reconnections_change_nothing() 
 }
 
 #[test]
+fn a_persons_volume_survives_their_return_a_new_nick_and_an_application_restart() {
+    let srv = start_server();
+    let h = harness("volume-kept");
+    h.connect_trusting(&srv, "david");
+    let identity = riftcom_protocol::Identity::generate();
+    let connect = |nick: &str| {
+        let s = Session::start(net::connect(&srv.addr, nick, 0, PASSWORD, &identity, "", &mut |_, _| true).unwrap(), false).unwrap();
+        assert!(s.wait_synced(Duration::from_secs(3)));
+        s
+    };
+    let volume = |s: &StateDto, id: u32| s.users.iter().find(|u| u.session == id).map(|u| u.volume);
+    let zoe = connect("zoe");
+    let id = zoe.id();
+    h.wait_state(|s| volume(s, id) == Some(100)).expect("volume d'origine");
+    h.engine.set_user_volume(id, 160).unwrap();
+    h.wait_state(|s| volume(s, id) == Some(160)).expect("volume réglé");
+
+    // Elle revient sous un autre pseudo : même volume. Une inconnue reste à 100 %.
+    drop(zoe);
+    h.wait_state(|s| s.users.len() == 1).expect("partie");
+    let zoe = connect("autre pseudo");
+    let id = zoe.id();
+    h.wait_state(|s| volume(s, id) == Some(160)).expect("volume retrouvé à son retour");
+    let other = Session::start(net::connect(&srv.addr, "zoe", 0, PASSWORD, &riftcom_protocol::Identity::generate(), "", &mut |_, _| true).unwrap(), false).unwrap();
+    let other_id = other.id();
+    h.wait_state(|s| volume(s, other_id) == Some(100)).expect("une autre personne n'hérite pas du volume");
+
+    // Enregistrer les réglages depuis l'interface n'y touche pas, et l'application relancée s'en souvient.
+    h.engine.update_settings(h.engine.settings()).unwrap();
+    let dir = h.dir.clone();
+    h.engine.shutdown();
+    let again = harness_in(dir);
+    again.connect_trusting(&srv, "david");
+    again.wait_state(|s| volume(s, id) == Some(160)).expect("volume retrouvé après redémarrage");
+}
+
+#[test]
 fn private_messages_go_to_one_person_by_id_and_are_not_echoed() {
     let srv = start_server();
     let (alice, bob, carl) = (harness("mp-alice"), harness("mp-bob"), harness("mp-carl"));

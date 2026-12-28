@@ -3,6 +3,13 @@
 Numérotation : `0.<jalon>.<correctif>`. Le numéro de **protocole** réseau est indépendant : un client et un serveur ne se comprennent que s'il est identique.
 Quand le protocole change, **mets le serveur à jour avant les clients**. Le guide complet est dans `README`.
 
+## 0.29.1 — volume par personne (protocole 10, inchangé)
+
+- **Volume par personne plus efficace** : à 200 %, on entend la personne environ deux fois plus fort (+10 dB au lieu de +6).
+- **Plus de saturation** : un limiteur retient les pointes au lieu de les couper, même quand plusieurs personnes parlent fort en même temps.
+- **Volume retenu** pour chaque personne et chaque serveur, même après une reconnexion, un redémarrage ou un changement de pseudo. Une personne réglée à 0 % est signalée dans la liste.
+- Annonces forcées : elles s'entendent au moins à 100 %, et gardent un volume que tu aurais augmenté.
+
 ## 0.29.0 — chuchotements visibles et petites fenêtres (protocole 10, inchangé)
 
 - **On voit qui te chuchote** : son avatar est entouré de la couleur de son rôle, avec un haut-parleur à côté de son nom, ou un mégaphone pour une annonce forcée. Seuls les destinataires d'un chuchotement le voient.

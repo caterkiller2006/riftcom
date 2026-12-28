@@ -102,6 +102,7 @@ con `--log-chat`, e il contenuto dei messaggi privati non vi compare mai.
 
 Clicca su un canale per entrarvi; clic destro per altre azioni. La chat è quella del canale in cui ti trovi. I pulsanti in basso disattivano il microfono e le cuffie (il server
 lo vede: accanto al tuo nome compare un'icona). Se un canale è protetto da password, questa viene chiesta all'ingresso (un lucchetto lo indica).
+Il **volume di ogni persona** (da 0 a 200%) si regola nell'ispettore, a destra, e viene ricordato su questo computer. Al 200% la si sente circa due volte più forte.
 Se qualcuno **ti disattiva dalla sua parte**, vieni avvisato (icona e messaggio); lo sai solo tu, il server non conserva nulla.
 
 ### Modalità di trasmissione, microfono e scorciatoie (Impostazioni)
@@ -127,7 +128,7 @@ Menu **Whisper**. Un **profilo** collega un **tasto** (a tua scelta) a dei **des
 a loro **al posto del** tuo canale; torna al canale appena rilasci. Puoi avere 8 profili, ciascuno con un tasto diverso (e diverso da quello del push-to-talk).
 - I destinatari sono ricordati tramite **identificatore**: nickname cambiato, canale rinominato, riconnessione… il profilo li segue. Un destinatario assente appare attenuato ma viene conservato. Sono specifici di ogni server.
 - Serve il permesso `whisper`. Un **annuncio forzato** richiede inoltre `whisper_forced`: si sente **anche con le cuffie disattivate**, anche se la persona ha disattivato il tuo trasmettitore dalla sua parte,
-  e appare come un **banner all'interno dell'applicazione** («Annuncio — Direttore di gara Marc»), mai come una finestra sopra un gioco.
+  e appare come un **banner all'interno dell'applicazione** («Annuncio — Direttore di gara Marc»), mai come una finestra sopra un gioco. Il volume locale di chi parla viene ignorato: l'annuncio si sente almeno al 100%.
 - Quando qualcuno ti sussurra, il suo avatar è **circondato dal colore del suo ruolo** nell'elenco e accanto al nome appare un altoparlante (un megafono per un annuncio forzato). Lo vedono solo i destinatari.
 - **Scorciatoie**: clic destro su un utente, un ruolo o un canale → «Sussurra a…» per aggiungerlo a un profilo o creare un profilo. **Ctrl + clic** aggiunge una persona alla selezione, **Maiusc + clic** seleziona un intervallo:
   clic destro sulla selezione (o su un canale, per «le persone presenti») per aggiungere tutti in una volta (al massimo 16 destinatari per profilo).
@@ -344,7 +345,7 @@ I colori di stato (verde connesso, ambra avviso, rosso errore) mantengono il lor
 | `riftcom_server.key` | cartella dei dati del server | l'identità del server: senza di essa, ogni client vede un'**impronta digitale diversa** e le identità (ruoli, ban) non vengono più riconosciute. **Fanne una copia, non condividerla mai.** |
 | `riftcom_channels.json`, `riftcom_groups.json`, `riftcom_identities.json` | cartella dei dati del server | canali, ruoli, chi ha cosa, ban. |
 | `riftcom_api_<nome>_<…>.key` | cartella dei dati del server | identità di ogni chiave API dell'applicazione server (porta con sé il suo ruolo: è segreta; viene eliminata quando la chiave viene rimossa). `riftcom_api.key` è quella usata da `riftcom-ctl` / `riftcom-api` autonomo. |
-| `settings.json`, `known_servers.txt` | `%APPDATA%\Riftcom` (client) | impostazioni e impronte digitali attendibili. Nessuna password vi è memorizzata. |
+| `settings.json`, `known_servers.txt`, `volumes.json` | `%APPDATA%\Riftcom` (client) | impostazioni, impronte digitali attendibili e volume scelto per ogni persona. Nessuna password vi è memorizzata. |
 
 La disinstallazione **non elimina mai** queste cartelle.
 

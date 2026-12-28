@@ -102,6 +102,7 @@ with `--log-chat`, and private-message content never does.
 
 Click a channel to join it; right-click for more actions. The chat is that of the channel you are in. The bottom buttons mute your microphone and your headset (the server
 sees it: an icon appears next to your name). If a channel is password-protected, the password is asked on entry (a padlock shows it).
+The **volume of each person** (0 to 200%) is set in the inspector, on the right, and is remembered on this computer. At 200%, they sound about twice as loud.
 If someone **mutes you on their side**, you are told (icon and message); only you know, the server keeps nothing.
 
 ### Transmit mode, microphone and shortcuts (Settings)
@@ -127,7 +128,7 @@ Roles, bans and imposed nicknames are attached to it: changing nickname, address
 to them **instead of** your channel; it returns there as soon as you release. You can have 8 profiles, each with a different key (and different from the push-to-talk key).
 - Recipients are remembered by **identifier**: nickname changed, channel renamed, reconnection… the profile follows. An absent recipient is greyed out but kept. They are specific to each server.
 - You need the `whisper` permission. A **forced announcement** also needs `whisper_forced`: it is heard **even with the headset muted**, even if the person muted your transmitter on their side,
-  and appears as a **banner inside the application** ("Announcement — Race director Marc"), never as a window over a game.
+  and appears as a **banner inside the application** ("Announcement — Race director Marc"), never as a window over a game. The sender's local volume is ignored: the announcement is heard at 100% or more.
 - When someone whispers to you, their avatar is **ringed in the color of their role** in the list and a speaker appears next to their name (a megaphone for a forced announcement). Only the recipients see it.
 - **Shortcuts**: right-click a user, a role or a channel → "Whisper to…" to add it to a profile or create a profile. **Ctrl + click** adds a person to the selection, **Shift + click** takes a range:
   right-click the selection (or a channel, for "the people present") to add everyone at once (16 recipients per profile at most).
@@ -344,7 +345,7 @@ The status colours (green connected, amber warning, red error) keep their meanin
 | `riftcom_server.key` | server data folder | the server's identity: without it, every client sees a **different fingerprint** and identities (roles, bans) are no longer recognised. **Back it up, never share it.** |
 | `riftcom_channels.json`, `riftcom_groups.json`, `riftcom_identities.json` | server data folder | channels, roles, who has what, bans. |
 | `riftcom_api_<name>_<…>.key` | server data folder | identity of each API key of the server application (carries its role: secret; deleted when the key is removed). `riftcom_api.key` is the one used by `riftcom-ctl` / standalone `riftcom-api`. |
-| `settings.json`, `known_servers.txt` | `%APPDATA%\Riftcom` (client) | settings and trusted fingerprints. No password is stored there. |
+| `settings.json`, `known_servers.txt`, `volumes.json` | `%APPDATA%\Riftcom` (client) | settings, trusted fingerprints and the volume chosen for each person. No password is stored there. |
 
 Uninstalling **never** deletes these folders.
 

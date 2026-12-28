@@ -23,6 +23,7 @@ use serde::Deserialize;
 
 use crate::dto::*;
 use crate::ptt::{self, KeySource, PttWatcher, SystemKeys};
+use crate::volumes::Volumes;
 use crate::settings::Settings;
 
 type Emit = Arc<dyn Fn(UiEvent) + Send + Sync>;
@@ -66,6 +67,8 @@ struct Shared {
     emit: Emit,
     cfg: EngineConfig,
     settings: Mutex<Settings>,
+    /// Volume choisi pour chaque personne, par serveur.
+    volumes: Mutex<Volumes>,
     session: Mutex<Option<Arc<Session>>>,
     server_label: Mutex<String>,
     trust_reply: Mutex<Option<Sender<bool>>>,
@@ -106,10 +109,12 @@ impl Engine {
         let initial_ptt = settings.effective_ptt_key();
         let initial_whisper_keys = settings.whisper_keys();
         let initial_shortcuts = settings.shortcuts();
+        let volumes = Volumes::load(&cfg.config_dir);
         let shared = Arc::new(Shared {
             emit: Arc::new(emit),
             cfg,
             settings: Mutex::new(settings),
+            volumes: Mutex::new(volumes),
             session: Mutex::new(None),
             server_label: Mutex::new(String::new()),
             trust_reply: Mutex::new(None),
@@ -361,8 +366,16 @@ impl Engine {
         Ok(())
     }
 
+    /// Volume d'une personne (0 à 200 %), retenu pour ses prochaines venues sur ce serveur.
     pub fn set_user_volume(&self, session: u32, percent: u32) -> Result<(), String> {
-        self.session()?.set_user_volume(session, percent);
+        let current = self.session()?;
+        current.set_user_volume(session, percent);
+        if let Some(uid) = current.snapshot().users.get(&session).map(|u| u.uid) {
+            let mut volumes = lock(&self.shared.volumes);
+            if volumes.set(current.server_fingerprint(), uid, percent) {
+                let _ = volumes.save(&self.shared.cfg.config_dir); // échec d'écriture : le volume vaut pour cette connexion
+            }
+        }
         self.shared.dirty.store(true, Ordering::Relaxed);
         Ok(())
     }
@@ -573,6 +586,8 @@ struct Running {
     last_speaking: HashSet<u32>,
     last_self_speaking: bool,
     last_whisperers: Vec<(u32, bool)>,
+    /// Sessions dont le volume retenu a déjà été rétabli.
+    volumes_applied: HashSet<u32>,
     last_state_emit: Instant,
     last_mic_emit: Instant,
     last_periodic: Instant,
@@ -820,6 +835,7 @@ fn do_connect(shared: &Arc<Shared>, req: ConnectRequest, restore: Option<Restore
         last_speaking: HashSet::new(),
         last_self_speaking: false,
         last_whisperers: Vec::new(),
+        volumes_applied: HashSet::new(),
         last_state_emit: now - STATE_THROTTLE,
         last_mic_emit: now,
         last_periodic: now,
@@ -983,6 +999,20 @@ fn refresh_whisper_targets(shared: &Shared, r: &Running) {
     }
 }
 
+/// Rétablit le volume retenu de chaque personne qui vient d'apparaître (à notre connexion ou à son retour).
+fn restore_volumes(shared: &Shared, r: &mut Running) {
+    let st = r.session.snapshot();
+    r.volumes_applied.retain(|s| st.users.contains_key(s));
+    let volumes = lock(&shared.volumes);
+    for u in st.users.values() {
+        if u.session != st.me && r.volumes_applied.insert(u.session) {
+            if let Some(percent) = volumes.get(r.session.server_fingerprint(), u.uid) {
+                r.session.set_user_volume(u.session, percent);
+            }
+        }
+    }
+}
+
 fn current_announcement(r: &Running, state: &StateDto) -> Option<AnnouncementDto> {
     let (session, at) = r.announce?;
     if at.elapsed() >= ANNOUNCE_LINGER {
@@ -1004,6 +1034,7 @@ impl Running {
 fn emit_state(shared: &Shared, r: &mut Running) {
     r.session.apply_channel_bitrate();
     refresh_whisper_targets(shared, r);
+    restore_volumes(shared, r);
     let mut state = build_state(shared, &r.session);
     sync_whispers(shared, r);
     state.whispers = r.whisper_status.clone();

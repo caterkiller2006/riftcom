@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.29.0</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
+<header class="top"><strong>Riftcom 0.29.1</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom is a <strong>free, lightweight, self-hostable</strong> alternative to TeamSpeak 3: voice channels, chat, private messages, whispers, announcements,
 roles and permissions, all encrypted. It is written in Rust and released under the MPL-2.0 licence.</p>
@@ -107,6 +107,7 @@ with <code>--log-chat</code>, and private-message content never does.</p>
 <h3 id="channels-chat-and-status">Channels, chat and status</h3>
 <p>Click a channel to join it; right-click for more actions. The chat is that of the channel you are in. The bottom buttons mute your microphone and your headset (the server
 sees it: an icon appears next to your name). If a channel is password-protected, the password is asked on entry (a padlock shows it).
+The <strong>volume of each person</strong> (0 to 200%) is set in the inspector, on the right, and is remembered on this computer. At 200%, they sound about twice as loud.
 If someone <strong>mutes you on their side</strong>, you are told (icon and message); only you know, the server keeps nothing.</p>
 <h3 id="transmit-mode-microphone-and-shortcuts-settings">Transmit mode, microphone and shortcuts (Settings)</h3>
 <ul>
@@ -127,7 +128,7 @@ Roles, bans and imposed nicknames are attached to it: changing nickname, address
 to them <strong>instead of</strong> your channel; it returns there as soon as you release. You can have 8 profiles, each with a different key (and different from the push-to-talk key).
 - Recipients are remembered by <strong>identifier</strong>: nickname changed, channel renamed, reconnection… the profile follows. An absent recipient is greyed out but kept. They are specific to each server.
 - You need the <code>whisper</code> permission. A <strong>forced announcement</strong> also needs <code>whisper_forced</code>: it is heard <strong>even with the headset muted</strong>, even if the person muted your transmitter on their side,
-  and appears as a <strong>banner inside the application</strong> ("Announcement — Race director Marc"), never as a window over a game.
+  and appears as a <strong>banner inside the application</strong> ("Announcement — Race director Marc"), never as a window over a game. The sender's local volume is ignored: the announcement is heard at 100% or more.
 - When someone whispers to you, their avatar is <strong>ringed in the color of their role</strong> in the list and a speaker appears next to their name (a megaphone for a forced announcement). Only the recipients see it.
 - <strong>Shortcuts</strong>: right-click a user, a role or a channel → "Whisper to…" to add it to a profile or create a profile. <strong>Ctrl + click</strong> adds a person to the selection, <strong>Shift + click</strong> takes a range:
   right-click the selection (or a channel, for "the people present") to add everyone at once (16 recipients per profile at most).
@@ -434,9 +435,9 @@ The status colours (green connected, amber warning, red error) keep their meanin
 <td>identity of each API key of the server application (carries its role: secret; deleted when the key is removed). <code>riftcom_api.key</code> is the one used by <code>riftcom-ctl</code> / standalone <code>riftcom-api</code>.</td>
 </tr>
 <tr>
-<td><code>settings.json</code>, <code>known_servers.txt</code></td>
+<td><code>settings.json</code>, <code>known_servers.txt</code>, <code>volumes.json</code></td>
 <td><code>%APPDATA%\Riftcom</code> (client)</td>
-<td>settings and trusted fingerprints. No password is stored there.</td>
+<td>settings, trusted fingerprints and the volume chosen for each person. No password is stored there.</td>
 </tr>
 </tbody>
 </table>

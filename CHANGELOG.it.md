@@ -3,6 +3,13 @@
 Numerazione: `0.<tappa>.<correzione>`. Il numero di **protocollo** di rete è indipendente: un client e un server si capiscono solo se coincide.
 Quando il protocollo cambia, **aggiorna il server prima dei client**. La guida completa è nel `README`.
 
+## 0.29.1 — volume per persona (protocollo 10, invariato)
+
+- **Volume per persona più efficace**: al 200% la persona si sente circa due volte più forte (+10 dB invece di +6).
+- **Niente più saturazione**: un limitatore trattiene i picchi invece di tagliarli, anche quando più persone parlano forte insieme.
+- **Volume ricordato** per ogni persona e ogni server, anche dopo una riconnessione, un riavvio o un cambio di nickname. Una persona impostata allo 0% è segnalata nell'elenco.
+- Annunci forzati: si sentono almeno al 100% e mantengono un volume che hai aumentato.
+
 ## 0.29.0 — sussurri visibili e finestre piccole (protocollo 10, invariato)
 
 - **Si vede chi ti sussurra**: il suo avatar è circondato dal colore del suo ruolo, con un altoparlante accanto al nome, o un megafono per un annuncio forzato. Lo vedono solo i destinatari del sussurro.

@@ -102,6 +102,7 @@ avec `--log-chat`, et jamais celui des messages privés.
 
 Clic sur un salon pour y entrer ; clic droit pour plus d'actions. Le chat est celui du salon où tu es. Les boutons du bas coupent ton micro et ton casque (le serveur
 le voit : une icône s'affiche près de ton nom). Si un salon est protégé par un mot de passe, il est demandé à l'entrée (un cadenas le signale).
+Le **volume de chaque personne** (0 à 200 %) se règle dans l'inspecteur, à droite, et reste retenu sur cet ordinateur. À 200 %, on l'entend environ deux fois plus fort.
 Si quelqu'un **coupe ton son de son côté**, tu en es averti (icône et message) ; seul toi le sais, le serveur ne retient rien.
 
 ### Mode d'émission, micro et raccourcis (Réglages)
@@ -127,7 +128,7 @@ Menu **Whisper**. Un **profil** associe une **touche** (au choix) à des **desti
 vers eux **à la place** de ton salon ; elle y revient dès que tu relâches. Tu peux avoir 8 profils, chacun avec une touche différente (et différente de celle du push-to-talk).
 - Les destinataires sont retenus par **identifiant** : pseudo changé, salon renommé, reconnexion… le profil suit. Un destinataire absent est grisé mais conservé. Ils sont propres à chaque serveur.
 - Il faut le droit `whisper`. Une **annonce forcée** demande en plus `whisper_forced` : elle est entendue **même casque coupé**, même si la personne a coupé ton émetteur chez elle,
-  et s'affiche en **bandeau dans l'application** (« Annonce — Directeur de course Marc »), jamais en fenêtre par-dessus un jeu.
+  et s'affiche en **bandeau dans l'application** (« Annonce — Directeur de course Marc »), jamais en fenêtre par-dessus un jeu. Le volume local de l'émetteur est ignoré : l'annonce s'entend au moins à 100 %.
 - Quand quelqu'un te chuchote, son avatar est **entouré de la couleur de son rôle** dans la liste et un haut-parleur s'affiche à côté de son nom (un mégaphone pour une annonce forcée). Seuls les destinataires le voient.
 - **Raccourcis** : clic droit sur un utilisateur, un rôle ou un salon → « Chuchoter à… » pour l'ajouter à un profil ou créer un profil. **Ctrl + clic** ajoute une personne à la sélection, **Maj + clic** prend une plage :
   clic droit sur la sélection (ou sur un salon, pour « les personnes présentes ») pour tout ajouter d'un coup (16 destinataires par profil au plus).
@@ -344,7 +345,7 @@ Les couleurs d'état (vert connecté, ambre attention, rouge erreur) gardent leu
 | `riftcom_server.key` | dossier de données du serveur | l'identité du serveur : sans elle, tous les clients voient une **empreinte différente** et les identités (rôles, bans) ne sont plus reconnues. **À sauvegarder, à ne jamais partager.** |
 | `riftcom_channels.json`, `riftcom_groups.json`, `riftcom_identities.json` | dossier de données du serveur | salons, rôles, qui a quoi, bans. |
 | `riftcom_api_<nom>_<…>.key` | dossier de données du serveur | identité de chaque clé d'API de l'application serveur (porte son rôle : secrète ; supprimée quand la clé est retirée). `riftcom_api.key` est celle de `riftcom-ctl` / `riftcom-api` autonome. |
-| `settings.json`, `known_servers.txt` | `%APPDATA%\Riftcom` (client) | réglages et empreintes de confiance. Aucun mot de passe n'y figure. |
+| `settings.json`, `known_servers.txt`, `volumes.json` | `%APPDATA%\Riftcom` (client) | réglages, empreintes de confiance et volume choisi pour chaque personne. Aucun mot de passe n'y figure. |
 
 La désinstallation ne supprime **jamais** ces dossiers.
 

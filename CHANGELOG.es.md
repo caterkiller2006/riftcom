@@ -3,6 +3,13 @@
 Numeración: `0.<hito>.<corrección>`. El número de **protocolo** de red es independiente: un cliente y un servidor solo se entienden si coincide.
 Cuando cambia el protocolo, **actualiza el servidor antes que los clientes**. La guía completa está en `README`.
 
+## 0.29.1 — volumen por persona (protocolo 10, sin cambios)
+
+- **Volumen por persona más eficaz**: al 200 %, se oye a la persona aproximadamente el doble de fuerte (+10 dB en lugar de +6).
+- **Sin saturación**: un limitador contiene los picos en lugar de cortarlos, incluso cuando varias personas hablan fuerte a la vez.
+- **Volumen recordado** para cada persona y cada servidor, incluso tras una reconexión, un reinicio o un cambio de apodo. Una persona ajustada al 0 % se indica en la lista.
+- Anuncios forzados: se oyen como mínimo al 100 % y conservan un volumen que hayas aumentado.
+
 ## 0.29.0 — susurros visibles y ventanas pequeñas (protocolo 10, sin cambios)
 
 - **Se ve quién te susurra**: su avatar aparece rodeado del color de su rol, con un altavoz junto a su nombre, o un megáfono para un anuncio forzado. Solo lo ven los destinatarios del susurro.

@@ -3,6 +3,13 @@
 Numbering: `0.<milestone>.<fix>`. The network **protocol** number is independent: a client and a server only understand each other if it is identical.
 When the protocol changes, **update the server before the clients**. The full guide is in `README`.
 
+## 0.29.1 — volume per person (protocol 10, unchanged)
+
+- **More effective volume per person**: at 200%, the person sounds about twice as loud (+10 dB instead of +6).
+- **No more clipping**: a limiter holds back peaks instead of cutting them, even when several people speak loudly at once.
+- **Volume remembered** for each person and each server, even after a reconnection, a restart or a nickname change. A person set to 0% is marked in the list.
+- Forced announcements: heard at 100% or more, keeping a volume you had raised.
+
 ## 0.29.0 — visible whispers and small windows (protocol 10, unchanged)
 
 - **See who is whispering to you**: their avatar is ringed in the color of their role, with a speaker next to their name, or a megaphone for a forced announcement. Only the recipients of a whisper see it.

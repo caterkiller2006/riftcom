@@ -611,4 +611,5 @@ window.OV_LANGS.it = {
   'Tu fais une annonce': 'Stai facendo un annuncio',
   'Nouveau salon…': 'Nuovo canale…',
   'Ajouter un sous-salon…': 'Aggiungi un sottocanale…',
+  'Volume à 0 chez vous': 'Volume a 0 da te',
 };

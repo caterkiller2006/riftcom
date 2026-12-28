@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.29.0</strong> &nbsp;·&nbsp; <a href="README.de.html">Anleitung (README)</a><a href="CHANGELOG.de.html">Änderungsprotokoll</a></header>
+<header class="top"><strong>Riftcom 0.29.1</strong> &nbsp;·&nbsp; <a href="README.de.html">Anleitung (README)</a><a href="CHANGELOG.de.html">Änderungsprotokoll</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom ist eine <strong>kostenlose, schlanke, selbst hostbare</strong> Alternative zu TeamSpeak 3: Sprachkanäle, Chat, Privatnachrichten, Flüstern, Durchsagen,
 Rollen und Berechtigungen, alles verschlüsselt. Es ist in Rust geschrieben und steht unter der MPL-2.0-Lizenz.</p>
@@ -107,6 +107,7 @@ mit <code>--log-chat</code> startest, und der Inhalt von Privatnachrichten nie.<
 <h3 id="kanäle-chat-und-status">Kanäle, Chat und Status</h3>
 <p>Klicke auf einen Kanal, um ihn zu betreten; ein Rechtsklick öffnet weitere Aktionen. Der Chat gehört zu dem Kanal, in dem du dich befindest. Die Schaltflächen unten schalten dein Mikrofon und dein Headset stumm (der Server
 sieht das: Neben deinem Namen erscheint ein Symbol). Ist ein Kanal passwortgeschützt, wird das Passwort beim Betreten abgefragt (ein Schloss zeigt es an).
+Die <strong>Lautstärke jeder Person</strong> (0 bis 200 %) stellst du rechts im Inspektor ein; sie wird auf diesem Computer gespeichert. Bei 200 % klingt die Person etwa doppelt so laut.
 Wenn dich jemand <strong>auf seiner Seite stummschaltet</strong>, wirst du benachrichtigt (Symbol und Meldung); nur du weißt es, der Server speichert nichts.</p>
 <h3 id="übertragungsmodus-mikrofon-und-tastenkürzel-einstellungen">Übertragungsmodus, Mikrofon und Tastenkürzel (Einstellungen)</h3>
 <ul>
@@ -127,7 +128,7 @@ Rollen, Sperren und auferlegte Spitznamen hängen an ihm: Spitznamen, Adresse od
 <strong>statt</strong> an deinen Kanal an sie; sobald du loslässt, kehrt sie dorthin zurück. Du kannst 8 Profile haben, jedes mit einer anderen Taste (und anders als die Push-to-Talk-Taste).
 - Empfänger werden über ihre <strong>Kennung</strong> gespeichert: Spitzname geändert, Kanal umbenannt, Wiederverbindung … das Profil folgt. Ein abwesender Empfänger wird ausgegraut, aber behalten. Sie gelten jeweils für einen Server.
 - Du brauchst die Berechtigung <code>whisper</code>. Eine <strong>erzwungene Durchsage</strong> braucht zusätzlich <code>whisper_forced</code>: Sie ist <strong>auch bei stummgeschaltetem Headset</strong> zu hören, auch wenn die Person deinen Sender auf ihrer Seite stummgeschaltet hat,
-  und erscheint als <strong>Banner innerhalb der Anwendung</strong> („Durchsage — Rennleiter Marc“), nie als Fenster über einem Spiel.
+  und erscheint als <strong>Banner innerhalb der Anwendung</strong> („Durchsage — Rennleiter Marc“), nie als Fenster über einem Spiel. Die lokale Lautstärke des Sprechers wird ignoriert: Die Durchsage ist mit mindestens 100 % zu hören.
 - Wenn dir jemand zuflüstert, ist sein Avatar in der Liste <strong>in der Farbe seiner Rolle umrandet</strong> und neben dem Namen erscheint ein Lautsprecher (ein Megafon bei einer erzwungenen Durchsage). Nur die Empfänger sehen das.
 - <strong>Abkürzungen</strong>: Rechtsklick auf einen Benutzer, eine Rolle oder einen Kanal → „Flüstern an …“, um ihn einem Profil hinzuzufügen oder ein Profil zu erstellen. <strong>Strg + Klick</strong> fügt der Auswahl eine Person hinzu, <strong>Umschalt + Klick</strong> wählt einen Bereich:
   Rechtsklick auf die Auswahl (oder auf einen Kanal, für „die anwesenden Personen“), um alle auf einmal hinzuzufügen (höchstens 16 Empfänger pro Profil).
@@ -434,9 +435,9 @@ Die Statusfarben (Grün verbunden, Bernstein Warnung, Rot Fehler) behalten in je
 <td>Identität jedes API-Schlüssels der Server-Anwendung (trägt dessen Rolle: geheim; wird gelöscht, wenn der Schlüssel entfernt wird). <code>riftcom_api.key</code> ist die von <code>riftcom-ctl</code> / dem eigenständigen <code>riftcom-api</code> verwendete.</td>
 </tr>
 <tr>
-<td><code>settings.json</code>, <code>known_servers.txt</code></td>
+<td><code>settings.json</code>, <code>known_servers.txt</code>, <code>volumes.json</code></td>
 <td><code>%APPDATA%\Riftcom</code> (Client)</td>
-<td>Einstellungen und vertrauenswürdige Fingerabdrücke. Es wird dort kein Passwort gespeichert.</td>
+<td>Einstellungen, vertrauenswürdige Fingerabdrücke und die für jede Person gewählte Lautstärke. Es wird dort kein Passwort gespeichert.</td>
 </tr>
 </tbody>
 </table>

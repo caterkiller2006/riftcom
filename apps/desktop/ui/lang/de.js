@@ -611,4 +611,5 @@ window.OV_LANGS.de = {
   'Tu fais une annonce': 'Du machst eine Durchsage',
   'Nouveau salon…': 'Neuer Kanal…',
   'Ajouter un sous-salon…': 'Unterkanal hinzufügen…',
+  'Volume à 0 chez vous': 'Lautstärke bei dir auf 0',
 };
