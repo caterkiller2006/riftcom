@@ -11,6 +11,7 @@ Quand le protocole change, **mets le serveur à jour avant les clients**. Le gui
 - **Pas de rafale** : cinquante personnes déplacées d'un coup ne donnent qu'un seul son. Casque coupé, aucun son.
 - Mets à jour le **serveur** puis les clients pour le message d'arrivée. Les clients plus anciens se connectent toujours, sans le voir.
 - **Icône blanche corrigée** : après une désinstallation puis une réinstallation, la barre des tâches affiche de nouveau l'icône de Riftcom. L'épingle, elle, est à refaire dans ce cas ; une mise à jour en un clic la conserve.
+- **Installeur** : par-dessus une version plus ancienne, il propose maintenant d'installer directement la nouvelle, sans désinstaller. Les réglages et l'épingle sont conservés.
 
 ## 0.29.1 — volume par personne (protocole 10, inchangé)
 

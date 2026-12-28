@@ -20,7 +20,7 @@ jobs:
             $conf = Get-Content "apps/$app/src-tauri/tauri.conf.json" -Raw | ConvertFrom-Json
             if (-not $conf.plugins.updater.pubkey) { throw "Clé publique absente de apps/$app/src-tauri/tauri.conf.json (plugins > updater > pubkey)." }
           }
-      - run: cargo install tauri-cli --version "^2" --locked
+      - run: cargo install tauri-cli --version "=2.13.1" --locked
       - name: Client (installeur signé pour la mise à jour en un clic)
         working-directory: apps/desktop
         env:

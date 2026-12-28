@@ -59,7 +59,14 @@
           "Italian",
           "German"
         ],
-        "installerHooks": "windows/hooks.nsh"
+        "installerHooks": "windows/hooks.nsh",
+        "customLanguageFiles": {
+          "English": "../../../deploy/windows/langues-installeur/English.nsh",
+          "French": "../../../deploy/windows/langues-installeur/French.nsh",
+          "Spanish": "../../../deploy/windows/langues-installeur/Spanish.nsh",
+          "Italian": "../../../deploy/windows/langues-installeur/Italian.nsh",
+          "German": "../../../deploy/windows/langues-installeur/German.nsh"
+        }
       }
     },
     "resources": {

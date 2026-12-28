@@ -11,6 +11,7 @@ Nummerierung: `0.<Meilenstein>.<Korrektur>`. Die Nummer des Netzwerk-**Protokoll
 - **Keine Tonsalven**: Fünfzig auf einmal verschobene Personen erzeugen nur einen Ton. Bei stummgeschaltetem Kopfhörer kein Ton.
 - Aktualisiere den **Server** und dann die Clients, um die Willkommensnachricht zu erhalten. Ältere Clients verbinden sich weiterhin, ohne sie zu sehen.
 - **Weißes Symbol behoben**: Nach Deinstallation und Neuinstallation zeigt die Taskleiste wieder das Riftcom-Symbol. In diesem Fall musst du es neu anheften; ein Ein-Klick-Update behält es bei.
+- **Installer**: Über einer älteren Version schlägt er jetzt vor, die neue direkt zu installieren, ohne zu deinstallieren. Einstellungen und angeheftetes Symbol bleiben erhalten.
 
 ## 0.29.1 — Lautstärke pro Person (Protokoll 10, unverändert)
 

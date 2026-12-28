@@ -11,6 +11,7 @@ Quando il protocollo cambia, **aggiorna il server prima dei client**. La guida c
 - **Niente raffiche**: cinquanta persone spostate in una volta producono un solo suono. Con le cuffie disattivate, nessun suono.
 - Aggiorna il **server** e poi i client per avere il messaggio di benvenuto. I client più vecchi si connettono ancora, senza vederlo.
 - **Icona bianca corretta**: dopo una disinstallazione e una nuova installazione, la barra delle applicazioni mostra di nuovo l'icona di Riftcom. In quel caso va fissata di nuovo; un aggiornamento con un clic la mantiene.
+- **Installer**: sopra una versione precedente, ora propone di installare direttamente la nuova, senza disinstallare. Impostazioni e icona fissata vengono conservate.
 
 ## 0.29.1 — volume per persona (protocollo 10, invariato)
 

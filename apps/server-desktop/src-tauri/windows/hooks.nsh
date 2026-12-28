@@ -1,3 +1,5 @@
+!include "${__FILEDIR__}\..\..\..\..\deploy\windows\mise-a-jour-par-defaut.nsh"
+
 ; Riftcom remplace OpenVox Server : l'ancienne version est fermée puis désinstallée avant l'installation.
 ; Rien n'est perdu : les réglages, l'identité et les clés (dans %APPDATA%\OpenVox Server) sont conservés et repris par Riftcom au premier lancement.
 !macro NSIS_HOOK_PREINSTALL

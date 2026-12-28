@@ -11,6 +11,7 @@ When the protocol changes, **update the server before the clients**. The full gu
 - **No bursts**: fifty people moved at once make a single sound. No sound while deafened.
 - Update the **server**, then the clients, to get the welcome message. Older clients still connect, without seeing it.
 - **Blank icon fixed**: after uninstalling and reinstalling, the taskbar shows the Riftcom icon again. In that case you need to pin it again; a one-click update keeps the pin.
+- **Installer**: over an older version, it now offers to install the new one directly, without uninstalling. Settings and the pin are kept.
 
 ## 0.29.1 — volume per person (protocol 10, unchanged)
 

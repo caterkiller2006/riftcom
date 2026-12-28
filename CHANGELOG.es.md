@@ -11,6 +11,7 @@ Cuando cambia el protocolo, **actualiza el servidor antes que los clientes**. La
 - **Sin ráfagas**: cincuenta personas movidas de golpe solo producen un sonido. Con el sonido cortado, no suena nada.
 - Actualiza el **servidor** y luego los clientes para tener el mensaje de bienvenida. Los clientes más antiguos siguen conectándose, sin verlo.
 - **Icono en blanco corregido**: tras desinstalar y volver a instalar, la barra de tareas muestra de nuevo el icono de Riftcom. En ese caso hay que volver a anclarlo; una actualización en un clic conserva el anclaje.
+- **Instalador**: sobre una versión anterior, ahora propone instalar directamente la nueva, sin desinstalar. Se conservan los ajustes y el anclaje.
 
 ## 0.29.1 — volumen por persona (protocolo 10, sin cambios)
 
