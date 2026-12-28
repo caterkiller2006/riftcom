@@ -10,7 +10,7 @@ Prérequis : les mêmes que pour le client (Rust, outils C++ de Visual Studio, `
     cd C:\riftcom\apps\server-desktop
     cargo tauri build          # installeur dans src-tauri\target\release\bundle\nsis\
 
-Résultat : `Riftcom Server_0.27.1_x64-setup.exe`. Il s'installe pour l'utilisateur courant (aucun droit d'administrateur).
+Résultat : `Riftcom Server_0.28.0_x64-setup.exe`. Il s'installe pour l'utilisateur courant (aucun droit d'administrateur).
 
 ## Premier lancement
 
@@ -28,6 +28,8 @@ sinon le port est déjà pris.
 - Icône près de l'horloge : clic gauche = fenêtre ; clic droit = Ouvrir / Changer le port… / Quitter.
 - Changer le port, le mot de passe : tableau de bord > Réglages > Appliquer. Le serveur redémarre ; les clients se reconnectent
   tout seuls. Si le nouveau port ne démarre pas (déjà pris), l'ancien réglage est conservé.
+- Mettre à jour (à partir de la 0.28.0) : bandeau du tableau de bord > Mettre à jour. S'il y a des personnes connectées, leur nombre s'affiche et rien
+  n'est coupé avant « Installer et redémarrer ». Clé de signature et publication : voir `apps/desktop/README.md`, « Publier une version ».
 - La croix de la fenêtre ne ferme pas le serveur. « Quitter » le fait (les utilisateurs sont déconnectés).
 
 ## Où sont les fichiers

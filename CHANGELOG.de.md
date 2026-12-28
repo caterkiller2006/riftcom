@@ -3,6 +3,13 @@
 Nummerierung: `0.<Meilenstein>.<Korrektur>`. Die Nummer des Netzwerk-**Protokolls** ist unabhängig: Ein Client und ein Server verstehen sich nur, wenn sie übereinstimmt.
 Ändert sich das Protokoll, **aktualisiere zuerst den Server, dann die Clients**. Die vollständige Anleitung steht in der `README`.
 
+## 0.28.0 — Server-Update mit einem Klick (Protokoll 10, unverändert)
+
+- **Server-Anwendung: Updates werden aus dem Dashboard heraus installiert.** Das Banner bietet *Aktualisieren* an: Der Download läuft, während der Server weiterarbeitet, danach wird die Anwendung installiert und startet zusammen mit dem Server neu.
+- **Niemand wird ohne deine Zustimmung getrennt**: Das Banner zeigt, wie viele Personen verbunden sind, und wartet, bis du auf *Installieren und neu starten* klickst. Ist niemand da, wird sofort installiert. Die Clients verbinden sich danach von selbst wieder.
+- Derselbe Schutz wie beim Client: Ein Installer, dessen Signatur oder Version nicht passt, wird abgelehnt.
+- Für die Server-Anwendung wird diese Version noch von Hand installiert; die folgenden brauchen nur einen Klick.
+
 ## 0.27.1 — Wartung (Protokoll 10, unverändert)
 
 - Erste Version, die das Update mit einem Klick den Clients mit 0.27.0 anbietet. Bei der Nutzung ändert sich nichts.

@@ -3,6 +3,13 @@
 Numerazione: `0.<tappa>.<correzione>`. Il numero di **protocollo** di rete è indipendente: un client e un server si capiscono solo se coincide.
 Quando il protocollo cambia, **aggiorna il server prima dei client**. La guida completa è nel `README`.
 
+## 0.28.0 — aggiornamento del server con un clic (protocollo 10, invariato)
+
+- **Applicazione server: l'aggiornamento si installa dal pannello di controllo.** Il banner propone *Aggiorna*: il download avviene mentre il server funziona, poi l'applicazione si installa e si riavvia insieme al server.
+- **Nessuno viene disconnesso senza la tua conferma**: il banner indica quante persone sono connesse e attende che tu faccia clic su *Installa e riavvia*. Se non c'è nessuno, l'installazione è immediata. I client si riconnettono poi da soli.
+- Stessa protezione del client: un installer con firma o versione non corrispondente viene rifiutato.
+- Per l'applicazione server, questa versione si installa ancora a mano; le successive richiederanno un clic.
+
 ## 0.27.1 — manutenzione (protocollo 10, invariato)
 
 - Prima versione proposta dall'aggiornamento con un clic ai client 0.27.0. Nell'uso non cambia nulla.

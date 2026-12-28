@@ -20,10 +20,17 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.27.1</strong> &nbsp;·&nbsp; <a href="README.it.html">Guida (README)</a><a href="CHANGELOG.it.html">Registro delle modifiche</a></header>
+<header class="top"><strong>Riftcom 0.28.0</strong> &nbsp;·&nbsp; <a href="README.it.html">Guida (README)</a><a href="CHANGELOG.it.html">Registro delle modifiche</a></header>
 <h1 id="registro-delle-modifiche">Registro delle modifiche</h1>
 <p>Numerazione: <code>0.&lt;tappa&gt;.&lt;correzione&gt;</code>. Il numero di <strong>protocollo</strong> di rete è indipendente: un client e un server si capiscono solo se coincide.
 Quando il protocollo cambia, <strong>aggiorna il server prima dei client</strong>. La guida completa è nel <code>README</code>.</p>
+<h2 id="0280--aggiornamento-del-server-con-un-clic-protocollo-10-invariato">0.28.0 — aggiornamento del server con un clic (protocollo 10, invariato)</h2>
+<ul>
+<li><strong>Applicazione server: l'aggiornamento si installa dal pannello di controllo.</strong> Il banner propone <em>Aggiorna</em>: il download avviene mentre il server funziona, poi l'applicazione si installa e si riavvia insieme al server.</li>
+<li><strong>Nessuno viene disconnesso senza la tua conferma</strong>: il banner indica quante persone sono connesse e attende che tu faccia clic su <em>Installa e riavvia</em>. Se non c'è nessuno, l'installazione è immediata. I client si riconnettono poi da soli.</li>
+<li>Stessa protezione del client: un installer con firma o versione non corrispondente viene rifiutato.</li>
+<li>Per l'applicazione server, questa versione si installa ancora a mano; le successive richiederanno un clic.</li>
+</ul>
 <h2 id="0271--manutenzione-protocollo-10-invariato">0.27.1 — manutenzione (protocollo 10, invariato)</h2>
 <ul>
 <li>Prima versione proposta dall'aggiornamento con un clic ai client 0.27.0. Nell'uso non cambia nulla.</li>

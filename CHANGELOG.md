@@ -3,6 +3,13 @@
 Numérotation : `0.<jalon>.<correctif>`. Le numéro de **protocole** réseau est indépendant : un client et un serveur ne se comprennent que s'il est identique.
 Quand le protocole change, **mets le serveur à jour avant les clients**. Le guide complet est dans `README`.
 
+## 0.28.0 — mise à jour en un clic du serveur (protocole 10, inchangé)
+
+- **Application serveur : la mise à jour s'installe depuis le tableau de bord.** Le bandeau propose *Mettre à jour* : le téléchargement se fait pendant que le serveur tourne, puis l'application s'installe et redémarre avec le serveur.
+- **Personne n'est coupé sans ton accord** : le bandeau indique combien de personnes sont connectées et attend que tu cliques sur *Installer et redémarrer*. S'il n'y a personne, l'installation est immédiate. Les clients se reconnectent ensuite tout seuls.
+- Même protection que le client : un installeur dont la signature ou la version ne correspond pas est refusé.
+- Pour l'application serveur, cette version s'installe encore à la main ; les suivantes se feront en un clic.
+
 ## 0.27.1 — maintenance (protocole 10, inchangé)
 
 - Première version proposée par la mise à jour en un clic aux clients 0.27.0. Rien ne change à l'utilisation.

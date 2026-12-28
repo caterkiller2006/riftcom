@@ -95,6 +95,7 @@ document.addEventListener('ov-lang', () => {
   document.querySelectorAll('[data-src]').forEach((el) => { el.textContent = t(el.dataset.src); });
   if (S.st && S.view === 'dash') renderDash();
   fillLang();
+  renderUpdate();
   if (S.firewall === false) checkFirewall();
 });
 $('d-open').addEventListener('change', () => { $('d-pass').disabled = $('d-open').checked; });
@@ -183,6 +184,7 @@ function renderDash() {
   show($('d-adminkey'), !!st.admin_token);
   if (st.admin_token) $('d-token').textContent = st.admin_token;
   $('d-ver').textContent = S.info ? t(`Riftcom Server ${S.info.version} · protocole ${S.info.protocol}`) : '';
+  if (S.update && S.update.step === 'ready') renderUpdate(); // le nombre de personnes connectées a pu changer
 }
 
 // ------------------------------------------------------------ API REST
@@ -312,14 +314,65 @@ async function checkUpdates(manual) {
     const prefix = `https://github.com/${RELEASES_REPO}/`;
     const url = typeof rel.html_url === 'string' && rel.html_url.startsWith(prefix) ? rel.html_url : `${prefix}releases/latest`;
     if (!isNewerVersion(version, current)) { say(t(`Tu as la dernière version (${current}).`)); return; }
-    S.update = { version, url };
+    if (!S.update || !S.update.step) S.update = { version, url }; // téléchargement en cours ou prêt : on garde son état
     say(t(`La version ${version} est disponible.`));
     if (manual || S.updPrefs.skipped !== version) {
-      $('d-update-msg').textContent = t(`Riftcom Server ${version} est disponible (tu as la ${current}).`);
+      renderUpdate();
       $('d-update').classList.remove('hide');
     }
   } catch (e) {
     say('Impossible de vérifier (pas de connexion ?).');
+  }
+}
+/** Personnes connectées au serveur, sans compter les programmes reliés par l'API. */
+function peopleConnected() {
+  const api = S.api ? S.api.keys.filter((k) => k.connected).length : 0;
+  return Math.max(0, S.st.connected - api);
+}
+/** Bandeau selon l'étape : rien (proposée), « download », « ready » (attend l'accord) ou « install ». */
+function renderUpdate() {
+  const u = S.update;
+  if (!u) return;
+  const busy = u.step === 'download' || u.step === 'install';
+  const n = peopleConnected();
+  const text = u.step === 'download' ? `Téléchargement de Riftcom Server ${u.version} : ${u.percent || 0} %`
+    : u.step === 'install' ? `Installation de Riftcom Server ${u.version}…`
+    : u.step !== 'ready' ? `Riftcom Server ${u.version} est disponible (tu as la ${S.info ? S.info.version : '?'}).`
+    : n === 0 ? `Riftcom Server ${u.version} est prêt. Personne n'est connecté.`
+    : n === 1 ? `Riftcom Server ${u.version} est prêt. Une personne est connectée : l'installation la déconnecte, puis son application se reconnecte toute seule.`
+    : `Riftcom Server ${u.version} est prêt. ${n} personnes sont connectées : l'installation les déconnecte, puis leur application se reconnecte toute seule.`;
+  $('d-update-msg').textContent = t(text);
+  $('d-update-go').textContent = t(u.step === 'ready' ? 'Installer et redémarrer' : canAutoUpdate() ? 'Mettre à jour' : 'Télécharger');
+  show($('d-update-go'), !busy);
+  show($('d-update-skip'), !u.step);
+  show($('d-update-later'), !busy);
+}
+const canAutoUpdate = () => !!(S.info && S.info.auto_update && !(S.update && S.update.failed));
+/** Bouton principal : télécharge puis installe ; si des personnes sont connectées, on demande avant de couper. */
+async function runUpdate() {
+  const u = S.update;
+  if (!u || u.step === 'download' || u.step === 'install') return;
+  if (!canAutoUpdate()) { invoke('open_url', { url: u.url }).catch(() => {}); return; }
+  msg($('d-update-err'), '');
+  try {
+    if (u.step !== 'ready') {
+      u.step = 'download'; u.percent = 0;
+      renderUpdate();
+      u.version = await invoke('update_download');
+      u.step = 'ready';
+      await Promise.all([refresh(), loadApi()]); // compte exact, à la seconde près
+      renderUpdate();
+      show($('d-update'), true);
+      if (peopleConnected() > 0) return;
+    }
+    u.step = 'install';
+    renderUpdate();
+    await invoke('update_install'); // le serveur s'arrête et l'application se ferme ici
+  } catch (e) {
+    u.step = ''; u.failed = true; // repli : le bouton ouvre la page de téléchargement
+    renderUpdate();
+    show($('d-update'), true);
+    msg($('d-update-err'), String(e));
   }
 }
 $('d-checkupd').addEventListener('change', () => {
@@ -327,8 +380,8 @@ $('d-checkupd').addEventListener('change', () => {
   invoke('update_prefs_set', { check: S.updPrefs.check, skipped: S.updPrefs.skipped || '' }).catch(() => {});
 });
 $('d-checkupd-now').addEventListener('click', () => checkUpdates(true));
-$('d-update-open').addEventListener('click', () => invoke('open_url', { url: S.update ? S.update.url : `https://github.com/${RELEASES_REPO}/releases/latest` }).catch(() => {}));
-$('d-update-later').addEventListener('click', () => $('d-update').classList.add('hide'));
+$('d-update-go').addEventListener('click', runUpdate);
+$('d-update-later').addEventListener('click', () => { show($('d-update'), false); msg($('d-update-err'), ''); });
 $('d-update-skip').addEventListener('click', () => {
   if (S.update) {
     S.updPrefs = { ...S.updPrefs, skipped: S.update.version };
@@ -347,6 +400,7 @@ $('d-update-skip').addEventListener('click', () => {
   setInterval(() => { if (S.view === 'dash') checkFirewall(); }, 30000);
   $('d-logs-box').addEventListener('toggle', refreshLogs);
   if (window.__TAURI__.event) {
+    window.__TAURI__.event.listen('riftcom-update', (e) => { if (S.update && S.update.step === 'download') { S.update.percent = e.payload; renderUpdate(); } });
     window.__TAURI__.event.listen('goto-settings', () => {
       if (S.view === 'dash') { $('settings').scrollIntoView({ behavior: 'smooth' }); $('d-port').focus(); }
     });

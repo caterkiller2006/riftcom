@@ -3,6 +3,13 @@
 Numbering: `0.<milestone>.<fix>`. The network **protocol** number is independent: a client and a server only understand each other if it is identical.
 When the protocol changes, **update the server before the clients**. The full guide is in `README`.
 
+## 0.28.0 — one-click server update (protocol 10, unchanged)
+
+- **Server application: updates install from the dashboard.** The banner offers *Update*: the download runs while the server keeps working, then the application installs and restarts together with the server.
+- **Nobody is cut off without your go-ahead**: the banner shows how many people are connected and waits until you click *Install and restart*. If nobody is there, it installs right away. Clients then reconnect by themselves.
+- Same protection as the client: an installer whose signature or version does not match is refused.
+- For the server application, this version is still installed by hand; the next ones take one click.
+
 ## 0.27.1 — maintenance (protocol 10, unchanged)
 
 - First version offered by the one-click update to 0.27.0 clients. Nothing changes in use.

@@ -1,5 +1,8 @@
 //! Mise à jour en un clic : télécharge l'installeur publié sur GitHub, vérifie sa signature, puis le lance.
 //!
+//! Ce module sert au client et à l'application serveur (qui l'inclut avec `#[path]`) : seuls changent `tauri.conf.json`
+//! (adresse du fichier de version) et ce qu'il faut arrêter avant d'installer.
+//!
 //! Le téléchargement et l'installation sont séparés : on peut télécharger pendant une conversation et n'installer
 //! (donc fermer l'application) que lorsque l'utilisateur le décide. Un fichier dont la signature ne correspond pas à la
 //! clé publique de `tauri.conf.json`, ou signé pour une autre version, n'est jamais lancé.

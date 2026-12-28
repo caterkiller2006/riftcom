@@ -29,6 +29,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::io;
 use std::net::{IpAddr, SocketAddr};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use channels::ChannelSpec;
@@ -204,6 +206,8 @@ pub struct Server {
     silenced: HashSet<[u8; 32]>,
     /// Images d'avatars en cours d'utilisation, par empreinte (en mémoire seulement).
     avatars: HashMap<AvatarHash, Vec<u8>>,
+    /// Nombre de clients connectés, mis à jour chaque seconde (lu par l'application serveur).
+    connected: Arc<AtomicUsize>,
 }
 
 struct JoinRequest {
@@ -269,6 +273,7 @@ impl Server {
             tokens,
             silenced: HashSet::new(),
             avatars: HashMap::new(),
+            connected: Arc::default(),
         })
     }
 
@@ -287,6 +292,11 @@ impl Server {
 
     pub fn fingerprint(&self) -> String {
         self.identity.fingerprint()
+    }
+
+    /// Compteur des clients connectés : à prendre avant `run`, il reste lisible pendant que le serveur tourne.
+    pub fn connected_counter(&self) -> Arc<AtomicUsize> {
+        self.connected.clone()
     }
 
     /// Boucle principale ; ne retourne qu'en cas d'erreur d'E/S fatale.
@@ -321,6 +331,8 @@ impl Server {
                     for session in self.prune() {
                         self.broadcast(&Control::UserLeft { session }, None, Some(session)).await;
                     }
+                    let active = self.peers.values().filter(|p| matches!(p.state, State::Active(_))).count();
+                    self.connected.store(active, Ordering::Relaxed);
                 }
             }
         }

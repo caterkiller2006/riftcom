@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Riftcom Server",
-  "version": "0.27.1",
+  "version": "0.28.0",
   "identifier": "org.riftcom.server",
   "build": {
     "frontendDist": "../ui"
@@ -22,6 +22,18 @@
     ],
     "security": {
       "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost https://api.github.com"
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEZDMDFDODhCN0U4NzdGMDkKUldRSmY0ZCtpOGdCL0xoK2I0TGNjRkdKUmM4ZFJTLzJDYXZDMGY2QXJCM25HQ1RDQlI0YkFvSmsK",
+      "endpoints": [
+        "https://github.com/caterkiller2006/riftcom/releases/latest/download/latest-server.json"
+      ],
+      "requireSignedVersion": true,
+      "windows": {
+        "installMode": "passive"
+      }
     }
   },
   "bundle": {

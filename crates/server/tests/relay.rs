@@ -1,6 +1,8 @@
 use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::net::SocketAddr;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
 use std::time::Duration;
 
 use riftcom_protocol::frame::{self, Kind};
@@ -29,6 +31,7 @@ const AFK: u32 = 6;
 struct Started {
     addr: SocketAddr,
     server_pub: [u8; 32],
+    connected: Arc<AtomicUsize>,
     /// Fichiers du registre (identités, clés de privilège) de ce serveur.
     identities: PathBuf,
     tokens: PathBuf,
@@ -57,8 +60,9 @@ async fn start_with_identity(mut cfg: Config, id: ServerIdentity) -> Started {
     let server_pub = id.public();
     let server = Server::bind("127.0.0.1:0", id, cfg).await.unwrap();
     let addr = server.local_addr().unwrap();
+    let connected = server.connected_counter();
     tokio::spawn(server.run());
-    Started { addr, server_pub, identities, tokens }
+    Started { addr, server_pub, connected, identities, tokens }
 }
 
 /// Crée une clé de privilège pour ce serveur (comme `riftcom-server token <groupe>`).
@@ -292,6 +296,29 @@ async fn muted_users_cannot_speak_and_deafened_users_do_not_hear() {
 }
 
 // ------------------------------------------------------------------ authentification (inchangé)
+
+#[tokio::test]
+async fn the_connected_counter_follows_arrivals_and_departures_but_ignores_refusals() {
+    let srv = start_with(Config { client_timeout: Duration::from_secs(2), ..with_password("secret") }).await;
+    let reaches = |n: usize| {
+        let c = srv.connected.clone();
+        async move {
+            timeout(Duration::from_secs(6), async {
+                while c.load(Ordering::Relaxed) != n {
+                    tokio::time::sleep(Duration::from_millis(50)).await;
+                }
+            })
+            .await
+            .is_ok()
+        }
+    };
+    assert_eq!(srv.connected.load(Ordering::Relaxed), 0);
+    assert!(matches!(try_join(&srv, "intrus", LOBBY, "faux").await, JoinResult::Denied(_)));
+    assert!(matches!(try_join(&srv, "alice", LOBBY, "secret").await, JoinResult::Ok(_)));
+    assert!(matches!(try_join(&srv, "bob", LOBBY, "secret").await, JoinResult::Ok(_)));
+    assert!(reaches(2).await, "deux personnes connectées, le refus ne compte pas");
+    assert!(reaches(0).await, "plus de nouvelles des clients : ils ne comptent plus");
+}
 
 #[tokio::test]
 async fn wrong_password_is_denied_and_right_one_accepted() {

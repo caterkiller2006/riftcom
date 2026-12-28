@@ -1,6 +1,6 @@
 [package]
 name = "riftcom-server-desktop"
-version = "0.27.1"
+version = "0.28.0"
 edition = "2021"
 license = "MPL-2.0"
 description = "Application serveur Riftcom pour Windows (icône dans la zone de notifications)"
@@ -12,6 +12,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-single-instance = "2"
+tauri-plugin-updater = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 riftcom-server = { path = "../../../crates/server" }

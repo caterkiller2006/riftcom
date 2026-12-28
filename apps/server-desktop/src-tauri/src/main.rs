@@ -5,6 +5,10 @@
 //! notifications le représente. Toute la logique (réglages, démarrage, changement de port, pare-feu) est dans
 //! `riftcom_server::host` (testée) ; ce fichier ne fait que relier la fenêtre, l'icône et ces fonctions.
 
+/// Mise à jour en un clic : le même module que le client (une seule vérification de signature à maintenir).
+#[path = "../../../desktop/src-tauri/src/update.rs"]
+mod update;
+
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex as StdMutex};
 
@@ -44,6 +48,29 @@ async fn sync_api(app: &AppHandle) {
     let server = running_server(app).await;
     let api = app.state::<AppState>().api.clone();
     let _ = tauri::async_runtime::spawn_blocking(move || api.lock().unwrap_or_else(|e| e.into_inner()).sync(server)).await;
+}
+
+/// Arrête l'API puis le serveur (port libéré, clients déconnectés). Dans un fil à part : la mise à jour appelle cette
+/// fonction depuis une tâche asynchrone, où attendre directement ferait planter l'application.
+fn stop_server(app: &AppHandle) {
+    let app = app.clone();
+    let _ = std::thread::spawn(move || {
+        let state = app.state::<AppState>();
+        state.api.lock().unwrap_or_else(|e| e.into_inner()).stop();
+        tauri::async_runtime::block_on(async { state.ctl.lock().await.shutdown().await });
+    })
+    .join();
+}
+
+/// Laissé juste avant une mise à jour : l'installeur relance l'application avec les mêmes arguments (donc `--hidden` si
+/// Windows l'avait lancée), or l'administrateur, qui vient de cliquer, doit revoir la fenêtre.
+fn updated_marker() -> std::path::PathBuf {
+    host::default_data_dir().join("update_installed")
+}
+
+fn before_update(app: &AppHandle) {
+    let _ = std::fs::write(updated_marker(), "");
+    stop_server(app);
 }
 
 /// Entrées du menu de l'icône (leur texte change avec la langue).
@@ -222,8 +249,8 @@ fn open_url(url: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn app_info() -> serde_json::Value {
-    serde_json::json!({ "version": env!("CARGO_PKG_VERSION"), "protocol": riftcom_server::PROTOCOL_VERSION })
+fn app_info(app: AppHandle) -> serde_json::Value {
+    serde_json::json!({ "version": env!("CARGO_PKG_VERSION"), "protocol": riftcom_server::PROTOCOL_VERSION, "auto_update": update::available(&app) })
 }
 
 fn main() {
@@ -244,10 +271,13 @@ fn main() {
             l.push_back(line.to_string());
         }
     });
-    let hidden = std::env::args().any(|a| a == "--hidden");
+    let just_updated = std::fs::remove_file(updated_marker()).is_ok(); // toujours retiré, même sans `--hidden`
+    let hidden = !just_updated && std::env::args().any(|a| a == "--hidden");
 
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(update::UpdateState::new(before_update))
         // La croix cache la fenêtre : le serveur continue de tourner. On quitte par le menu de l'icône.
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
@@ -324,6 +354,8 @@ fn main() {
             app_info,
             update_prefs_get,
             update_prefs_set,
+            update::update_download,
+            update::update_install,
             open_url,
             api_status,
             api_apply,
@@ -335,11 +367,7 @@ fn main() {
 
     app.run(|handle, event| {
         if let tauri::RunEvent::Exit = event {
-            let state = handle.state::<AppState>();
-            if let Ok(mut api) = state.api.lock() {
-                api.stop();
-            }
-            tauri::async_runtime::block_on(async { state.ctl.lock().await.shutdown().await });
+            stop_server(handle);
         }
     });
 }

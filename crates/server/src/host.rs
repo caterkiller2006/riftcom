@@ -5,6 +5,8 @@
 use std::io;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 use tokio::task::JoinHandle;
@@ -149,6 +151,7 @@ pub struct Running {
     /// Clé de privilège administrateur, uniquement au tout premier démarrage.
     pub admin_token: Option<String>,
     pub started_at: u64,
+    connected: Arc<AtomicUsize>,
     task: JoinHandle<io::Result<()>>,
 }
 
@@ -156,6 +159,11 @@ impl Running {
     /// Le serveur s'est arrêté de lui-même (erreur fatale d'E/S).
     pub fn has_stopped(&self) -> bool {
         self.task.is_finished()
+    }
+
+    /// Nombre de clients connectés (à la seconde près), connexions de l'API comprises.
+    pub fn connected(&self) -> usize {
+        if self.has_stopped() { 0 } else { self.connected.load(Ordering::Relaxed) }
     }
 
     /// Arrête le serveur et libère le port avant de rendre la main.
@@ -199,6 +207,7 @@ pub async fn start(dir: &Path, s: &HostSettings) -> io::Result<Running> {
     let addr = server.local_addr()?;
     let fingerprint = server.fingerprint();
     let admin_token = server.bootstrap_admin_token()?;
+    let connected = server.connected_counter();
     crate::log_line(&format!("Riftcom {} (protocole {}) écoute sur {addr}", env!("CARGO_PKG_VERSION"), riftcom_protocol::frame::VERSION));
     crate::log_line(&format!("Empreinte du serveur : {fingerprint}"));
     let task = tokio::spawn(async move {
@@ -208,7 +217,7 @@ pub async fn start(dir: &Path, s: &HostSettings) -> io::Result<Running> {
         }
         r
     });
-    Ok(Running { addr, fingerprint, admin_token, started_at: crate::unix_now(), task })
+    Ok(Running { addr, fingerprint, admin_token, started_at: crate::unix_now(), connected, task })
 }
 
 /// Crée une clé de privilège à usage unique pour ce rôle (le serveur en marche la prend en compte tout de suite).
@@ -462,6 +471,8 @@ pub struct Status {
     pub language: String,
     pub firewall_open: bool,
     pub started_at: Option<u64>,
+    /// Clients connectés (connexions de l'API comprises).
+    pub connected: usize,
     pub data_dir: String,
 }
 
@@ -587,6 +598,7 @@ impl Controller {
             language: self.settings.language.clone(),
             firewall_open: false,
             started_at: self.running.as_ref().map(|r| r.started_at),
+            connected: self.running.as_ref().map_or(0, |r| r.connected()),
             data_dir: self.dir.display().to_string(),
         }
     }
