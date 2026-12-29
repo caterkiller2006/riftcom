@@ -3,14 +3,14 @@
 Numbering: `0.<milestone>.<fix>`. The network **protocol** number is independent: a client and a server only understand each other if it is identical.
 When the protocol changes, **update the server before the clients**. The full guide is in `README`.
 
-## 0.32.0 — tabs, two servers at once (protocol 10, unchanged)
+## 0.32.0 — tabs, several servers at once (protocol 10, unchanged)
 
-- **Tabs**: open a second connection with the **+** button, to another server or to the same one. Each tab has its own channel and chat.
-- **Automatic microphone**: it only speaks in the active tab and stays silent in the other, which you still hear at an adjustable volume. A click or a key, even in game, switches between them.
-- **Indicators** in the other tab: someone is talking, whispering to you or has written to you.
+- **Tabs**: open more connections with the **+** button, up to eight, to other servers or to the same one. Each tab has its own channel and chat.
+- **Automatic microphone**: it only speaks in the active tab and stays silent in the others, which you still hear at an adjustable volume. A click or a key, even in game, switches between them.
+- **Indicators** in the other tabs: someone is talking, whispering to you or has written to you.
 - **New permission** `double_connection`: connect twice to the same server, in two channels. A small **2** marks the second connection. Roles with every permission already have it.
 - After a network cut, each tab takes its place back without leaving a “ghost”.
-- Update the **server** first for the double connection. Two different servers work right away.
+- Update the **server** first for the double connection. Different servers work right away.
 
 ## 0.31.0 — soundboard (protocol 10, unchanged)
 

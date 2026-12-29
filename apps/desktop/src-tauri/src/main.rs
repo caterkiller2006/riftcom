@@ -203,8 +203,8 @@ fn disconnect_tab(app: State<'_, AppState>, tab: usize) {
 }
 
 #[tauri::command]
-fn connect_twin(app: State<'_, AppState>) -> Result<(), String> {
-    app.engine.connect_twin()
+fn connect_twin(app: State<'_, AppState>, source: usize) -> Result<(), String> {
+    app.engine.connect_twin(source)
 }
 
 #[tauri::command]

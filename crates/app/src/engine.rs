@@ -1,4 +1,4 @@
-//! Le moteur : deux onglets, donc deux connexions au plus. Chaque onglet a son thread « superviseur », qui possède sa session
+//! Le moteur : plusieurs onglets, un par connexion. Chaque onglet a son thread « superviseur », qui possède sa session
 //! et ses flux audio (les flux `cpal` ne peuvent pas changer de thread) : un serveur qui ne répond pas ne fige pas l'autre. Les commandes simples (chat, muet…) agissent
 //! directement sur la `Session` ; la connexion, la déconnexion et les changements de périphériques
 //! passent par le superviseur.
@@ -30,8 +30,11 @@ use crate::sounds::{self, Gate, SoundKind, SoundSettings};
 
 type Emit = Arc<dyn Fn(UiEvent) + Send + Sync>;
 
-/// Nombre d'onglets (connexions simultanées).
-pub const TABS: usize = 2;
+/// Nombre d'onglets au plus (connexions simultanées) ; l'interface a la même limite (`MAX_TABS`).
+pub const TABS: usize = 8;
+
+/// Connexions au plus à un même serveur : il n'en garde pas davantage par personne.
+const PER_SERVER: usize = 2;
 
 /// Délai laissé à l'utilisateur pour répondre à une question d'empreinte.
 const TRUST_TIMEOUT: Duration = Duration::from_secs(120);
@@ -68,15 +71,17 @@ enum Cmd {
     Shutdown,
 }
 
-/// Où l'on en est entre les deux onglets.
+/// Où l'on en est entre les onglets.
 struct Focus {
     /// Onglet affiché : c'est à lui que s'adressent les commandes de l'interface.
     view: usize,
     /// Onglet où parle le micro. Le raccourci le change aussitôt ; l'interface suit.
     active: usize,
+    /// Onglets ouverts, dans l'ordre où l'interface les montre : le raccourci suit cet ordre.
+    order: Vec<usize>,
 }
 
-/// Ce que chaque onglet doit savoir de l'autre.
+/// Ce que chaque onglet doit savoir des autres.
 struct Tabs {
     focus: Mutex<Focus>,
     sessions: [Mutex<Option<Arc<Session>>>; TABS],
@@ -84,7 +89,7 @@ struct Tabs {
     requests: [Mutex<Option<ConnectRequest>>; TABS],
     /// Connecté, ou en train de se reconnecter.
     live: [AtomicBool; TABS],
-    /// Cet onglet est en retrait et montre le même salon que l'onglet actif : il se tait, tout y est déjà entendu.
+    /// Cet onglet est en retrait et montre un salon déjà entendu dans un autre onglet : il se tait.
     same_place: [AtomicBool; TABS],
 }
 
@@ -101,17 +106,19 @@ impl Tabs {
         lock(&self.focus).active
     }
 
-    /// Applique la répartition : le micro à l'onglet actif, l'autre en retrait à ce volume.
+    /// Applique la répartition : le micro à l'onglet actif, les autres en retrait à ce volume.
     fn apply(&self, other_volume: u32) {
         let focus = lock(&self.focus); // gardé jusqu'au bout : deux changements rapprochés ne se mélangent pas
-        let front = self.session(focus.active);
-        for tab in 0..TABS {
+        // Salons déjà entendus : l'onglet actif d'abord, puis les autres. Un salon ouvert dans deux onglets ne s'entend qu'une fois.
+        let mut heard: Vec<(String, u32)> = Vec::new();
+        for tab in std::iter::once(focus.active).chain((0..TABS).filter(|t| *t != focus.active)) {
             let Some(s) = self.session(tab) else { continue };
             let back = tab != focus.active;
-            let same = back
-                && front.as_ref().is_some_and(|f| {
-                    !f.is_deafened() && f.server_fingerprint() == s.server_fingerprint() && f.snapshot().current_channel().is_some_and(|c| Some(c) == s.snapshot().current_channel())
-                });
+            let place = s.snapshot().current_channel().map(|c| (s.server_fingerprint().to_string(), c));
+            let same = back && place.as_ref().is_some_and(|p| heard.contains(p));
+            if !s.is_deafened() {
+                heard.extend(place);
+            }
             self.same_place[tab].store(same, Ordering::Relaxed);
             s.tx_controls().set_paused(back);
             lock(&s.playout()).set_background(back.then_some(if same { 0.0 } else { other_volume as f32 / 100.0 }));
@@ -125,7 +132,7 @@ struct Shared {
     tabs: Arc<Tabs>,
     emit: Emit,
     cfg: EngineConfig,
-    // Commun aux deux onglets.
+    // Commun à tous les onglets.
     settings: Arc<Mutex<Settings>>,
     /// Volume choisi pour chaque personne, par serveur.
     volumes: Arc<Mutex<Volumes>>,
@@ -188,7 +195,7 @@ fn all_shortcuts(settings: &Settings, board: &Board) -> Vec<(ptt::Shortcut, Stri
 pub struct Engine {
     /// Un par onglet.
     tabs: Vec<Tab>,
-    /// Le premier onglet, pour tout ce qui est commun aux deux.
+    /// Le premier onglet, pour tout ce qui est commun à tous.
     shared: Arc<Shared>,
 }
 
@@ -214,7 +221,7 @@ impl Engine {
         let volumes = Volumes::load(&cfg.config_dir);
         let emit = Arc::new(emit);
         let common = Arc::new(Tabs {
-            focus: Mutex::new(Focus { view: 0, active: 0 }),
+            focus: Mutex::new(Focus { view: 0, active: 0, order: vec![0] }),
             sessions: Default::default(),
             requests: Default::default(),
             live: Default::default(),
@@ -286,6 +293,9 @@ impl Engine {
         {
             let mut focus = lock(&self.shared.tabs.focus);
             focus.view = tab;
+            if !focus.order.contains(&tab) {
+                focus.order.push(tab);
+            }
             if self.shared.tabs.live[tab].load(Ordering::Relaxed) {
                 focus.active = tab;
             }
@@ -294,7 +304,7 @@ impl Engine {
         self.touch_all();
     }
 
-    /// Passe le micro à l'autre onglet, comme le raccourci.
+    /// Passe le micro à l'onglet suivant, comme le raccourci.
     pub fn switch_mic(&self) {
         if let Some(t) = self.tabs.iter().find(|t| self.shared.tabs.session(t.shared.tab).is_some()) {
             switch_tab(&t.shared);
@@ -306,7 +316,7 @@ impl Engine {
         self.shared.tabs.active()
     }
 
-    /// Volume des salons de l'onglet en retrait (0 à 100) ; mémorisé.
+    /// Volume des salons des onglets en retrait (0 à 100) ; mémorisé.
     pub fn set_other_tab_volume(&self, percent: u32) {
         {
             let mut s = lock(&self.shared.settings);
@@ -316,17 +326,18 @@ impl Engine {
         self.shared.apply_focus();
     }
 
-    /// Connecte l'onglet affiché au même serveur que l'autre, sans redemander le mot de passe.
-    pub fn connect_twin(&self) -> Result<(), String> {
-        let other = 1 - self.shared.tabs.view();
-        let req = lock(&self.shared.tabs.requests[other]).clone().filter(|_| self.shared.tabs.session(other).is_some());
-        self.connect(req.ok_or("L'autre onglet n'est connecté à aucun serveur.")?);
+    /// Connecte l'onglet affiché au même serveur que l'onglet `source`, sans redemander le mot de passe.
+    pub fn connect_twin(&self, source: usize) -> Result<(), String> {
+        let tabs = &self.shared.tabs;
+        let req = (source < TABS && source != tabs.view() && tabs.session(source).is_some()).then(|| lock(&tabs.requests[source]).clone()).flatten();
+        self.connect(req.ok_or("Cet onglet n'est plus connecté à un serveur.")?);
         Ok(())
     }
 
     /// Ferme la connexion d'un onglet, affiché ou non.
     pub fn disconnect_tab(&self, tab: usize) {
         if let Some(t) = self.tabs.get(tab) {
+            lock(&self.shared.tabs.focus).order.retain(|t| *t != tab);
             let _ = t.cmd.send(Cmd::Disconnect);
         }
     }
@@ -1106,13 +1117,20 @@ fn do_connect(shared: &Arc<Shared>, req: ConnectRequest, restore: Option<Restore
         }
         accepted
     };
-    // Même serveur que l'autre onglet : il faut le droit d'être connecté deux fois. Vérifié avant d'envoyer quoi que ce soit,
-    // sinon le serveur fermerait l'autre connexion.
-    let other = shared.tabs.session(1 - shared.tab);
-    let mut twice = false;
+    // Même serveur qu'un autre onglet : il faut le droit d'être connecté deux fois, et jamais plus de deux. Vérifié avant
+    // d'envoyer quoi que ce soit, sinon le serveur fermerait une autre connexion.
+    let others: Vec<_> = (0..TABS).filter(|t| *t != shared.tab).filter_map(|t| shared.tabs.session(t)).collect();
+    let mut refused = None;
     let mut trust = |host: &str, key: &[u8; 32]| -> bool {
-        twice = other.as_ref().is_some_and(|o| o.server_fingerprint() == fingerprint(key) && !o.snapshot().can(perm::DOUBLE_CONNECTION));
-        !twice && trust(host, key)
+        let there: Vec<_> = others.iter().filter(|o| o.server_fingerprint() == fingerprint(key)).collect();
+        refused = if there.len() >= PER_SERVER {
+            Some("Tu as déjà deux connexions à ce serveur : c'est le maximum.")
+        } else if there.iter().any(|o| !o.snapshot().can(perm::DOUBLE_CONNECTION)) {
+            Some("Tu es déjà connecté à ce serveur dans un autre onglet, et ton rôle n'y autorise pas la connexion en double.")
+        } else {
+            None
+        };
+        refused.is_none() && trust(host, key)
     };
 
     let identity = match identity_store::load_or_create(&shared.cfg.config_dir.join("identity.key")) {
@@ -1121,9 +1139,7 @@ fn do_connect(shared: &Arc<Shared>, req: ConnectRequest, restore: Option<Restore
     };
     let conn = match net::connect(&address, &nick, 0, &req.password, &identity, &req.token, &mut trust) {
         Ok(c) => c,
-        Err(ConnectError::Untrusted) if twice => {
-            return Outcome::Fatal("Tu es déjà connecté à ce serveur dans l'autre onglet, et ton rôle n'y autorise pas la connexion en double.".into());
-        }
+        Err(ConnectError::Untrusted) if refused.is_some() => return Outcome::Fatal(refused.unwrap_or_default().into()),
         Err(e) => {
             let retryable = matches!(e, ConnectError::Io(_) | ConnectError::Timeout(_) | ConnectError::Denied(DenyReason::ServerFull));
             let msg = format!("Connexion impossible : {e}");
@@ -1140,7 +1156,7 @@ fn do_connect(shared: &Arc<Shared>, req: ConnectRequest, restore: Option<Restore
     session.tx_controls().set_gain_percent(settings.mic_gain);
     session.tx_controls().set_noise_suppression(settings.noise_suppression);
     session.set_master_volume(settings.master_volume);
-    // Avant d'ouvrir le micro : s'il parle dans l'autre onglet, rien ne doit partir d'ici, même un instant.
+    // Avant d'ouvrir le micro : s'il parle dans un autre onglet, rien ne doit partir d'ici, même un instant.
     {
         let mut focus = lock(&shared.tabs.focus);
         shared.tabs.live[shared.tab].store(true, Ordering::Relaxed);
@@ -1494,7 +1510,7 @@ fn play_pad(shared: &Shared, session: &Session, row: u8, col: u8, solo: bool) ->
     let seconds = soundboard::seconds(samples.len());
     let mut playing = lock(&shared.board_playing);
     if let Some(before) = playing.and_then(|(tab, ..)| shared.tabs.session(tab)) {
-        silence_board(&before); // un seul son à la fois, même lancé depuis l'autre onglet
+        silence_board(&before); // un seul son à la fois, même lancé depuis un autre onglet
     }
     lock(&session.playout()).set_board_sound(Some(samples.clone()));
     if !solo {
@@ -1525,7 +1541,7 @@ fn stop_board(shared: &Shared, session: Option<&Session>) {
     (shared.emit)(UiEvent::Sound(None));
 }
 
-/// Raccourci : le micro passe à l'autre onglet, s'il est ouvert.
+/// Raccourci : le micro passe à l'onglet connecté suivant, dans l'ordre affiché.
 fn switch_tab(shared: &Shared) {
     let tabs = &shared.tabs;
     // Chaque connexion surveille le clavier : une seule répond, sinon on ferait l'aller-retour.
@@ -1534,12 +1550,11 @@ fn switch_tab(shared: &Shared) {
     }
     let now = {
         let mut focus = lock(&tabs.focus);
-        let other = 1 - focus.active;
-        if !tabs.live[other].load(Ordering::Relaxed) {
-            return;
-        }
-        focus.active = other;
-        other
+        let from = focus.order.iter().position(|t| *t == focus.active).unwrap_or(0);
+        let live = |t: &usize| *t != focus.active && tabs.live[*t].load(Ordering::Relaxed);
+        let Some(next) = focus.order.iter().copied().cycle().skip(from + 1).take(focus.order.len()).find(live) else { return };
+        focus.active = next;
+        next
     };
     shared.apply_focus();
     (shared.emit)(UiEvent::TabSwitched(now));
@@ -1549,7 +1564,7 @@ fn switch_tab(shared: &Shared) {
 fn watch_board(shared: &Shared, r: &Running) {
     let Some((tab, sent, end)) = *lock(&shared.board_playing) else { return };
     if tab != shared.tab {
-        return; // l'autre onglet s'en occupe
+        return; // son onglet s'en occupe
     }
     let over = Instant::now() >= end;
     // Un son envoyé suit l'horloge de la carte son : on attend qu'il soit vraiment parti (avec une limite, si elle s'est arrêtée).

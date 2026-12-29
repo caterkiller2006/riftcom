@@ -3,14 +3,14 @@
 Numeración: `0.<hito>.<corrección>`. El número de **protocolo** de red es independiente: un cliente y un servidor solo se entienden si coincide.
 Cuando cambia el protocolo, **actualiza el servidor antes que los clientes**. La guía completa está en `README`.
 
-## 0.32.0 — pestañas, dos servidores a la vez (protocolo 10, sin cambios)
+## 0.32.0 — pestañas, varios servidores a la vez (protocolo 10, sin cambios)
 
-- **Pestañas**: abre una segunda conexión con el botón **+**, hacia otro servidor o hacia el mismo. Cada pestaña tiene su canal y su chat.
-- **Micrófono automático**: solo habla en la pestaña activa y calla en la otra, que sigues oyendo a un volumen ajustable. Un clic o una tecla, incluso en el juego, pasa de una a otra.
-- **Indicadores** en la otra pestaña: alguien habla, te susurra o te ha escrito.
+- **Pestañas**: abre otras conexiones con el botón **+**, hasta ocho, hacia otros servidores o hacia el mismo. Cada pestaña tiene su canal y su chat.
+- **Micrófono automático**: solo habla en la pestaña activa y calla en las otras, que sigues oyendo a un volumen ajustable. Un clic o una tecla, incluso en el juego, pasa de una a otra.
+- **Indicadores** en las otras pestañas: alguien habla, te susurra o te ha escrito.
 - **Nuevo permiso** `double_connection`: conectarse dos veces al mismo servidor, en dos canales. Un pequeño **2** marca la segunda conexión. Los roles con todos los permisos ya lo tienen.
 - Tras un corte, cada pestaña recupera su sitio sin dejar un «fantasma».
-- Actualiza primero el **servidor** para la conexión doble. Dos servidores distintos funcionan sin esperar.
+- Actualiza primero el **servidor** para la conexión doble. Los servidores distintos funcionan sin esperar.
 
 ## 0.31.0 — soundboard (protocolo 10, sin cambios)
 

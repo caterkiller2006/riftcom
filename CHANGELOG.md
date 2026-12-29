@@ -3,14 +3,14 @@
 Numérotation : `0.<jalon>.<correctif>`. Le numéro de **protocole** réseau est indépendant : un client et un serveur ne se comprennent que s'il est identique.
 Quand le protocole change, **mets le serveur à jour avant les clients**. Le guide complet est dans `README`.
 
-## 0.32.0 — onglets, deux serveurs à la fois (protocole 10, inchangé)
+## 0.32.0 — onglets, plusieurs serveurs à la fois (protocole 10, inchangé)
 
-- **Onglets** : ouvre une deuxième connexion avec le bouton **+**, vers un autre serveur ou vers le même. Chaque onglet a son salon et son chat.
-- **Micro automatique** : il ne parle que dans l'onglet actif et se tait dans l'autre, que tu continues d'entendre à un volume réglable. Un clic ou une touche, même en jeu, passe de l'un à l'autre.
-- **Témoins** dans l'onglet en retrait : quelqu'un parle, te chuchote ou t'a écrit.
+- **Onglets** : ouvre d'autres connexions avec le bouton **+**, jusqu'à huit, vers d'autres serveurs ou vers le même. Chaque onglet a son salon et son chat.
+- **Micro automatique** : il ne parle que dans l'onglet actif et se tait dans les autres, que tu continues d'entendre à un volume réglable. Un clic ou une touche, même en jeu, passe de l'un à l'autre.
+- **Témoins** dans les autres onglets : quelqu'un parle, te chuchote ou t'a écrit.
 - **Nouvelle permission** `double_connection` : se connecter deux fois au même serveur, dans deux salons. Un petit **2** marque la deuxième connexion. Les rôles qui ont tous les droits l'ont déjà.
 - Après une coupure, chaque onglet reprend sa place sans laisser de « fantôme ».
-- Mets à jour le **serveur** d'abord pour la connexion en double. Deux serveurs différents fonctionnent sans attendre.
+- Mets à jour le **serveur** d'abord pour la connexion en double. Des serveurs différents fonctionnent sans attendre.
 
 ## 0.31.0 — soundboard (protocole 10, inchangé)
 

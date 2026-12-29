@@ -33,6 +33,7 @@
     mic: { level: 0, speaking: false },
     levels: [],
     trust: null,
+    trustQueue: [],          // questions d'empreinte des autres onglets, posées l'une après l'autre
     pendingChannel: null,
     dragVol: false,
     dragMaster: false,
@@ -194,8 +195,8 @@
     }, 4500);
   }
 
-  // ------------------------------------------------------------------ onglets (deux connexions au plus)
-  // `S` porte l'onglet affiché ; l'autre attend dans `slots`. Changer d'onglet échange ces champs, le reste du code ne voit rien.
+  // ------------------------------------------------------------------ onglets (un par connexion)
+  // `S` porte l'onglet affiché ; les autres attendent dans `slots`. Changer d'onglet échange ces champs, le reste du code ne voit rien.
 
   const TAB_FIELDS = ['state', 'status', 'chat', 'selected', 'collapsed', 'dms', 'tab', 'dmFp', 'lastFp', 'multi', 'anchor'];
   const blankTab = () => ({
@@ -204,9 +205,12 @@
   });
   S.cur = 0;                       // onglet affiché
   S.active = 0;                    // onglet où parle le micro
-  S.open = [true, false];
-  S.slots = [null, blankTab()];
+  const MAX_TABS = 8;              // même limite que le moteur (`TABS`)
+  S.order = [0];                   // onglets ouverts, dans l'ordre affiché
+  S.slots = Array.from({ length: MAX_TABS }, (_, i) => (i ? blankTab() : null));
   const slot = (i) => (i === S.cur ? S : S.slots[i]);
+  const others = () => S.order.filter((i) => i !== S.cur).map((i) => S.slots[i]);
+  const isIdle = (t) => !t.state.connected && t.status.phase === 'disconnected';
   const isLive = (t) => t.state.connected || t.status.phase === 'reconnecting';
 
   function tabName(i) {
@@ -218,7 +222,7 @@
 
   /** `byEngine` : c'est le raccourci clavier, le micro est déjà passé à cet onglet. */
   function showTab(i, byEngine) {
-    if (i === S.cur || !S.open[i]) return;
+    if (i === S.cur || !S.order.includes(i)) return;
     // Tout ce qui est ouvert vise l'ancien onglet : le fermer évite d'agir sur le mauvais serveur.
     closeCtx();
     for (const id of ['modal-chan', 'modal-role', 'modal-move', 'modal-prompt', 'modal-password', 'modal-welcome']) $(id).classList.add('hidden');
@@ -252,10 +256,14 @@
 
   /** Ouvre l'onglet libre ; `false` s'il n'y en a plus. */
   function openServerTab() {
-    const i = S.open.indexOf(false);
-    if (i < 0) return false;
-    S.open[i] = true;
-    S.slots[i] = blankTab();
+    if (isIdle(S)) { S.view = 'voice'; render(); $('in-address').focus(); return true; } // celui-ci n'est pas connecté : autant s'en servir
+    let i = S.order.find((x) => x !== S.cur && isIdle(S.slots[x]));
+    if (i === undefined) {
+      i = S.slots.findIndex((_, x) => !S.order.includes(x));
+      if (i < 0) return false;
+      S.order.push(i);
+      S.slots[i] = blankTab();
+    }
     S.view = 'voice';
     showTab(i);
     $('in-address').value = '';
@@ -265,41 +273,55 @@
   }
 
   function closeServerTab(i) {
-    if (!S.open[0] || !S.open[1]) return;
+    const at = S.order.indexOf(i);
+    if (at < 0 || S.order.length < 2) return;
     invoke('disconnect_tab', { tab: i }).catch(errToast);
-    if (i === S.cur) showTab(1 - i);
-    S.open[i] = false;
+    if (i === S.cur) showTab(S.order[at + 1] ?? S.order[at - 1]);
+    S.order.splice(at, 1);
     S.slots[i] = blankTab();
     renderServerTabs();
     renderHub(true);
   }
 
-  // Deuxième connexion au serveur de l'autre onglet : seulement si un rôle l'autorise là-bas.
-  const mayTwin = (t) => t.state.connected && t.state.permissions.includes('double_connection');
-  function connectTwin() {
-    if (S.state.connected && !openServerTab()) return;
-    invoke('connect_twin').catch(errToast);
+  // Deux connexions au plus par serveur, et la deuxième seulement si un rôle l'autorise là-bas.
+  const onServer = (fp) => S.order.filter((i) => slot(i).state.connected && slot(i).state.server_fingerprint === fp);
+  const mayTwin = (i) => {
+    const st = slot(i).state;
+    return st.connected && st.permissions.includes('double_connection') && onServer(st.server_fingerprint).length === 1;
+  };
+  const tabFree = () => S.order.length < MAX_TABS || S.order.some((i) => isIdle(slot(i)));
+  function connectTwin(source) {
+    if (!isIdle(S) && !openServerTab()) return;
+    S.view = 'voice';
+    render();
+    invoke('connect_twin', { source }).catch(errToast);
   }
 
   const MIC_ON = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-14 0m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>';
 
-  /** L'autre onglet est dans le même salon que celui affiché : tout y est déjà vu et entendu. */
+  /** Cet onglet est dans le même salon que celui affiché : tout y est déjà vu et entendu. */
   const samePlace = (t) => S.state.connected && t.state.server_fingerprint === S.state.server_fingerprint && t.state.current_channel === S.state.current_channel;
 
   function renderServerTabs() {
-    const both = S.open[0] && S.open[1];
-    $('srv-tabs').classList.toggle('hidden', !both);
-    $('srv-tab-new').classList.toggle('hidden', both);
-    const other = S.slots[1 - S.cur];
-    const twin = both && !S.state.connected && mayTwin(other);
-    $('btn-twin').classList.toggle('hidden', !twin);
-    $('btn-twin').disabled = S.status.phase === 'connecting';
-    if (twin) $('btn-twin').textContent = OVi18n.t('Deuxième connexion à « {0} »').replace('{0}', tabName(1 - S.cur));
-    if (!both) { S.srvSig = ''; return; }
+    const many = S.order.length > 1;
+    $('srv-tabs').classList.toggle('hidden', !many);
+    $('srv-tabs').classList.toggle('many', S.order.length > 3);
+    $('srv-tab-new').classList.toggle('hidden', many);
+    $('srv-tab-add').disabled = !tabFree();
+    $('srv-tab-add').title = tabFree() ? 'Ouvrir une autre connexion dans un nouvel onglet' : 'Nombre maximal d\'onglets atteint : ferme-en un pour en ouvrir un autre';
+    // Écran de connexion : les serveurs déjà ouverts où une deuxième connexion est permise.
+    const twins = S.state.connected ? [] : S.order.filter((i) => i !== S.cur && mayTwin(i));
+    const twinHtml = twins.map((i) => `<button type="button" data-action="srv-twin" data-i="${i}" ${S.status.phase === 'connecting' ? 'disabled' : ''} class="w-full py-2 rounded-lg bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-xs text-slate-200 transition-colors truncate" title="Ouvre une deuxième connexion à ce serveur, avec les mêmes informations" translate="no">${esc(OVi18n.t('Deuxième connexion à « {0} »').replace('{0}', tabName(i)))}</button>`).join('');
+    $('twin-list').classList.toggle('hidden', !twins.length);
+    if (twinHtml !== S.twinSig) { S.twinSig = twinHtml; $('twin-list').innerHTML = twinHtml; }
+    if (!many) { S.srvSig = ''; return; }
     if (document.activeElement !== $('other-vol')) $('other-vol').value = S.settings.other_tab_volume ?? 60;
-    const html = [0, 1].map((i) => {
+    const html = S.order.map((i) => {
       const t = slot(i), st = t.state, on = i === S.cur, live = isLive(t);
       const ch = st.connected ? st.channels.find((c) => c.id === st.current_channel) : null;
+      // Onglets serrés et même serveur deux fois : le salon d'abord, sinon les deux noms coupés se ressemblent.
+      const parts = ch ? [tabName(i), ch.name] : [tabName(i)];
+      const label = (S.order.length > 3 && ch && onServer(st.server_fingerprint).length > 1 ? parts.reverse() : parts).join(' · ');
       // Témoins de l'onglet en retrait : on y parle, on m'y chuchote, on m'y a écrit.
       let sign = '';
       if (!on && st.connected) {
@@ -314,7 +336,7 @@
       return `<div class="srv-tab ${on ? 'on bg-bg-elevated' : 'hover:bg-bg-elevated'}">
         <button type="button" role="tab" aria-selected="${on}" data-action="srv-tab" data-i="${i}" class="srv-tab-main text-xs font-medium ${on ? 'text-ink' : 'text-slate-400'}">
           <span class="w-1.5 h-1.5 rounded-full shrink-0 ${dot}"></span>${mic}
-          <span class="truncate" translate="no">${esc(tabName(i))}${ch ? ` · ${esc(ch.name)}` : ''}</span>${sign}
+          <span class="truncate" translate="no" title="${esc(label)}">${esc(label)}</span>${sign}
           ${unread ? '<span class="w-2 h-2 rounded-full bg-sky-400 shrink-0" title="Nouveau message dans cet onglet"></span>' : ''}
         </button>
         <button type="button" data-action="srv-close" data-i="${i}" class="srv-tab-close text-slate-500 hover:text-rose-400" title="${live ? 'Se déconnecter et fermer cet onglet' : 'Fermer cet onglet'}">×</button>
@@ -340,7 +362,7 @@
       case 'status':
         t.status = d;
         if (d.phase === 'connecting' || d.phase === 'disconnected') { t.chat = new Map(); t.dms = new Map(); t.dmFp = ''; t.tab = 'channel'; }
-        if (d.phase === 'disconnected' && d.message !== 'Déconnecté.' && S.open[i]) toast(tabName(i), d.message, 'error');
+        if (d.phase === 'disconnected' && d.message !== 'Déconnecté.' && S.order.includes(i)) toast(tabName(i), d.message, 'error');
         break;
       case 'chat': push(d.channel, { kind: 'chat', ...d }); if (d.channel === t.state.current_channel && !samePlace(t)) t.unread = true; break;
       case 'system': push(d.channel, { kind: 'system', text: d.text, at: d.at }); break;
@@ -422,9 +444,9 @@
     if (!st.connected || !st.server_fingerprint) return;
     t.lastFp = st.server_fingerprint;
     if (t.dmFp !== st.server_fingerprint) {
-      // Autre serveur : ces identifiants n'ont plus de sens. Même serveur que l'autre onglet : les conversations sont communes.
-      const other = t === S ? S.slots[1 - S.cur] : S;
-      t.dms = other.dmFp === st.server_fingerprint && other.state.connected ? other.dms : new Map();
+      // Autre serveur : ces identifiants n'ont plus de sens. Même serveur qu'un autre onglet : les conversations sont communes.
+      const twin = [S, ...others()].find((o) => o !== t && o.dmFp === st.server_fingerprint && o.state.connected);
+      t.dms = twin ? twin.dms : new Map();
       t.tab = 'channel';
       t.dmFp = st.server_fingerprint;
     }
@@ -1041,7 +1063,7 @@
   const hide = (id) => $(id).classList.add('hidden');
 
   function showTrust(p) {
-    if (S.trust && S.trust.tab !== p.tab) { S.trustNext = p; return; } // l'autre onglet attend déjà une réponse
+    if (S.trust && S.trust.tab !== p.tab) { S.trustQueue.push(p); return; } // un autre onglet attend déjà une réponse
     S.trust = p;
     const mismatch = p.kind === 'mismatch';
     $('trust-banner').innerHTML = mismatch
@@ -1068,8 +1090,8 @@
   function answerTrust(accept) {
     hide('modal-trust');
     const { tab } = S.trust || { tab: S.cur };
-    const next = S.trustNext;
-    S.trust = S.trustNext = null;
+    const next = S.trustQueue.shift();
+    S.trust = null;
     invoke('trust_decision', { tab, accept }).catch(errToast);
     if (next) showTrust(next);
   }
@@ -2284,7 +2306,7 @@
       case 'srv-tab': showTab(Number(el.dataset.i)); break;
       case 'srv-close': closeServerTab(Number(el.dataset.i)); break;
       case 'srv-new': openServerTab(); break;
-      case 'srv-twin': connectTwin(); break;
+      case 'srv-twin': connectTwin(Number(el.dataset.i)); break;
       case 'insp-whisper': {
         const u = selectedUser();
         if (!u || u.session === S.state.me) break;
@@ -2819,10 +2841,13 @@
     const hub = S.view === 'hub';
     if (!hub) { S.hubSig = ''; return; }
     const cur = S.state.connected ? S.state.server : '';
-    const elsewhere = S.slots[1 - S.cur].state.connected ? S.slots[1 - S.cur].state.server.toLowerCase() : '';
-    const free = !(S.open[0] && S.open[1]);
-    const twin = free && mayTwin(S);
-    const sig = JSON.stringify([hubServers(), cur, elsewhere, free, twin, S.status.phase, S.settings.favorite_server, S.settings.auto_connect]);
+    // Où en est chaque serveur : l'onglet qui y est connecté, et si une deuxième connexion est possible.
+    const free = tabFree();
+    const at = hubServers().map((v) => {
+      const i = S.order.find((x) => slot(x).state.connected && slot(x).state.server.toLowerCase() === v.address.toLowerCase());
+      return i === undefined ? null : { i, twin: free && mayTwin(i), two: onServer(slot(i).state.server_fingerprint).length > 1 };
+    });
+    const sig = JSON.stringify([hubServers(), cur, at, free, S.status.phase, S.settings.favorite_server, S.settings.auto_connect]);
     if (!force && sig === S.hubSig) return;
     S.hubSig = sig;
     $('hub-save-current').classList.toggle('hidden', !(cur && !hubServers().some((v) => v.address.toLowerCase() === cur.toLowerCase())));
@@ -2834,8 +2859,8 @@
     const STAR_ON = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.7 7.3L12 17.8 5.7 21.5l1.7-7.3L2 9.5l7.1-.6z"/></svg>';
     const STAR_OFF = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linejoin="round" d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.7 7.3L12 17.8 5.7 21.5l1.7-7.3L2 9.5l7.1-.6z"/></svg>';
     $('hub-list').innerHTML = list.length ? list.map((v, i) => {
-      const mine = cur && v.address.toLowerCase() === cur.toLowerCase();
-      const here = mine || (elsewhere && v.address.toLowerCase() === elsewhere);
+      const here = at[i];
+      const twin = here && here.twin;
       const isFav = fav && v.address.toLowerCase() === fav;
       return `<div class="flex items-center justify-between gap-3 bg-bg-surface border ${here ? 'border-emerald-500/40' : 'border-border-subtle'} rounded-xl px-4 py-3">
         <div class="min-w-0 flex items-center gap-2.5">
@@ -2846,7 +2871,7 @@
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" data-action="${mine && twin ? 'srv-twin' : 'hub-connect'}" data-i="${i}" ${mine && twin ? 'title="Ouvre une deuxième connexion à ce serveur dans un nouvel onglet"' : here ? 'disabled title="Tu es déjà connecté à ce serveur"' : cur && free ? 'title="S\'ouvre dans un nouvel onglet, sans quitter le serveur actuel"' : ''} class="px-3 py-1.5 rounded-lg bg-accent-blue hover:brightness-110 text-on-accent text-[11px] font-semibold disabled:opacity-40 disabled:cursor-not-allowed">${mine && twin ? 'Deuxième connexion' : 'Se connecter'}</button>
+          <button type="button" data-action="${twin ? 'srv-twin' : 'hub-connect'}" data-i="${twin ? here.i : i}" ${twin ? 'title="Ouvre une deuxième connexion à ce serveur dans un nouvel onglet"' : here ? `disabled title="${here.two ? 'Tu as déjà deux connexions à ce serveur : c\'est le maximum.' : 'Tu es déjà connecté à ce serveur'}"` : cur && free ? 'title="S\'ouvre dans un nouvel onglet, sans quitter le serveur actuel"' : ''} class="px-3 py-1.5 rounded-lg bg-accent-blue hover:brightness-110 text-on-accent text-[11px] font-semibold disabled:opacity-40 disabled:cursor-not-allowed">${twin ? 'Deuxième connexion' : 'Se connecter'}</button>
           <button type="button" data-action="hub-edit" data-i="${i}" class="px-2.5 py-1.5 rounded-lg bg-bg-base hover:bg-bg-hover border border-border-subtle text-[11px] text-slate-200">Modifier</button>
           <button type="button" data-action="hub-del" data-i="${i}" class="px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-[11px] text-rose-300">Supprimer</button>
         </div>
@@ -2949,7 +2974,7 @@
     const cur = S.state.connected ? S.state.server : '';
     if (cur && cur.toLowerCase() === v.address.toLowerCase()) { setView('voice'); return; } // déjà sur ce serveur
     if (cur && openServerTab()) return hubConnect(i, auto, confirmed); // un onglet est libre : on garde le serveur actuel
-    if (cur && !auto && !confirmed) { // deux onglets déjà ouverts : déjà connecté ailleurs : on prévient, car cela coupe la connexion actuelle
+    if (cur && !auto && !confirmed) { // plus d'onglet libre : on prévient, car cela coupe la connexion actuelle
       openPrompt({
         title: 'Changer de serveur ?', intro: `Tu es connecté à « ${cur} ». Te connecter à « ${v.name} » te déconnectera de ce serveur.`,
         ok: 'Changer de serveur', confirmOnly: true,

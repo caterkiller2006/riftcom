@@ -3,14 +3,14 @@
 Nummerierung: `0.<Meilenstein>.<Korrektur>`. Die Nummer des Netzwerk-**Protokolls** ist unabhängig: Ein Client und ein Server verstehen sich nur, wenn sie übereinstimmt.
 Ändert sich das Protokoll, **aktualisiere zuerst den Server, dann die Clients**. Die vollständige Anleitung steht in der `README`.
 
-## 0.32.0 — Tabs, zwei Server gleichzeitig (Protokoll 10, unverändert)
+## 0.32.0 — Tabs, mehrere Server gleichzeitig (Protokoll 10, unverändert)
 
-- **Tabs**: Öffne mit der Schaltfläche **+** eine zweite Verbindung, zu einem anderen oder zum selben Server. Jeder Tab hat seinen eigenen Kanal und Chat.
-- **Automatisches Mikrofon**: Es spricht nur im aktiven Tab und schweigt im anderen, den du in einstellbarer Lautstärke weiter hörst. Ein Klick oder eine Taste, auch im Spiel, wechselt zwischen beiden.
-- **Anzeigen** im anderen Tab: Jemand spricht, flüstert dir zu oder hat dir geschrieben.
+- **Tabs**: Öffne mit der Schaltfläche **+** weitere Verbindungen, bis zu acht, zu anderen Servern oder zum selben. Jeder Tab hat seinen eigenen Kanal und Chat.
+- **Automatisches Mikrofon**: Es spricht nur im aktiven Tab und schweigt in den anderen, die du in einstellbarer Lautstärke weiter hörst. Ein Klick oder eine Taste, auch im Spiel, wechselt zwischen beiden.
+- **Anzeigen** in den anderen Tabs: Jemand spricht, flüstert dir zu oder hat dir geschrieben.
 - **Neue Berechtigung** `double_connection`: zweimal mit demselben Server verbinden, in zwei Kanälen. Eine kleine **2** kennzeichnet die zweite Verbindung. Rollen mit allen Berechtigungen haben sie bereits.
 - Nach einer Unterbrechung nimmt jeder Tab seinen Platz wieder ein, ohne einen „Geist“ zu hinterlassen.
-- Aktualisiere für die doppelte Verbindung zuerst den **Server**. Zwei verschiedene Server funktionieren sofort.
+- Aktualisiere für die doppelte Verbindung zuerst den **Server**. Verschiedene Server funktionieren sofort.
 
 ## 0.31.0 — Soundboard (Protokoll 10, unverändert)
 

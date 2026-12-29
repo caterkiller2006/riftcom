@@ -104,7 +104,9 @@ fn harness_in(dir: PathBuf) -> Harness {
     let (tx1, rx1) = mpsc::channel();
     let tx = Mutex::new([tx, tx1]);
     let engine = Engine::start(EngineConfig { config_dir: dir.clone(), audio: false }, move |tab, e| {
-        let _ = tx.lock().unwrap()[tab].send(e);
+        if let Some(tx) = tx.lock().unwrap().get(tab) {
+            let _ = tx.send(e);
+        }
     });
     Harness { engine, rx, rx1, dir }
 }
@@ -1204,16 +1206,62 @@ fn the_same_server_twice_needs_its_right() {
     let h = harness("double");
     h.connect_trusting_with(&srv, "david", &mint(&srv, "admin"));
     h.engine.select_tab(1);
-    h.engine.connect_twin().unwrap();
+    h.engine.connect_twin(0).unwrap();
     let st = h.wait1_state(|s| synced(s) && s.users.len() == 3).expect("deuxième connexion");
     let mine: Vec<_> = st.users.iter().filter(|u| u.nick == "david").collect();
     assert!(mine.len() == 2 && mine[0].uid == mine[1].uid && mine[0].session != mine[1].session);
     h.engine.join_channel(GENERAL, "").unwrap();
     let first = h.wait_state(|s| s.users.iter().any(|u| u.nick == "david" && u.channel == GENERAL)).expect("vu depuis le premier onglet");
     assert_eq!(first.current_channel, Some(1), "la première connexion n'a pas bougé");
+    // Une troisième connexion au même serveur est refusée, sans fermer aucune des deux autres.
+    h.engine.select_tab(2);
+    h.engine.connect_twin(0).unwrap();
+    thread::sleep(Duration::from_millis(1500));
+    assert!(!h.engine.state().connected);
+    assert_eq!(h.engine.active_tab(), 1, "un refus ne déplace pas le micro");
+    h.engine.disconnect_tab(2);
     // Fermer un onglet laisse l'autre en place.
     h.engine.select_tab(0);
     h.engine.disconnect_tab(1);
     bob.wait_state(|s| s.users.len() == 2).expect("une connexion de moins");
     assert!(h.engine.state().connected && h.engine.active_tab() == 0);
+}
+
+#[test]
+fn five_servers_at_once_with_one_of_them_twice() {
+    let servers: Vec<Srv> = (0..5).map(|_| start_server()).collect();
+    let h = harness("many");
+    let state_of = |tab: usize, until: &dyn Fn(&StateDto) -> bool| {
+        h.engine.select_tab(tab);
+        let start = Instant::now();
+        while start.elapsed() < Duration::from_secs(8) {
+            h.engine.trust_decision_for(tab, true);
+            let s = h.engine.state();
+            if until(&s) {
+                return s;
+            }
+            thread::sleep(Duration::from_millis(30));
+        }
+        panic!("onglet {tab} : état attendu jamais reçu");
+    };
+    for (tab, srv) in servers.iter().enumerate() {
+        h.engine.select_tab(tab);
+        let token = if tab == 0 { mint(srv, "admin") } else { String::new() };
+        h.engine.connect(ConnectRequest { address: srv.addr.clone(), nick: "david".into(), password: srv.password.clone(), token });
+        let s = state_of(tab, &synced);
+        assert_eq!(s.server_fingerprint, fingerprint(&srv.public));
+        assert_eq!(h.engine.active_tab(), tab, "le micro suit");
+    }
+    // La deuxième connexion au premier serveur s'ouvre en plus des cinq autres.
+    h.engine.select_tab(5);
+    h.engine.connect_twin(0).unwrap();
+    assert_eq!(state_of(5, &synced).users.len(), 2);
+    // Le raccourci parcourt les onglets dans l'ordre d'ouverture, en sautant ceux qui sont fermés.
+    h.engine.disconnect_tab(2);
+    thread::sleep(Duration::from_millis(500));
+    let seen: Vec<usize> = (0..5).map(|_| { h.engine.switch_mic(); h.engine.active_tab() }).collect();
+    assert_eq!(seen, [0, 1, 3, 4, 5]);
+    for tab in [0, 1, 3, 4, 5] {
+        state_of(tab, &synced);
+    }
 }
