@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.30.0</strong> &nbsp;·&nbsp; <a href="README.de.html">Anleitung (README)</a><a href="CHANGELOG.de.html">Änderungsprotokoll</a></header>
+<header class="top"><strong>Riftcom 0.31.0</strong> &nbsp;·&nbsp; <a href="README.de.html">Anleitung (README)</a><a href="CHANGELOG.de.html">Änderungsprotokoll</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom ist eine <strong>kostenlose, schlanke, selbst hostbare</strong> Alternative zu TeamSpeak 3: Sprachkanäle, Chat, Privatnachrichten, Flüstern, Durchsagen,
 Rollen und Berechtigungen, alles verschlüsselt. Es ist in Rust geschrieben und steht unter der MPL-2.0-Lizenz.</p>
@@ -110,6 +110,7 @@ sieht das: Neben deinem Namen erscheint ein Symbol). Ist ein Kanal passwortgesch
 Die <strong>Lautstärke jeder Person</strong> (0 bis 200 %) stellst du rechts im Inspektor ein; sie wird auf diesem Computer gespeichert. Bei 200 % klingt die Person etwa doppelt so laut.</p>
 <p><strong>Ereignistöne</strong> (Einstellungen → <em>Töne</em>): Betreten eines Kanals, jemand kommt in deinen Kanal oder verlässt ihn, Verbindungsende und private Nachricht (anfangs aus). Vier Stile zur Wahl, eine eigene Lautstärke und deine eigene Datei statt jedes Tons (höchstens 5 Sekunden). Eine auf einmal verschobene Gruppe erzeugt nur einen Ton, und bei stummgeschaltetem Kopfhörer ertönt nichts.
 Wenn dich jemand <strong>auf seiner Seite stummschaltet</strong>, wirst du benachrichtigt (Symbol und Meldung); nur du weißt es, der Server speichert nichts.</p>
+<p><strong>Soundboard</strong> (Menü <em>Soundboard</em>): ein Raster aus Schaltflächen, von 1 × 1 bis 8 × 8. Jedes Feld hat einen Namen, eine Farbe, einen Ton (WAV, MP3… höchstens 30 Sekunden), eine Lautstärke, eine Taste, die auch im Spiel funktioniert, und sein <strong>Ziel</strong>: deinen Kanal oder eines deiner Whisper-Profile. Das Mikrofon ist während des Tons stumm, außer du entfernst das Häkchen beim Feld. <em>Nur für mich abspielen</em> sendet ihn an niemanden; <em>Stop</em> hält alles an. Immer nur ein Ton zur gleichen Zeit. Mit <em>Bearbeiten</em> stellst du die Felder ein und kannst das Raster exportieren oder importieren, mit den Tönen, aber <strong>ohne die Tasten</strong>. Das Menü erscheint nur, wenn deine Rolle die Berechtigung <code>soundboard</code> hat. Stummgeschaltet kannst du nichts senden.</p>
 <h3 id="übertragungsmodus-mikrofon-und-tastenkürzel-einstellungen">Übertragungsmodus, Mikrofon und Tastenkürzel (Einstellungen)</h3>
 <ul>
 <li><strong>Spracherkennung</strong> (Schwellenwert mit Pegelanzeige einstellbar) oder <strong>Push-to-Talk</strong>: eine Taste, eine Tastenkombination (bis zu 4) oder eine Maustaste (3 bis 5).
@@ -195,6 +196,10 @@ Berechtigungen vergeben, die du selbst besitzt. Der Server entscheidet alles: Di
 <tr>
 <td><code>edit_welcome</code></td>
 <td>Willkommensnachricht ändern</td>
+</tr>
+<tr>
+<td><code>soundboard</code></td>
+<td>das Soundboard benutzen: sein Menü anzeigen und Töne senden</td>
 </tr>
 <tr>
 <td><code>*</code></td>
@@ -442,9 +447,9 @@ Die Statusfarben (Grün verbunden, Bernstein Warnung, Rot Fehler) behalten in je
 <td>Identität jedes API-Schlüssels der Server-Anwendung (trägt dessen Rolle: geheim; wird gelöscht, wenn der Schlüssel entfernt wird). <code>riftcom_api.key</code> ist die von <code>riftcom-ctl</code> / dem eigenständigen <code>riftcom-api</code> verwendete.</td>
 </tr>
 <tr>
-<td><code>settings.json</code>, <code>known_servers.txt</code>, <code>volumes.json</code>, <code>sounds\</code></td>
+<td><code>settings.json</code>, <code>known_servers.txt</code>, <code>volumes.json</code>, <code>sounds\</code>, <code>soundboard.json</code>, <code>soundboard\</code></td>
 <td><code>%APPDATA%\Riftcom</code> (Client)</td>
-<td>Einstellungen, vertrauenswürdige Fingerabdrücke und die für jede Person gewählte Lautstärke; eigene Töne. Es wird dort kein Passwort gespeichert.</td>
+<td>Einstellungen, vertrauenswürdige Fingerabdrücke und die für jede Person gewählte Lautstärke; eigene Töne; Raster und Töne des Soundboards. Es wird dort kein Passwort gespeichert.</td>
 </tr>
 </tbody>
 </table>

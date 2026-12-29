@@ -3,7 +3,7 @@
 
 use unsafe_libopus::{
     opus_decode_float, opus_decoder_create, opus_decoder_destroy, opus_encode_float,
-    opus_encoder_create, opus_encoder_destroy, OpusDecoder, OpusEncoder, OPUS_APPLICATION_VOIP,
+    opus_encoder_create, opus_encoder_destroy, OpusDecoder, OpusEncoder, OPUS_APPLICATION_AUDIO, OPUS_APPLICATION_VOIP,
     OPUS_OK, OPUS_SET_BITRATE_REQUEST, OPUS_SET_COMPLEXITY_REQUEST,
     OPUS_SET_INBAND_FEC_REQUEST, OPUS_SET_PACKET_LOSS_PERC_REQUEST,
 };
@@ -19,10 +19,20 @@ pub struct Encoder(*mut OpusEncoder);
 unsafe impl Send for Encoder {}
 
 impl Encoder {
+    /// Réglé pour la voix.
     pub fn new() -> Result<Self, String> {
+        Self::with_application(OPUS_APPLICATION_VOIP)
+    }
+
+    /// Réglé pour la musique et les bruitages (soundboard) ; se décode comme la voix.
+    pub fn new_audio() -> Result<Self, String> {
+        Self::with_application(OPUS_APPLICATION_AUDIO)
+    }
+
+    fn with_application(application: i32) -> Result<Self, String> {
         unsafe {
             let mut err = 0i32;
-            let p = opus_encoder_create(SAMPLE_RATE as i32, 1, OPUS_APPLICATION_VOIP, &mut err);
+            let p = opus_encoder_create(SAMPLE_RATE as i32, 1, application, &mut err);
             if p.is_null() || err != OPUS_OK {
                 return Err(format!("opus_encoder_create a échoué ({err})"));
             }

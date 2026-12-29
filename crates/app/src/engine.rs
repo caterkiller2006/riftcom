@@ -25,6 +25,7 @@ use crate::dto::*;
 use crate::ptt::{self, KeySource, PttWatcher, SystemKeys};
 use crate::volumes::Volumes;
 use crate::settings::Settings;
+use crate::soundboard::{self, Board, DEST_NONE};
 use crate::sounds::{self, Gate, SoundKind, SoundSettings};
 
 type Emit = Arc<dyn Fn(UiEvent) + Send + Sync>;
@@ -70,6 +71,9 @@ struct Shared {
     settings: Mutex<Settings>,
     /// Volume choisi pour chaque personne, par serveur.
     volumes: Mutex<Volumes>,
+    board: Mutex<Board>,
+    /// Son du soundboard en cours : (envoyé aux autres ?, fin prévue).
+    board_playing: Mutex<Option<(bool, Instant)>>,
     player: sounds::Player,
     played: sounds::Played,
     session: Mutex<Option<Arc<Session>>>,
@@ -96,6 +100,16 @@ fn unix_now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
 }
 
+/// Touches de bascule et du soundboard, à refaire quand les réglages ou la grille changent.
+fn all_shortcuts(settings: &Settings, board: &Board) -> Vec<(ptt::Shortcut, String)> {
+    let mut v = settings.shortcuts();
+    let mut used: Vec<String> = v.iter().map(|(_, k)| k.clone()).collect();
+    used.extend(settings.effective_ptt_key());
+    used.extend(settings.whisper_keys().into_iter().map(|(_, k)| k));
+    v.extend(board.keys(&used).into_iter().map(|((r, c), k)| (ptt::Shortcut::Sound(r, c), k)));
+    v
+}
+
 pub struct Engine {
     shared: Arc<Shared>,
     cmd: Sender<Cmd>,
@@ -111,13 +125,17 @@ impl Engine {
         let settings = Settings::load(&cfg.config_dir);
         let initial_ptt = settings.effective_ptt_key();
         let initial_whisper_keys = settings.whisper_keys();
-        let initial_shortcuts = settings.shortcuts();
+        let board = Board::load(&cfg.config_dir);
+        soundboard::forget_unused(&cfg.config_dir, &board);
+        let initial_shortcuts = all_shortcuts(&settings, &board);
         let volumes = Volumes::load(&cfg.config_dir);
         let shared = Arc::new(Shared {
             emit: Arc::new(emit),
             cfg,
             settings: Mutex::new(settings),
             volumes: Mutex::new(volumes),
+            board: Mutex::new(board),
+            board_playing: Mutex::new(None),
             player: Default::default(),
             played: Default::default(),
             session: Mutex::new(None),
@@ -283,6 +301,52 @@ impl Engine {
     pub fn set_sound_file(&self, kind: &str, data: &str) -> Result<(), String> {
         let kind = SoundKind::parse(kind).ok_or("Son inconnu.")?;
         sounds::save_custom(&self.shared.cfg.config_dir, kind, &crate::b64::decode(data).ok_or("Ce fichier ne contient pas de son lisible.")?)
+    }
+
+    // ------------------------------------------------------------ soundboard
+
+    pub fn board(&self) -> Board {
+        lock(&self.shared.board).clone()
+    }
+
+    /// Enregistre la grille et la renvoie telle qu'elle a été retenue.
+    pub fn save_board(&self, board: Board) -> Result<Board, String> {
+        let board = board.sanitized();
+        board.save(&self.shared.cfg.config_dir)?;
+        *lock(&self.shared.board) = board.clone();
+        self.refresh_shortcuts();
+        Ok(board)
+    }
+
+    fn refresh_shortcuts(&self) {
+        let all = all_shortcuts(&lock(&self.shared.settings).clone(), &lock(&self.shared.board).clone());
+        *lock(&self.shared.shortcuts) = all;
+    }
+
+    /// Enregistre un son (48 kHz mono 16 bits, en base64) et renvoie son identifiant, à mettre dans une case.
+    pub fn add_board_sound(&self, data: &str) -> Result<String, String> {
+        soundboard::add_sound(&self.shared.cfg.config_dir, &crate::b64::decode(data).ok_or("Ce fichier ne contient pas de son lisible.")?)
+    }
+
+    pub fn export_board(&self) -> Result<String, String> {
+        soundboard::export(&self.shared.cfg.config_dir, &self.board(), &self.settings().whisper_profiles)
+    }
+
+    /// Remplace la grille par celle d'un fichier partagé.
+    pub fn import_board(&self, text: &str) -> Result<Board, String> {
+        let board = soundboard::import(&self.shared.cfg.config_dir, text, &self.settings().whisper_profiles)?;
+        self.save_board(board)
+    }
+
+    /// Joue une case ; `solo` : pour moi seul. Le son en cours, s'il y en a un, est remplacé.
+    pub fn play_pad(&self, row: u8, col: u8, solo: bool) -> Result<(), String> {
+        play_pad(&self.shared, &*self.session()?, row, col, solo)
+    }
+
+    pub fn stop_sound(&self) {
+        if let Ok(session) = self.session() {
+            stop_board(&self.shared, &session);
+        }
     }
 
     /// Combien de fois chaque son a été joué (pour les essais automatiques).
@@ -461,8 +525,10 @@ impl Engine {
 
     pub fn update_settings(&self, new: Settings) -> Result<(), String> {
         let new = new.sanitized();
+        let old_profiles;
         let devices_changed = {
             let mut cur = lock(&self.shared.settings);
+            old_profiles = cur.whisper_profiles.clone();
             let changed = cur.input_device != new.input_device || cur.output_device != new.output_device;
             *cur = new.clone();
             changed
@@ -476,7 +542,14 @@ impl Engine {
         }
         *lock(&self.shared.ptt_key) = new.effective_ptt_key();
         *lock(&self.shared.whisper_keys) = new.whisper_keys();
-        *lock(&self.shared.shortcuts) = new.shortcuts();
+        let moved = {
+            let mut board = lock(&self.shared.board);
+            board.follow_profiles(&old_profiles, &new.whisper_profiles).then(|| board.clone())
+        };
+        if let Some(board) = moved {
+            board.save(&self.shared.cfg.config_dir)?;
+        }
+        self.refresh_shortcuts();
         self.shared.dirty.store(true, Ordering::Relaxed); // profils de chuchotement à ré-enregistrer
         if devices_changed {
             let _ = self.cmd.send(Cmd::ApplyAudio);
@@ -592,9 +665,34 @@ fn start_audio(session: &Arc<Session>, settings: &Settings) -> (AudioRig, Vec<St
                 })
                 .ok();
         }
-        Err(e) => warnings.push(format!("Micro indisponible, tu es en écoute seule : {e}")),
+        Err(e) => {
+            warnings.push(format!("Micro indisponible, tu es en écoute seule : {e}"));
+            rig.worker = without_mic(session, stop);
+        }
     }
     (rig, warnings)
+}
+
+/// Sans micro, personne ne donne la cadence à l'émetteur : on lui fournit du silence, seulement pendant un son du soundboard.
+fn without_mic(session: &Arc<Session>, stop: Arc<AtomicBool>) -> Option<JoinHandle<()>> {
+    let controls = session.tx_controls();
+    let mut tx = session.transmitter(riftcom_client::codec::SAMPLE_RATE, controls.vad(), false).ok()?;
+    tx.set_no_mic();
+    let silence = [0f32; riftcom_client::codec::FRAME];
+    let body = move || {
+        let mut next = Instant::now();
+        while !stop.load(Ordering::Relaxed) {
+            if controls.sound_active() || tx.is_speaking() {
+                tx.feed(&silence);
+                next += Duration::from_millis(20);
+                thread::sleep(next.saturating_duration_since(Instant::now()));
+            } else {
+                thread::sleep(Duration::from_millis(20));
+                next = Instant::now();
+            }
+        }
+    };
+    thread::Builder::new().name("riftcom-sans-micro".into()).spawn(body).ok()
 }
 
 /// Ce qu'on rétablit après une reconnexion automatique.
@@ -700,6 +798,7 @@ fn supervisor(shared: Arc<Shared>, rx: Receiver<Cmd>) {
         let (lost, kicked) = match running.as_mut() {
             Some(r) => {
                 let kicked = pump(&shared, r);
+                watch_board(&shared, r);
                 if let Some(kind) = r.gate.due(Instant::now()) {
                     play(&shared, r, kind);
                 }
@@ -855,6 +954,15 @@ fn do_connect(shared: &Arc<Shared>, req: ConnectRequest, restore: Option<Restore
                 match sc {
                     ptt::Shortcut::ToggleMute => shortcut_session.set_muted(!shortcut_session.is_muted()),
                     ptt::Shortcut::ToggleDeafen => shortcut_session.set_deafened(!shortcut_session.is_deafened()),
+                    ptt::Shortcut::Sound(row, col) => {
+                        // Sans le droit, la touche ne fait rien (elle peut servir ailleurs sur ce serveur).
+                        if shortcut_session.snapshot().can(perm::SOUNDBOARD) {
+                            if let Err(e) = play_pad(&shortcut_shared, &shortcut_session, row, col, false) {
+                                (shortcut_shared.emit)(UiEvent::Notice(e));
+                            }
+                        }
+                        return;
+                    }
                 }
                 shortcut_shared.dirty.store(true, Ordering::Relaxed);
             },
@@ -863,7 +971,9 @@ fn do_connect(shared: &Arc<Shared>, req: ConnectRequest, restore: Option<Restore
         ));
         (Some(rig), watcher)
     } else {
-        (None, None)
+        let stop = Arc::new(AtomicBool::new(false));
+        let worker = without_mic(&session, stop.clone());
+        (Some(AudioRig { _input: None, _output: None, stop, worker }), None)
     };
     *lock(&shared.server_label) = address.clone();
     *lock(&shared.session) = Some(session.clone());
@@ -903,6 +1013,7 @@ fn do_connect(shared: &Arc<Shared>, req: ConnectRequest, restore: Option<Restore
 /// `None` pour une fermeture silencieuse (une reconnexion automatique suit).
 fn teardown(shared: &Arc<Shared>, r: Running, message: Option<&str>) {
     *lock(&shared.session) = None;
+    stop_board(shared, &r.session);
     let Running { session, rig, .. } = r;
     drop(rig); // arrête audio et thread micro
     session.shutdown();
@@ -1113,6 +1224,68 @@ fn emit_state(shared: &Shared, r: &mut Running) {
     r.prev_users = state.users.iter().map(|u| (u.session, (u.nick.clone(), u.channel))).collect();
     r.last_state_emit = Instant::now();
     (shared.emit)(UiEvent::State(state));
+}
+
+/// Joue une case du soundboard. Le serveur ne distingue pas ces sons d'une voix : c'est ici que le droit est exigé.
+fn play_pad(shared: &Shared, session: &Session, row: u8, col: u8, solo: bool) -> Result<(), String> {
+    let st = session.snapshot();
+    if !st.can(perm::SOUNDBOARD) {
+        return Err("Tu n'as pas la permission d'utiliser le soundboard.".into());
+    }
+    let pad = lock(&shared.board).pad(row, col).cloned().ok_or("Cette case est vide.")?;
+    if !solo {
+        if st.silenced.contains(&st.me) {
+            return Err("Un administrateur t'a réduit au silence : le son ne serait entendu par personne.".into());
+        }
+        if session.is_muted() {
+            return Err("Ton micro est coupé : rétablis-le pour envoyer un son.".into());
+        }
+        if pad.dest == DEST_NONE {
+            return Err(format!("Choisis d'abord la destination de « {} ».", pad.name));
+        }
+        if pad.dest != 0 {
+            if !st.can(perm::WHISPER) {
+                return Err("Tu n'as pas la permission de chuchoter.".into());
+            }
+            let settings = lock(&shared.settings);
+            let profile = settings.whisper_profiles.get(pad.dest as usize - 1).ok_or_else(|| format!("Choisis d'abord la destination de « {} ».", pad.name))?;
+            if crate::targets::resolve(profile, session.server_fingerprint(), &st).is_empty() {
+                return Err(format!("Aucun destinataire du profil « {} » n'est présent sur ce serveur.", profile.name));
+            }
+        }
+    }
+    let samples = Arc::new(soundboard::samples(&shared.cfg.config_dir, &pad)?);
+    let seconds = soundboard::seconds(samples.len());
+    let mut playing = lock(&shared.board_playing);
+    session.tx_controls().stop_sound();
+    lock(&session.playout()).set_board_sound(Some(samples.clone()));
+    if !solo {
+        session.tx_controls().start_sound(samples, pad.dest, pad.cut_mic);
+    }
+    *playing = Some((!solo, Instant::now() + Duration::from_secs_f32(seconds)));
+    (shared.emit)(UiEvent::Sound(Some(SoundPlayingDto { row, col, solo, seconds })));
+    Ok(())
+}
+
+fn stop_board(shared: &Shared, session: &Session) {
+    let mut playing = lock(&shared.board_playing);
+    session.tx_controls().stop_sound();
+    lock(&session.playout()).set_board_sound(None);
+    if playing.take().is_some() {
+        (shared.emit)(UiEvent::Sound(None));
+    }
+}
+
+/// Fin d'un son : terminé, arrêté par le micro coupé, ou droit retiré entre-temps.
+fn watch_board(shared: &Shared, r: &Running) {
+    let Some((sent, end)) = *lock(&shared.board_playing) else { return };
+    let over = Instant::now() >= end;
+    // Un son envoyé suit l'horloge de la carte son : on attend qu'il soit vraiment parti (avec une limite, si elle s'est arrêtée).
+    let done = if sent { !r.controls.sound_active() && over || Instant::now() >= end + Duration::from_secs(2) } else { over };
+    let cut = sent && (r.session.is_muted() || (!r.controls.sound_active() && !over && Instant::now() + Duration::from_millis(500) < end));
+    if done || cut || !r.session.snapshot().can(perm::SOUNDBOARD) {
+        stop_board(shared, &r.session);
+    }
 }
 
 /// Joue le son de cet événement, s'il est activé et que le casque n'est pas coupé.

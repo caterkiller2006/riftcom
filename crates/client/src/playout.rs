@@ -84,6 +84,8 @@ pub struct Playout {
     limiter: Limiter,
     /// Sons en cours de lecture (échantillons, position) ; le volume général ne s'y applique pas.
     sounds: Vec<(Vec<f32>, usize)>,
+    /// Son du soundboard que je joue (je l'entends aussi, au volume général).
+    board: Option<(std::sync::Arc<Vec<f32>>, usize)>,
 }
 
 impl Playout {
@@ -94,6 +96,11 @@ impl Playout {
     /// Joue un son (48 kHz mono) par-dessus le reste.
     pub fn play_sound(&mut self, samples: Vec<f32>) {
         self.sounds.push((samples, 0));
+    }
+
+    /// Fait entendre ici le son de soundboard en cours ; `None` l'arrête.
+    pub fn set_board_sound(&mut self, samples: Option<std::sync::Arc<Vec<f32>>>) {
+        self.board = samples.map(|s| (s, 0));
     }
 
     pub fn active_streams(&self) -> usize {
@@ -250,6 +257,15 @@ impl Playout {
                         break;
                     }
                 }
+            }
+        }
+        if let Some((samples, pos)) = &mut self.board {
+            for (o, v) in out.iter_mut().zip(&samples[*pos..]) {
+                *o += v;
+            }
+            *pos = (*pos + out.len()).min(samples.len());
+            if *pos == samples.len() {
+                self.board = None;
             }
         }
         let master = self.master.unwrap_or(1.0);

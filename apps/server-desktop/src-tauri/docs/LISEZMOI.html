@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.30.0</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
+<header class="top"><strong>Riftcom 0.31.0</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom est une alternative <strong>libre, légère et auto-hébergeable</strong> à TeamSpeak 3 : salons vocaux, chat, messages privés, chuchotements, annonces,
 rôles et permissions, le tout chiffré. Il est écrit en Rust et distribué sous licence MPL-2.0.</p>
@@ -110,6 +110,7 @@ le voit : une icône s'affiche près de ton nom). Si un salon est protégé par 
 Le <strong>volume de chaque personne</strong> (0 à 200 %) se règle dans l'inspecteur, à droite, et reste retenu sur cet ordinateur. À 200 %, on l'entend environ deux fois plus fort.</p>
 <p><strong>Sons d'événements</strong> (Réglages → <em>Sons</em>) : arrivée dans un salon, arrivée ou départ de quelqu'un dans ton salon, déconnexion, et message privé (désactivé au départ). Quatre styles au choix, un volume à part, et ton propre fichier à la place de n'importe quel son (5 secondes au plus). Un groupe déplacé d'un coup ne donne qu'un seul son, et rien ne sonne casque coupé.
 Si quelqu'un <strong>coupe ton son de son côté</strong>, tu en es averti (icône et message) ; seul toi le sais, le serveur ne retient rien.</p>
+<p><strong>Soundboard</strong> (menu <em>Soundboard</em>) : une grille de boutons, de 1 × 1 à 8 × 8. Chaque case a un nom, une couleur, un son (WAV, MP3… 30 secondes au plus), un volume, une touche qui marche aussi en jeu, et sa <strong>destination</strong> : ton salon ou l'un de tes profils Whisper. Le micro est coupé pendant le son, sauf si tu décoches l'option sur la case. <em>Écouter pour moi seul</em> ne l'envoie à personne ; <em>Stop</em> arrête tout. Un seul son à la fois. Avec <em>Modifier</em>, tu règles les cases et tu peux exporter ou importer la grille, sons compris mais <strong>sans les touches</strong>. Le menu n'apparaît que si ton rôle a la permission <code>soundboard</code>. Micro coupé ou réduit au silence, tu ne peux rien envoyer.</p>
 <h3 id="mode-démission-micro-et-raccourcis-réglages">Mode d'émission, micro et raccourcis (Réglages)</h3>
 <ul>
 <li><strong>Détection de voix</strong> (seuil réglable, avec barre de niveau) ou <strong>push-to-talk</strong> : une touche, une combinaison de touches (jusqu'à 4) ou un bouton de souris (3 à 5).
@@ -195,6 +196,10 @@ des permissions que l'on possède soi-même. Le serveur décide de tout : l'inte
 <tr>
 <td><code>edit_welcome</code></td>
 <td>modifier le message d'arrivée</td>
+</tr>
+<tr>
+<td><code>soundboard</code></td>
+<td>utiliser le soundboard : afficher son menu et envoyer des sons</td>
 </tr>
 <tr>
 <td><code>*</code></td>
@@ -442,9 +447,9 @@ Les couleurs d'état (vert connecté, ambre attention, rouge erreur) gardent leu
 <td>identité de chaque clé d'API de l'application serveur (porte son rôle : secrète ; supprimée quand la clé est retirée). <code>riftcom_api.key</code> est celle de <code>riftcom-ctl</code> / <code>riftcom-api</code> autonome.</td>
 </tr>
 <tr>
-<td><code>settings.json</code>, <code>known_servers.txt</code>, <code>volumes.json</code>, <code>sounds\</code></td>
+<td><code>settings.json</code>, <code>known_servers.txt</code>, <code>volumes.json</code>, <code>sounds\</code>, <code>soundboard.json</code>, <code>soundboard\</code></td>
 <td><code>%APPDATA%\Riftcom</code> (client)</td>
-<td>réglages, empreintes de confiance et volume choisi pour chaque personne ; sons personnels. Aucun mot de passe n'y figure.</td>
+<td>réglages, empreintes de confiance et volume choisi pour chaque personne ; sons personnels ; grille et sons du soundboard. Aucun mot de passe n'y figure.</td>
 </tr>
 </tbody>
 </table>

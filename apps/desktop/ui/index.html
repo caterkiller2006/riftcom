@@ -21,7 +21,7 @@
           <img src="logo.png" alt="Riftcom" class="w-9 h-9 shrink-0 drop-shadow-[0_0_8px_rgb(var(--accent-soft)/0.35)]">
           <div data-nav-label class="hidden md:block overflow-hidden">
             <div class="font-bold text-sm tracking-tight text-ink leading-none">Riftcom</div>
-            <div id="app-version" class="text-[11px] text-sky-400 font-mono mt-1" title="Version de l'application">v0.30.0</div>
+            <div id="app-version" class="text-[11px] text-sky-400 font-mono mt-1" title="Version de l'application">v0.31.0</div>
           </div>
         </div>
 
@@ -34,6 +34,10 @@
           <button id="nav-whisper" data-action="nav" data-view="whisper" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium border">
             <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-14 0m7 7v3m-4 0h8M12 3a3 3 0 00-3 3v5a3 3 0 006 0V6a3 3 0 00-3-3z"/></svg>
             <span data-nav-label class="hidden md:inline truncate">Whisper</span>
+          </button>
+          <button id="nav-board" data-action="nav" data-view="board" class="hidden w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium border">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"/></svg>
+            <span data-nav-label class="hidden md:inline truncate">Soundboard</span>
           </button>
           <button id="nav-hub" data-action="nav" data-view="hub" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium border">
             <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"/></svg>
@@ -460,6 +464,42 @@
               <button type="button" data-action="whisper-import" class="px-3 py-2 rounded-lg bg-accent-blue hover:brightness-110 text-on-accent text-xs font-semibold ml-auto">Importer</button>
             </div>
             <p id="whisper-import-result" class="hidden text-xs"></p>
+          </section>
+        </div>
+      </div>
+
+      <!-- ===================== SOUNDBOARD ===================== -->
+      <div id="view-board" class="hidden flex-1 flex flex-col min-h-0 overflow-y-auto">
+        <div class="w-full max-w-4xl mx-auto p-6 space-y-4">
+          <div class="flex flex-wrap items-center gap-3">
+            <h1 class="text-base font-semibold text-ink">Soundboard</h1>
+            <span id="board-status" aria-live="polite" class="flex-1 min-w-0 truncate text-xs text-slate-400"></span>
+            <button type="button" id="board-solo" data-action="board-solo" aria-pressed="false" class="px-3 py-2 rounded-lg bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-xs font-semibold text-slate-200">Écouter pour moi seul</button>
+            <button type="button" id="board-edit" data-action="board-edit" aria-pressed="false" class="px-3 py-2 rounded-lg bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-xs font-semibold text-slate-200">Modifier</button>
+            <button type="button" data-action="board-stop" class="px-3 py-2 rounded-lg bg-rose-600 hover:brightness-110 text-on-accent text-xs font-semibold">Stop</button>
+          </div>
+          <div id="board-tools" class="hidden flex flex-wrap items-center gap-3 text-xs text-slate-400">
+            <label class="flex items-center gap-2">Colonnes <select id="board-cols" class="bg-bg-base border border-border-strong rounded-lg px-2 py-1.5 text-xs text-slate-100"></select></label>
+            <label class="flex items-center gap-2">Lignes <select id="board-rows" class="bg-bg-base border border-border-strong rounded-lg px-2 py-1.5 text-xs text-slate-100"></select></label>
+            <button type="button" data-action="board-export" class="px-3 py-2 rounded-lg bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-xs font-semibold text-slate-200 ml-auto">Exporter la grille</button>
+            <label class="px-3 py-2 rounded-lg bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-xs font-semibold text-slate-200 cursor-pointer">Importer une grille…<input type="file" id="board-import" accept=".json,application/json" class="hidden"></label>
+          </div>
+          <div id="board-grid" class="board-grid"></div>
+          <p id="board-hint" class="text-[11px] text-slate-500"></p>
+          <section id="board-form" class="hidden bg-bg-surface border border-border-subtle rounded-xl p-4 space-y-4">
+            <div class="board-fields">
+              <div><label for="pad-name" class="block text-[11px] text-slate-400 mb-1">Nom</label><input id="pad-name" data-pad="name" maxlength="30" autocomplete="off" class="w-full bg-bg-base border border-border-strong rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-sky-500/60"></div>
+              <div><span class="block text-[11px] text-slate-400 mb-1">Son</span><label class="px-3 py-2 rounded-lg bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-xs font-semibold text-slate-200 cursor-pointer block truncate"><span id="pad-file-name" translate="no" class="hidden"></span><span id="pad-file-none">Choisir un fichier…</span><input type="file" id="pad-file" accept="audio/*,.wav,.mp3,.ogg,.flac,.m4a" class="hidden"></label></div>
+              <div><label for="pad-dest" class="block text-[11px] text-slate-400 mb-1">Destination</label><select id="pad-dest" data-pad="dest" class="w-full bg-bg-base border border-border-strong rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-sky-500/60"></select></div>
+              <div><span class="block text-[11px] text-slate-400 mb-1">Touche</span><div class="flex items-center gap-2"><button type="button" id="pad-key" data-action="pad-key" class="px-3 py-2 rounded-lg bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-xs font-semibold text-slate-200 flex-1 min-w-0 truncate font-mono"></button><button type="button" data-action="pad-key-clear" class="px-3 py-2 rounded-lg bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-xs font-semibold text-slate-200" title="Retirer la touche">✕</button></div></div>
+              <div><label for="pad-volume" class="block text-[11px] text-slate-400 mb-1">Volume</label><div class="flex items-center gap-2"><input id="pad-volume" data-pad="volume" type="range" min="0" max="100" step="5" class="flex-1 min-w-0 accent-sky-500"><span id="pad-volume-label" class="sound-volume font-mono text-xs text-slate-300"></span></div></div>
+              <div><label for="pad-color" class="block text-[11px] text-slate-400 mb-1">Couleur</label><input id="pad-color" data-pad="color" type="color" class="w-full h-8 bg-bg-base border border-border-strong rounded-lg cursor-pointer"></div>
+            </div>
+            <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer"><input id="pad-cut" data-pad="cut_mic" type="checkbox" class="accent-sky-500"> <span>Couper mon micro pendant ce son</span></label>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" data-action="pad-listen" class="px-3 py-2 rounded-lg bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-xs font-semibold text-slate-200">Écouter</button>
+              <button type="button" data-action="pad-clear" class="px-3 py-2 rounded-lg bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-xs font-semibold text-slate-200 hover:text-rose-300 ml-auto">Vider la case</button>
+            </div>
           </section>
         </div>
       </div>

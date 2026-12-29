@@ -20,10 +20,18 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.30.0</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
+<header class="top"><strong>Riftcom 0.31.0</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
 <h1 id="journal-des-changements">Journal des changements</h1>
 <p>Numérotation : <code>0.&lt;jalon&gt;.&lt;correctif&gt;</code>. Le numéro de <strong>protocole</strong> réseau est indépendant : un client et un serveur ne se comprennent que s'il est identique.
 Quand le protocole change, <strong>mets le serveur à jour avant les clients</strong>. Le guide complet est dans <code>README</code>.</p>
+<h2 id="0310--soundboard-protocole-10-inchangé">0.31.0 — soundboard (protocole 10, inchangé)</h2>
+<ul>
+<li><strong>Soundboard</strong> : une grille de sons à lancer d'un clic ou d'une touche, même en jeu. Tu choisis le nombre de lignes et de colonnes, et pour chaque case le nom, la couleur, le fichier (30 secondes au plus), le volume et la destination : ton salon ou un profil Whisper.</li>
+<li><strong>Nouvelle permission</strong> <code>soundboard</code> : le menu n'apparaît que pour les rôles qui l'ont. Les rôles qui ont tous les droits l'ont déjà.</li>
+<li><strong>Micro coupé pendant le son</strong>, réglable case par case. <em>Écouter pour moi seul</em> permet d'essayer sans déranger, et <em>Stop</em> arrête tout.</li>
+<li><strong>Partage</strong> : exporte ta grille avec ses sons, ou importe celle de quelqu'un. Les touches ne sont pas partagées.</li>
+<li>Mets à jour le <strong>serveur</strong> d'abord : sans lui, la permission n'existe pas et le menu reste caché. Les clients plus anciens entendent les sons sans mise à jour.</li>
+</ul>
 <h2 id="0300--message-darrivée-et-sons-protocole-10-inchangé">0.30.0 — message d'arrivée et sons (protocole 10, inchangé)</h2>
 <ul>
 <li><strong>Message d'arrivée</strong> : écris dans l'Admin Node un texte montré à chaque connexion, dans le chat ou dans une fenêtre. <code>{pseudo}</code> y devient le pseudo de la personne.</li>

@@ -20,10 +20,18 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.30.0</strong> &nbsp;·&nbsp; <a href="README.es.html">Guía (README)</a><a href="CHANGELOG.es.html">Historial de cambios</a></header>
+<header class="top"><strong>Riftcom 0.31.0</strong> &nbsp;·&nbsp; <a href="README.es.html">Guía (README)</a><a href="CHANGELOG.es.html">Historial de cambios</a></header>
 <h1 id="historial-de-cambios">Historial de cambios</h1>
 <p>Numeración: <code>0.&lt;hito&gt;.&lt;corrección&gt;</code>. El número de <strong>protocolo</strong> de red es independiente: un cliente y un servidor solo se entienden si coincide.
 Cuando cambia el protocolo, <strong>actualiza el servidor antes que los clientes</strong>. La guía completa está en <code>README</code>.</p>
+<h2 id="0310--soundboard-protocolo-10-sin-cambios">0.31.0 — soundboard (protocolo 10, sin cambios)</h2>
+<ul>
+<li><strong>Soundboard</strong>: una cuadrícula de sonidos que se lanzan con un clic o una tecla, incluso en el juego. Eliges el número de filas y columnas y, para cada casilla, el nombre, el color, el archivo (30 segundos como máximo), el volumen y el destino: tu canal o un perfil Whisper.</li>
+<li><strong>Nuevo permiso</strong> <code>soundboard</code>: el menú solo aparece para los roles que lo tienen. Los roles con todos los permisos ya lo tienen.</li>
+<li><strong>Micrófono cortado durante el sonido</strong>, ajustable en cada casilla. <em>Escuchar solo yo</em> permite probar sin molestar, y <em>Stop</em> lo detiene todo.</li>
+<li><strong>Compartir</strong>: exporta tu cuadrícula con sus sonidos o importa la de otra persona. Las teclas no se comparten.</li>
+<li>Actualiza primero el <strong>servidor</strong>: sin él, el permiso no existe y el menú permanece oculto. Los clientes más antiguos oyen los sonidos sin actualizarse.</li>
+</ul>
 <h2 id="0300--mensaje-de-bienvenida-y-sonidos-protocolo-10-sin-cambios">0.30.0 — mensaje de bienvenida y sonidos (protocolo 10, sin cambios)</h2>
 <ul>
 <li><strong>Mensaje de bienvenida</strong>: escribe en el Admin Node un texto que se muestra en cada conexión, en el chat o en una ventana. <code>{pseudo}</code> se convierte en el apodo de la persona.</li>

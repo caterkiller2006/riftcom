@@ -3,6 +3,14 @@
 Numérotation : `0.<jalon>.<correctif>`. Le numéro de **protocole** réseau est indépendant : un client et un serveur ne se comprennent que s'il est identique.
 Quand le protocole change, **mets le serveur à jour avant les clients**. Le guide complet est dans `README`.
 
+## 0.31.0 — soundboard (protocole 10, inchangé)
+
+- **Soundboard** : une grille de sons à lancer d'un clic ou d'une touche, même en jeu. Tu choisis le nombre de lignes et de colonnes, et pour chaque case le nom, la couleur, le fichier (30 secondes au plus), le volume et la destination : ton salon ou un profil Whisper.
+- **Nouvelle permission** `soundboard` : le menu n'apparaît que pour les rôles qui l'ont. Les rôles qui ont tous les droits l'ont déjà.
+- **Micro coupé pendant le son**, réglable case par case. *Écouter pour moi seul* permet d'essayer sans déranger, et *Stop* arrête tout.
+- **Partage** : exporte ta grille avec ses sons, ou importe celle de quelqu'un. Les touches ne sont pas partagées.
+- Mets à jour le **serveur** d'abord : sans lui, la permission n'existe pas et le menu reste caché. Les clients plus anciens entendent les sons sans mise à jour.
+
 ## 0.30.0 — message d'arrivée et sons (protocole 10, inchangé)
 
 - **Message d'arrivée** : écris dans l'Admin Node un texte montré à chaque connexion, dans le chat ou dans une fenêtre. `{pseudo}` y devient le pseudo de la personne.

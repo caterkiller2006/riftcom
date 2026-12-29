@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.30.0</strong> &nbsp;·&nbsp; <a href="README.it.html">Guida (README)</a><a href="CHANGELOG.it.html">Registro delle modifiche</a></header>
+<header class="top"><strong>Riftcom 0.31.0</strong> &nbsp;·&nbsp; <a href="README.it.html">Guida (README)</a><a href="CHANGELOG.it.html">Registro delle modifiche</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom è un'alternativa <strong>gratuita, leggera e self-hosted</strong> a TeamSpeak 3: canali vocali, chat, messaggi privati, sussurri, annunci,
 ruoli e permessi, tutto cifrato. È scritto in Rust e rilasciato con licenza MPL-2.0.</p>
@@ -110,6 +110,7 @@ lo vede: accanto al tuo nome compare un'icona). Se un canale è protetto da pass
 Il <strong>volume di ogni persona</strong> (da 0 a 200%) si regola nell'ispettore, a destra, e viene ricordato su questo computer. Al 200% la si sente circa due volte più forte.</p>
 <p><strong>Suoni degli eventi</strong> (Impostazioni → <em>Suoni</em>): ingresso in un canale, arrivo o uscita di qualcuno nel tuo canale, disconnessione e messaggio privato (disattivato all'inizio). Quattro stili a scelta, un volume a parte e il tuo file al posto di qualsiasi suono (5 secondi al massimo). Un gruppo spostato in una volta produce un solo suono, e nulla suona con le cuffie disattivate.
 Se qualcuno <strong>ti disattiva dalla sua parte</strong>, vieni avvisato (icona e messaggio); lo sai solo tu, il server non conserva nulla.</p>
+<p><strong>Soundboard</strong> (menu <em>Soundboard</em>): una griglia di pulsanti, da 1 × 1 a 8 × 8. Ogni casella ha un nome, un colore, un suono (WAV, MP3… 30 secondi al massimo), un volume, un tasto che funziona anche in gioco e la sua <strong>destinazione</strong>: il tuo canale o uno dei tuoi profili Whisper. Il microfono è disattivato durante il suono, a meno che tu non tolga la spunta sulla casella. <em>Ascolta solo io</em> non lo invia a nessuno; <em>Stop</em> ferma tutto. Un solo suono alla volta. Con <em>Modifica</em> configuri le caselle e puoi esportare o importare la griglia, suoni compresi ma <strong>senza i tasti</strong>. Il menu appare solo se il tuo ruolo ha il permesso <code>soundboard</code>. Con il microfono disattivato o silenziato da un amministratore, non puoi inviare nulla.</p>
 <h3 id="modalità-di-trasmissione-microfono-e-scorciatoie-impostazioni">Modalità di trasmissione, microfono e scorciatoie (Impostazioni)</h3>
 <ul>
 <li><strong>Rilevamento della voce</strong> (soglia regolabile con una barra di livello) oppure <strong>push-to-talk</strong>: un tasto, una combinazione di tasti (fino a 4) o un pulsante del mouse (da 3 a 5).
@@ -195,6 +196,10 @@ permessi che possiedi tu stesso. Il server decide tutto: l'interfaccia gli invia
 <tr>
 <td><code>edit_welcome</code></td>
 <td>modificare il messaggio di benvenuto</td>
+</tr>
+<tr>
+<td><code>soundboard</code></td>
+<td>usare il soundboard: mostrare il suo menu e inviare suoni</td>
 </tr>
 <tr>
 <td><code>*</code></td>
@@ -442,9 +447,9 @@ I colori di stato (verde connesso, ambra avviso, rosso errore) mantengono il lor
 <td>identità di ogni chiave API dell'applicazione server (porta con sé il suo ruolo: è segreta; viene eliminata quando la chiave viene rimossa). <code>riftcom_api.key</code> è quella usata da <code>riftcom-ctl</code> / <code>riftcom-api</code> autonomo.</td>
 </tr>
 <tr>
-<td><code>settings.json</code>, <code>known_servers.txt</code>, <code>volumes.json</code>, <code>sounds\</code></td>
+<td><code>settings.json</code>, <code>known_servers.txt</code>, <code>volumes.json</code>, <code>sounds\</code>, <code>soundboard.json</code>, <code>soundboard\</code></td>
 <td><code>%APPDATA%\Riftcom</code> (client)</td>
-<td>impostazioni, impronte digitali attendibili e volume scelto per ogni persona; suoni personali. Nessuna password vi è memorizzata.</td>
+<td>impostazioni, impronte digitali attendibili e volume scelto per ogni persona; suoni personali; griglia e suoni del soundboard. Nessuna password vi è memorizzata.</td>
 </tr>
 </tbody>
 </table>

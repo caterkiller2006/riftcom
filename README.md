@@ -107,6 +107,8 @@ Le **volume de chaque personne** (0 à 200 %) se règle dans l'inspecteur, à dr
 **Sons d'événements** (Réglages → *Sons*) : arrivée dans un salon, arrivée ou départ de quelqu'un dans ton salon, déconnexion, et message privé (désactivé au départ). Quatre styles au choix, un volume à part, et ton propre fichier à la place de n'importe quel son (5 secondes au plus). Un groupe déplacé d'un coup ne donne qu'un seul son, et rien ne sonne casque coupé.
 Si quelqu'un **coupe ton son de son côté**, tu en es averti (icône et message) ; seul toi le sais, le serveur ne retient rien.
 
+**Soundboard** (menu *Soundboard*) : une grille de boutons, de 1 × 1 à 8 × 8. Chaque case a un nom, une couleur, un son (WAV, MP3… 30 secondes au plus), un volume, une touche qui marche aussi en jeu, et sa **destination** : ton salon ou l'un de tes profils Whisper. Le micro est coupé pendant le son, sauf si tu décoches l'option sur la case. *Écouter pour moi seul* ne l'envoie à personne ; *Stop* arrête tout. Un seul son à la fois. Avec *Modifier*, tu règles les cases et tu peux exporter ou importer la grille, sons compris mais **sans les touches**. Le menu n'apparaît que si ton rôle a la permission `soundboard`. Micro coupé ou réduit au silence, tu ne peux rien envoyer.
+
 ### Mode d'émission, micro et raccourcis (Réglages)
 
 - **Détection de voix** (seuil réglable, avec barre de niveau) ou **push-to-talk** : une touche, une combinaison de touches (jusqu'à 4) ou un bouton de souris (3 à 5).
@@ -178,6 +180,7 @@ des permissions que l'on possède soi-même. Le serveur décide de tout : l'inte
 | `bypass_channel_access` | entrer dans les salons réservés à certains rôles |
 | `move_users` / `mute_users` | déplacer de force / réduire au silence |
 | `edit_welcome` | modifier le message d'arrivée |
+| `soundboard` | utiliser le soundboard : afficher son menu et envoyer des sons |
 | `*` | toutes les permissions, y compris celles qui seront ajoutées plus tard |
 
 - **Devenir administrateur** : la clé de privilège du premier démarrage. Pour donner un rôle à quelqu'un d'autre : Admin Node → *Clés et import/export*, ou `riftcom-server token <rôle>`,
@@ -350,7 +353,7 @@ Les couleurs d'état (vert connecté, ambre attention, rouge erreur) gardent leu
 | `riftcom_server.key` | dossier de données du serveur | l'identité du serveur : sans elle, tous les clients voient une **empreinte différente** et les identités (rôles, bans) ne sont plus reconnues. **À sauvegarder, à ne jamais partager.** |
 | `riftcom_channels.json`, `riftcom_groups.json`, `riftcom_identities.json`, `riftcom_welcome.json` | dossier de données du serveur | salons, rôles, qui a quoi, bans, message d'arrivée. |
 | `riftcom_api_<nom>_<…>.key` | dossier de données du serveur | identité de chaque clé d'API de l'application serveur (porte son rôle : secrète ; supprimée quand la clé est retirée). `riftcom_api.key` est celle de `riftcom-ctl` / `riftcom-api` autonome. |
-| `settings.json`, `known_servers.txt`, `volumes.json`, `sounds\` | `%APPDATA%\Riftcom` (client) | réglages, empreintes de confiance et volume choisi pour chaque personne ; sons personnels. Aucun mot de passe n'y figure. |
+| `settings.json`, `known_servers.txt`, `volumes.json`, `sounds\`, `soundboard.json`, `soundboard\` | `%APPDATA%\Riftcom` (client) | réglages, empreintes de confiance et volume choisi pour chaque personne ; sons personnels ; grille et sons du soundboard. Aucun mot de passe n'y figure. |
 
 La désinstallation ne supprime **jamais** ces dossiers.
 

@@ -107,6 +107,8 @@ Die **Lautstärke jeder Person** (0 bis 200 %) stellst du rechts im Inspektor ei
 **Ereignistöne** (Einstellungen → *Töne*): Betreten eines Kanals, jemand kommt in deinen Kanal oder verlässt ihn, Verbindungsende und private Nachricht (anfangs aus). Vier Stile zur Wahl, eine eigene Lautstärke und deine eigene Datei statt jedes Tons (höchstens 5 Sekunden). Eine auf einmal verschobene Gruppe erzeugt nur einen Ton, und bei stummgeschaltetem Kopfhörer ertönt nichts.
 Wenn dich jemand **auf seiner Seite stummschaltet**, wirst du benachrichtigt (Symbol und Meldung); nur du weißt es, der Server speichert nichts.
 
+**Soundboard** (Menü *Soundboard*): ein Raster aus Schaltflächen, von 1 × 1 bis 8 × 8. Jedes Feld hat einen Namen, eine Farbe, einen Ton (WAV, MP3… höchstens 30 Sekunden), eine Lautstärke, eine Taste, die auch im Spiel funktioniert, und sein **Ziel**: deinen Kanal oder eines deiner Whisper-Profile. Das Mikrofon ist während des Tons stumm, außer du entfernst das Häkchen beim Feld. *Nur für mich abspielen* sendet ihn an niemanden; *Stop* hält alles an. Immer nur ein Ton zur gleichen Zeit. Mit *Bearbeiten* stellst du die Felder ein und kannst das Raster exportieren oder importieren, mit den Tönen, aber **ohne die Tasten**. Das Menü erscheint nur, wenn deine Rolle die Berechtigung `soundboard` hat. Stummgeschaltet kannst du nichts senden.
+
 ### Übertragungsmodus, Mikrofon und Tastenkürzel (Einstellungen)
 
 - **Spracherkennung** (Schwellenwert mit Pegelanzeige einstellbar) oder **Push-to-Talk**: eine Taste, eine Tastenkombination (bis zu 4) oder eine Maustaste (3 bis 5).
@@ -178,6 +180,7 @@ Berechtigungen vergeben, die du selbst besitzt. Der Server entscheidet alles: Di
 | `bypass_channel_access` | Kanäle betreten, die bestimmten Rollen vorbehalten sind |
 | `move_users` / `mute_users` | zwangsweise verschieben / zum Schweigen bringen |
 | `edit_welcome` | Willkommensnachricht ändern |
+| `soundboard` | das Soundboard benutzen: sein Menü anzeigen und Töne senden |
 | `*` | alle Berechtigungen, auch später hinzukommende |
 
 - **Administrator werden**: der Privilegschlüssel vom ersten Start. Um jemand anderem eine Rolle zu geben: Admin Node → *Schlüssel und Import/Export*, oder `riftcom-server token <Rolle>`,
@@ -350,7 +353,7 @@ Die Statusfarben (Grün verbunden, Bernstein Warnung, Rot Fehler) behalten in je
 | `riftcom_server.key` | Datenordner des Servers | die Identität des Servers: Ohne sie sieht jeder Client einen **anderen Fingerabdruck**, und Identitäten (Rollen, Sperren) werden nicht mehr erkannt. **Sichere sie, gib sie nie weiter.** |
 | `riftcom_channels.json`, `riftcom_groups.json`, `riftcom_identities.json`, `riftcom_welcome.json` | Datenordner des Servers | Kanäle, Rollen, wer was hat, Sperren, Willkommensnachricht. |
 | `riftcom_api_<Name>_<…>.key` | Datenordner des Servers | Identität jedes API-Schlüssels der Server-Anwendung (trägt dessen Rolle: geheim; wird gelöscht, wenn der Schlüssel entfernt wird). `riftcom_api.key` ist die von `riftcom-ctl` / dem eigenständigen `riftcom-api` verwendete. |
-| `settings.json`, `known_servers.txt`, `volumes.json`, `sounds\` | `%APPDATA%\Riftcom` (Client) | Einstellungen, vertrauenswürdige Fingerabdrücke und die für jede Person gewählte Lautstärke; eigene Töne. Es wird dort kein Passwort gespeichert. |
+| `settings.json`, `known_servers.txt`, `volumes.json`, `sounds\`, `soundboard.json`, `soundboard\` | `%APPDATA%\Riftcom` (Client) | Einstellungen, vertrauenswürdige Fingerabdrücke und die für jede Person gewählte Lautstärke; eigene Töne; Raster und Töne des Soundboards. Es wird dort kein Passwort gespeichert. |
 
 Das Deinstallieren löscht diese Ordner **nie**.
 

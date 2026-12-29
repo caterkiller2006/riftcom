@@ -3,6 +3,14 @@
 Nummerierung: `0.<Meilenstein>.<Korrektur>`. Die Nummer des Netzwerk-**Protokolls** ist unabhängig: Ein Client und ein Server verstehen sich nur, wenn sie übereinstimmt.
 Ändert sich das Protokoll, **aktualisiere zuerst den Server, dann die Clients**. Die vollständige Anleitung steht in der `README`.
 
+## 0.31.0 — Soundboard (Protokoll 10, unverändert)
+
+- **Soundboard**: ein Raster aus Tönen, die du per Klick oder Taste abspielst, auch im Spiel. Du wählst die Anzahl der Zeilen und Spalten und für jedes Feld Name, Farbe, Datei (höchstens 30 Sekunden), Lautstärke und Ziel: deinen Kanal oder ein Whisper-Profil.
+- **Neue Berechtigung** `soundboard`: Das Menü erscheint nur für Rollen, die sie haben. Rollen mit allen Berechtigungen haben sie bereits.
+- **Mikrofon während des Tons stumm**, pro Feld einstellbar. Mit *Nur für mich abspielen* probierst du, ohne zu stören, und *Stop* hält alles an.
+- **Teilen**: Exportiere dein Raster mit den Tönen oder importiere das einer anderen Person. Tasten werden nicht geteilt.
+- Aktualisiere zuerst den **Server**: Ohne ihn gibt es die Berechtigung nicht und das Menü bleibt verborgen. Ältere Clients hören die Töne ohne Aktualisierung.
+
 ## 0.30.0 — Willkommensnachricht und Töne (Protokoll 10, unverändert)
 
 - **Willkommensnachricht**: Schreibe im Admin Node einen Text, der bei jeder Verbindung gezeigt wird, im Chat oder in einem Fenster. `{pseudo}` wird zum Namen der Person.

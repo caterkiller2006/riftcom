@@ -107,6 +107,8 @@ El **volumen de cada persona** (de 0 a 200 %) se ajusta en el inspector, a la de
 **Sonidos de eventos** (Ajustes → *Sonidos*): entrar en un canal, llegada o salida de alguien en tu canal, desconexión y mensaje privado (desactivado al principio). Cuatro estilos a elegir, un volumen aparte y tu propio archivo en lugar de cualquier sonido (5 segundos como máximo). Un grupo movido de golpe solo produce un sonido, y nada suena con el sonido cortado.
 Si alguien **te silencia en su equipo**, se te avisa (icono y mensaje); solo lo sabes tú, el servidor no guarda nada.
 
+**Soundboard** (menú *Soundboard*): una cuadrícula de botones, de 1 × 1 a 8 × 8. Cada casilla tiene un nombre, un color, un sonido (WAV, MP3… 30 segundos como máximo), un volumen, una tecla que también funciona en el juego y su **destino**: tu canal o uno de tus perfiles Whisper. El micrófono se corta durante el sonido, salvo que desmarques la opción en la casilla. *Escuchar solo yo* no lo envía a nadie; *Stop* lo detiene todo. Un solo sonido a la vez. Con *Modificar* configuras las casillas y puedes exportar o importar la cuadrícula, con los sonidos pero **sin las teclas**. El menú solo aparece si tu rol tiene el permiso `soundboard`. Con el micrófono cortado o silenciado por un administrador, no puedes enviar nada.
+
 ### Modo de transmisión, micrófono y atajos (Ajustes)
 
 - **Detección de voz** (umbral ajustable con una barra de nivel) o **push-to-talk**: una tecla, una combinación de teclas (hasta 4) o un botón del ratón (del 3 al 5).
@@ -178,6 +180,7 @@ permisos que tú mismo tengas. El servidor lo decide todo: la interfaz solo le e
 | `bypass_channel_access` | entrar en los canales reservados a ciertos roles |
 | `move_users` / `mute_users` | mover a la fuerza / silenciar |
 | `edit_welcome` | modificar el mensaje de bienvenida |
+| `soundboard` | usar el soundboard: mostrar su menú y enviar sonidos |
 | `*` | todos los permisos, incluidos los que se añadan más adelante |
 
 - **Ser administrador**: la clave de privilegio del primer inicio. Para dar un rol a otra persona: Admin Node → *Claves e importación/exportación*, o `riftcom-server token <rol>`,
@@ -350,7 +353,7 @@ Los colores de estado (verde conectado, ámbar advertencia, rojo error) conserva
 | `riftcom_server.key` | carpeta de datos del servidor | la identidad del servidor: sin ella, cada cliente ve una **huella digital distinta** y las identidades (roles, vetos) dejan de reconocerse. **Haz una copia, no la compartas nunca.** |
 | `riftcom_channels.json`, `riftcom_groups.json`, `riftcom_identities.json`, `riftcom_welcome.json` | carpeta de datos del servidor | canales, roles, quién tiene qué, vetos, mensaje de bienvenida. |
 | `riftcom_api_<nombre>_<…>.key` | carpeta de datos del servidor | identidad de cada clave de API de la aplicación de servidor (lleva su rol: es secreta; se elimina al quitar la clave). `riftcom_api.key` es la que usan `riftcom-ctl` / `riftcom-api` independiente. |
-| `settings.json`, `known_servers.txt`, `volumes.json`, `sounds\` | `%APPDATA%\Riftcom` (cliente) | ajustes, huellas digitales de confianza y volumen elegido para cada persona; sonidos propios. No se guarda ninguna contraseña ahí. |
+| `settings.json`, `known_servers.txt`, `volumes.json`, `sounds\`, `soundboard.json`, `soundboard\` | `%APPDATA%\Riftcom` (cliente) | ajustes, huellas digitales de confianza y volumen elegido para cada persona; sonidos propios; cuadrícula y sonidos del soundboard. No se guarda ninguna contraseña ahí. |
 
 Desinstalar **nunca** elimina estas carpetas.
 

@@ -323,18 +323,22 @@ fn custom_path(config: &Path, kind: SoundKind) -> PathBuf {
 
 /// Échantillons envoyés par l'interface : 48 kHz mono, 16 bits petit-boutistes.
 pub fn pcm_from_bytes(data: &[u8]) -> Result<Vec<f32>, String> {
+    pcm_within(data, MAX_CUSTOM_SECONDS)
+}
+
+/// Même chose, avec une autre durée maximale.
+pub fn pcm_within(data: &[u8], max_seconds: usize) -> Result<Vec<f32>, String> {
     if data.is_empty() || data.len() % 2 != 0 {
         return Err("Ce fichier ne contient pas de son lisible.".into());
     }
-    if data.len() > MAX_CUSTOM_SECONDS * SAMPLE_RATE as usize * 2 {
-        return Err(format!("Ce son est trop long ({MAX_CUSTOM_SECONDS} secondes au plus)."));
+    if data.len() > max_seconds * SAMPLE_RATE as usize * 2 {
+        return Err(format!("Ce son est trop long ({max_seconds} secondes au plus)."));
     }
     Ok(data.chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32768.0).collect())
 }
 
-pub fn save_custom(config: &Path, kind: SoundKind, pcm: &[u8]) -> Result<(), String> {
-    pcm_from_bytes(pcm)?;
-    let path = custom_path(config, kind);
+/// Fichier WAV (en-tête de 44 octets) pour ces échantillons.
+pub fn wav(pcm: &[u8]) -> Vec<u8> {
     let n = pcm.len() as u32;
     let mut wav = Vec::with_capacity(44 + pcm.len());
     wav.extend_from_slice(b"RIFF");
@@ -345,6 +349,12 @@ pub fn save_custom(config: &Path, kind: SoundKind, pcm: &[u8]) -> Result<(), Str
     wav.extend_from_slice(b"\x02\0\x10\0data");
     wav.extend_from_slice(&n.to_le_bytes());
     wav.extend_from_slice(pcm);
+    wav
+}
+
+pub fn save_custom(config: &Path, kind: SoundKind, pcm: &[u8]) -> Result<(), String> {
+    pcm_from_bytes(pcm)?;
+    let (path, wav) = (custom_path(config, kind), wav(pcm));
     fs::create_dir_all(config.join("sounds")).and_then(|_| fs::write(path, wav)).map_err(|e| format!("Impossible d'enregistrer ce son : {e}"))
 }
 

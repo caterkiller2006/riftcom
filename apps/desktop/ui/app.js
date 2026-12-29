@@ -205,6 +205,7 @@
         return;
       case 'notice': return toast('Information', ev.data, 'info');
       case 'welcome': return onWelcome(ev.data);
+      case 'sound': return onSound(ev.data);
       case 'token_created': return onTokenCreated(ev.data);
       case 'channels_exported': return onChannelsExported(ev.data);
       case 'channels_imported': return onChannelsImported(ev.data);
@@ -411,6 +412,7 @@
   function render() {
     renderScreens();
     renderWhisper();
+    renderBoard();
     renderHub();
     renderAdminNode();
     if (!S.state.connected) { closeCtx(); return; }
@@ -427,18 +429,23 @@
 
   const canAdmin = () => S.state.connected && (can('manage_channels') || can('manage_groups') || can('ban') || can('edit_welcome'));
 
+  const canBoard = () => S.state.connected && can('soundboard');
+
   function renderScreens() {
     const connected = S.state.connected;
     // Sans droit d'administration (ou déconnecté), on ne reste pas sur l'écran d'administration.
     if (S.view === 'admin' && !canAdmin()) S.view = 'voice';
+    if (S.view === 'board' && !canBoard()) S.view = 'voice'; // droit retiré, ou déconnecté
     const whisper = S.view === 'whisper';
+    const board = S.view === 'board';
     const admin = S.view === 'admin';
     const hub = S.view === 'hub';
-    const other = whisper || admin || hub;
+    const other = whisper || board || admin || hub;
     $('screen-connect').classList.toggle('hidden', connected || other);
     $('view-client').classList.toggle('hidden', !connected || other);
     $('voice-bar').classList.toggle('hidden', !connected); // le bandeau audio reste sur toutes les pages
     $('view-whisper').classList.toggle('hidden', !whisper);
+    $('view-board').classList.toggle('hidden', !board);
     $('view-admin').classList.toggle('hidden', !admin);
     $('view-hub').classList.toggle('hidden', !hub);
     // Classes écrites en entier (et non assemblées) pour que le compilateur CSS les repère.
@@ -446,10 +453,12 @@
     const NAV_SKY = 'bg-accent-blue/15 text-sky-400 border-sky-500/25';
     const NAV_VIOLET = 'bg-violet-500/15 text-violet-300 border-violet-500/30';
     const NAV_EMERALD = 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+    const NAV_ROSE = 'bg-rose-500/10 text-rose-300 border-rose-500/30';
     const NAV_AMBER = 'bg-amber-500/15 text-amber-300 border-amber-500/30';
     const NAV_OFF = 'text-slate-400 hover:text-slate-100 hover:bg-bg-elevated border-transparent';
     $('nav-voice').className = `${NAV_BASE} ${other ? NAV_OFF : NAV_SKY}`;
     $('nav-whisper').className = `${NAV_BASE} ${whisper ? NAV_VIOLET : NAV_OFF}`;
+    $('nav-board').className = `${NAV_BASE} ${board ? NAV_ROSE : NAV_OFF} ${canBoard() ? '' : 'hidden'}`; // comme Admin Node : sans le droit, l'entrée n'existe pas
     $('nav-hub').className = `${NAV_BASE} ${hub ? NAV_EMERALD : NAV_OFF}`;
     $('nav-admin').className = `${NAV_BASE} ${admin ? NAV_AMBER : NAV_OFF} ${canAdmin() ? '' : 'hidden'}`; // sans droit d'administration, l'entrée n'existe pas
     $('engine-dot').className = `w-1.5 h-1.5 rounded-full ${S.status.phase === 'reconnecting' ? 'bg-amber-400 animate-pulse' : connected ? 'bg-emerald-500 animate-pulse' : S.status.phase === 'connecting' ? 'bg-amber-400 animate-pulse' : 'bg-slate-500'}`;
@@ -940,13 +949,13 @@
   }
 
   // Le navigateur intégré sait lire WAV, MP3, OGG… : il convertit le fichier en 48 kHz mono, le moteur n'a plus qu'à le jouer.
-  async function readSoundFile(file) {
+  async function readSoundFile(file, maxSeconds = SOUND_MAX_S) {
     const bad = 'Ce fichier ne contient pas de son lisible.';
     if (file.size > 20 * 1024 * 1024) throw new Error(bad);
     let buf;
     try { buf = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(await file.arrayBuffer()); } catch { throw new Error(bad); }
-    if (buf.duration > SOUND_MAX_S) throw new Error(`Ce son est trop long (${SOUND_MAX_S} secondes au plus).`);
-    const ctx = new OfflineAudioContext(1, Math.max(1, Math.min(SOUND_MAX_S * 48000, Math.ceil(buf.duration * 48000))), 48000);
+    if (buf.duration > maxSeconds) throw new Error(`Ce son est trop long (${maxSeconds} secondes au plus).`);
+    const ctx = new OfflineAudioContext(1, Math.max(1, Math.min(maxSeconds * 48000, Math.ceil(buf.duration * 48000))), 48000);
     const src = ctx.createBufferSource();
     src.buffer = buf;
     src.connect(ctx.destination);
@@ -983,7 +992,8 @@
     const target = S.captureTarget;
     S.captureTarget = null;
     if (r.key) {
-      if (typeof target === 'number') {
+      if (target === 'pad') setPadKey(r.key);
+      else if (typeof target === 'number') {
         editProfiles((ps) => { if (!ps[target]) return false; ps[target].key = r.key; }).then(() => {
           const p = profiles()[target];
           if (p && p.key !== r.key) toast('Touche déjà utilisée', 'Cette touche sert déjà au push-to-talk ou à un autre profil : choisis-en une autre.', 'error');
@@ -1000,6 +1010,7 @@
     if (!$('modal-settings').classList.contains('hidden')) renderMode();
     S.whisperSig = '';
     renderWhisper();
+    renderBoard();
   }
 
   // ---- profils de chuchotement : menu « Whisper » de la barre latérale. Chaque modification est enregistrée tout de suite.
@@ -1531,8 +1542,163 @@
     }
   }
 
+  // ---- soundboard. La grille est dans le moteur (soundboard.json) ; chaque modification est enregistrée tout de suite.
+  const BOARD_MAX_S = 30;
+  const DEST_NONE = 255;
+  const padAt = (row, col) => S.board && S.board.pads.find((p) => p.row === row && p.col === col);
+  const selectedPad = () => S.boardSel && padAt(S.boardSel.row, S.boardSel.col);
+  /** Touches déjà prises par la parole, les raccourcis et les profils : elles l'emportent sur celles du soundboard. */
+  const takenKeys = () => [S.settings.ptt_enabled && S.settings.ptt_key, S.settings.mute_key, S.settings.deafen_key, ...profiles().map((p) => p.key)].filter(Boolean);
+
+  function editBoard(change) {
+    if (!S.board) return Promise.resolve();
+    change(S.board);
+    const wanted = JSON.parse(JSON.stringify(S.board));
+    const n = S.boardVer = (S.boardVer || 0) + 1;
+    renderBoard();
+    S.boardChain = (S.boardChain || Promise.resolve()).then(() => invoke('save_board', { board: wanted })).then((b) => {
+      if (n === S.boardVer) { S.board = b; renderBoard(); } // une modification plus récente est en route : ne pas l'écraser
+    }).catch(errToast);
+    return S.boardChain;
+  }
+  function editPad(change) {
+    const sel = S.boardSel;
+    if (!sel || !S.board) return Promise.resolve();
+    return editBoard((b) => {
+      let p = padAt(sel.row, sel.col);
+      if (!p) { p = { row: sel.row, col: sel.col, name: '', color: '#38bdf8', file: '', sound: '', dest: 0, key: null, volume: 80, cut_mic: true }; b.pads.push(p); }
+      change(p);
+    });
+  }
+  async function setPadFile(file) {
+    const sel = S.boardSel;
+    try {
+      const sound = await invoke('add_board_sound', { data: await readSoundFile(file, BOARD_MAX_S) });
+      if (S.boardSel !== sel) return; // une autre case a été choisie pendant la lecture du fichier
+      await editPad((p) => { p.sound = sound; p.file = file.name; if (!p.name) p.name = file.name.replace(/\.[^.]+$/, '').slice(0, 30); });
+      S.boardFormSig = '';
+      renderBoard();
+    } catch (err) { toast('Soundboard', err.message || String(err), 'error'); }
+  }
+  function setPadKey(key) {
+    const cur = selectedPad();
+    if (takenKeys().includes(key) || S.board.pads.some((p) => p !== cur && p.key === key)) {
+      toast('Touche déjà utilisée', 'Cette touche sert déjà ailleurs : choisis-en une autre.', 'error');
+    } else editPad((p) => { p.key = key; });
+  }
+  function clickPad(row, col) {
+    if (S.boardEdit) { S.boardSel = { row, col }; renderBoard(); return; }
+    const p = padAt(row, col);
+    if (p && p.sound) invoke('play_pad', { row, col, solo: !!S.boardSolo }).catch(errToast);
+    else toast('Soundboard', 'Cette case n\'a pas encore de son : clique sur « Modifier » pour lui en donner un.', 'info');
+  }
+  function listenPad() {
+    const sel = S.boardSel;
+    if (sel) (S.boardChain || Promise.resolve()).then(() => invoke('play_pad', { row: sel.row, col: sel.col, solo: true })).catch(errToast);
+  }
+  function clearPad() {
+    const sel = S.boardSel;
+    if (sel) editBoard((b) => { b.pads = b.pads.filter((p) => p.row !== sel.row || p.col !== sel.col); });
+  }
+  async function importBoard(file) {
+    const run = async () => {
+      S.board = await invoke('import_board', { text: await file.text() });
+      S.boardVer = (S.boardVer || 0) + 1;
+      S.boardSel = null;
+      renderBoard();
+      const todo = S.board.pads.filter((p) => p.dest === DEST_NONE).length;
+      toast('Soundboard', todo ? `Grille importée. Cases dont la destination est à choisir : ${todo}.` : 'Grille importée.', 'success');
+    };
+    if (!S.board || !S.board.pads.length) { run().catch(errToast); return; }
+    openPrompt({ title: 'Importer une grille', intro: 'Ta grille actuelle sera remplacée. Exporte-la d\'abord si tu veux la garder (les touches n\'y figurent pas).', ok: 'Remplacer', danger: true, confirmOnly: true, run });
+  }
+  function onSound(d) {
+    S.playing = d ? { ...d, t0: performance.now() } : null;
+    renderBoard();
+  }
+
+  function destLabel(p) {
+    if (p.dest === 0) return '<span class="truncate">Mon salon</span>';
+    const w = profiles()[p.dest - 1];
+    return w ? `<span translate="no" class="truncate">${esc(w.name)}</span>` : '<span class="truncate text-amber-300">Destination à choisir</span>';
+  }
+
+  function renderBoard() {
+    if (S.view !== 'board') return;
+    if (!S.board) {
+      if (!S.boardLoading) {
+        S.boardLoading = true;
+        invoke('get_board').then((b) => { S.board = b; renderBoard(); }).catch(errToast).finally(() => { S.boardLoading = false; });
+      }
+      return;
+    }
+    const b = S.board;
+    const taken = takenKeys();
+    // L'état arrive chaque seconde : on ne redessine que ce qui a changé (sinon un clic en cours serait perdu).
+    const sig = JSON.stringify([b, S.boardEdit, S.boardSel, S.boardSolo, S.playing, profiles().map((p) => p.name), taken]);
+    if (sig !== S.boardSig) {
+      S.boardSig = sig;
+      for (const [id, on] of [['board-edit', S.boardEdit], ['board-solo', S.boardSolo]]) $(id).setAttribute('aria-pressed', String(!!on));
+      $('board-edit').textContent = S.boardEdit ? 'Terminer' : 'Modifier';
+      $('board-tools').classList.toggle('hidden', !S.boardEdit);
+      $('board-cols').value = b.cols;
+      $('board-rows').value = b.rows;
+      const cells = [];
+      for (let row = 0; row < b.rows; row++) for (let col = 0; col < b.cols; col++) cells.push(padCell(row, col, taken));
+      const focus = document.activeElement && document.activeElement.closest('.pad');
+      $('board-grid').style.setProperty('--cols', b.cols);
+      $('board-grid').innerHTML = cells.join('');
+      if (focus) { const again = document.querySelector(`.pad[data-row="${focus.dataset.row}"][data-col="${focus.dataset.col}"]`); if (again) again.focus(); }
+      const cur = S.playing && padAt(S.playing.row, S.playing.col);
+      $('board-status').innerHTML = cur ? `<span translate="no" class="text-slate-200 font-semibold">${esc(cur.name)}</span> <span>${S.playing.solo ? 'Toi seul l\'entends' : cur.cut_mic ? 'En cours, ton micro est coupé' : 'En cours, ton micro reste ouvert'}</span>` : '';
+      $('board-hint').textContent = S.boardEdit ? (S.boardSel ? '' : 'Clique sur une case pour la régler.')
+        : b.pads.length ? 'Les touches fonctionnent aussi quand un jeu est au premier plan.' : 'Ta grille est vide : clique sur « Modifier », puis sur une case.';
+    }
+    renderPadForm();
+  }
+
+  function padCell(row, col, taken) {
+    const p = padAt(row, col);
+    const at = `type="button" data-action="pad" data-row="${row}" data-col="${col}"`;
+    const sel = S.boardEdit && S.boardSel && S.boardSel.row === row && S.boardSel.col === col ? ' selected' : '';
+    if (!p) return `<button ${at} class="pad pad-empty text-slate-500${sel}" aria-label="Case vide">${S.boardEdit ? '+' : ''}</button>`;
+    const pl = S.playing && S.playing.row === row && S.playing.col === col ? S.playing : null;
+    const off = p.key && taken.includes(p.key);
+    const key = p.key ? `<span class="pad-key font-mono${off ? ' off' : ''}"${off ? ` title="${esc(window.OVi18n.t('Cette touche sert déjà ailleurs : choisis-en une autre.'))}"` : ''}>${esc(keyLabel(p.key))}</span>` : '';
+    const bar = pl ? `<span class="pad-bar" style="animation-duration:${pl.seconds}s;animation-delay:-${((performance.now() - pl.t0) / 1000).toFixed(2)}s"></span>` : '';
+    return `<button ${at} class="pad text-ink${sel}${pl ? ' playing' : ''}" style="--pad:${safeColor(p.color)}">
+      <span translate="no" class="pad-name" title="${esc(p.name || p.file)}">${esc(p.name || p.file || '…')}</span>
+      <span class="pad-info text-slate-300">${key}${p.sound ? destLabel(p) : '<span class="truncate text-amber-300">Aucun son</span>'}</span>${bar}</button>`;
+  }
+
+  function renderPadForm() {
+    const on = !!(S.boardEdit && S.boardSel);
+    $('board-form').classList.toggle('hidden', !on);
+    if (!on) { S.boardFormSig = ''; return; }
+    const p = selectedPad() || { name: '', color: '#38bdf8', file: '', sound: '', dest: 0, key: null, volume: 80, cut_mic: true };
+    const capturing = S.capturing && S.captureTarget === 'pad';
+    const sig = JSON.stringify([S.boardSel, p, profiles().map((w) => w.name), capturing]);
+    if (sig === S.boardFormSig) return;
+    S.boardFormSig = sig;
+    const put = (id, v) => { if (document.activeElement !== $(id)) $(id).value = v; }; // ne pas toucher au champ en cours de saisie
+    put('pad-name', p.name);
+    put('pad-color', safeColor(p.color));
+    put('pad-volume', p.volume);
+    $('pad-volume-label').textContent = `${p.volume} %`;
+    $('pad-cut').checked = p.cut_mic;
+    $('pad-file-name').textContent = p.file || p.name;
+    $('pad-file-name').classList.toggle('hidden', !p.sound);
+    $('pad-file-none').classList.toggle('hidden', !!p.sound);
+    $('pad-dest').innerHTML = '<option value="0">Mon salon</option>'
+      + profiles().map((w, i) => `<option value="${i + 1}" translate="no">Whisper : ${esc(w.name)}</option>`).join('')
+      + (p.dest > profiles().length ? '<option value="255">Destination à choisir</option>' : '');
+    $('pad-dest').value = String(p.dest > profiles().length ? DEST_NONE : p.dest);
+    $('pad-key').textContent = capturing ? 'Appuie sur ta touche…' : keyLabel(p.key);
+  }
+
   function setView(v) {
     closeCtx();
+    if (v === 'board' && !canBoard()) return;
     if (v === 'admin' && !canAdmin()) { toast('Admin Node', 'Réservé aux administrateurs du serveur.', 'info'); return; }
     S.view = v;
     S.adminSig = '';
@@ -1867,6 +2033,20 @@
         editProfiles((ps) => { ps.splice(i, 1); });
         break;
       }
+      case 'board-edit': S.boardEdit = !S.boardEdit; S.boardSel = null; renderBoard(); break;
+      case 'board-solo': S.boardSolo = !S.boardSolo; renderBoard(); break;
+      case 'board-stop': invoke('stop_sound').catch(errToast); break;
+      case 'board-export': invoke('export_board').then((text) => downloadText('riftcom_soundboard.json', text)).catch(errToast); break;
+      case 'pad': clickPad(Number(el.dataset.row), Number(el.dataset.col)); break;
+      case 'pad-listen': listenPad(); break;
+      case 'pad-clear': clearPad(); break;
+      case 'pad-key-clear': editPad((p) => { p.key = null; }); break;
+      case 'pad-key':
+        S.capturing = true;
+        S.captureTarget = 'pad';
+        renderBoard();
+        invoke('capture_key').catch((err) => { S.capturing = false; S.captureTarget = null; renderBoard(); errToast(err); });
+        break;
       case 'whisper-key':
         S.capturing = true;
         S.captureTarget = Number(el.dataset.i);
@@ -2088,6 +2268,22 @@
     } catch (err) { toast('Son', err.message || String(err), 'error'); }
   });
 
+  for (const id of ['board-cols', 'board-rows']) {
+    $(id).innerHTML = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<option value="${n}">${n}</option>`).join('');
+    $(id).addEventListener('change', (e) => editBoard((b) => { b[id === 'board-cols' ? 'cols' : 'rows'] = Number(e.target.value); }));
+  }
+  $('board-form').addEventListener('input', (e) => {
+    if (e.target.id === 'pad-volume') $('pad-volume-label').textContent = `${e.target.value} %`;
+  });
+  $('board-form').addEventListener('change', (e) => {
+    const f = e.target.dataset.pad;
+    if (!f) return;
+    const v = f === 'cut_mic' ? e.target.checked : f === 'dest' || f === 'volume' ? Number(e.target.value) : e.target.value;
+    editPad((p) => { p[f] = v; });
+  });
+  $('pad-file').addEventListener('change', (e) => { const file = e.target.files[0]; e.target.value = ''; if (file) setPadFile(file); });
+  $('board-import').addEventListener('change', (e) => { const file = e.target.files[0]; e.target.value = ''; if (file) importBoard(file); });
+
   $('admin-welcome').addEventListener('change', () => { S.welcomeDirty = true; });
   $('welcome-text').addEventListener('input', () => { S.welcomeDirty = true; renderWelcomeCount(); });
 
@@ -2190,9 +2386,11 @@
     move_users: ['Déplacer des utilisateurs', 'Envoyer des gens dans un salon, même fermé.'],
     mute_users: ['Réduire au silence', 'Couper la parole à une personne, un salon ou un rôle.'],
     edit_welcome: ['Message d\'arrivée', 'Modifier le message montré à la connexion.'],
+    soundboard: ['Soundboard', 'Afficher le menu Soundboard et envoyer des sons.'],
   };
-  // Un serveur antérieur à la 0.30.0 ne connaît pas « edit_welcome » : ne pas la proposer, ni l'exiger pour « Tous les droits ».
-  const permOrder = () => Object.keys(PERM_LABELS).filter((p) => p !== 'edit_welcome' || S.state.welcome);
+  // Un serveur plus ancien ne connaît pas les droits récents : ne pas les proposer, ni les exiger pour « Tous les droits ».
+  const PERM_SINCE = { edit_welcome: '0.30.0', soundboard: '0.31.0' };
+  const permOrder = () => Object.keys(PERM_LABELS).filter((p) => !PERM_SINCE[p] || !isNewerVersion(PERM_SINCE[p], S.state.server_version || '0'));
   const ALL_PERMS = '*';
 
   const ICON_BTN = 'w-7 h-7 flex items-center justify-center rounded-md text-slate-400 hover:text-ink hover:bg-bg-hover border border-transparent disabled:opacity-30 disabled:hover:bg-transparent disabled:cursor-not-allowed';

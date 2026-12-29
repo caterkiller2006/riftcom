@@ -6,7 +6,7 @@
 
 mod update;
 
-use riftcom_app::{config_dir, ConnectRequest, DevicesDto, Engine, EngineConfig, Settings, StateDto};
+use riftcom_app::{Board, config_dir, ConnectRequest, DevicesDto, Engine, EngineConfig, Settings, StateDto};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
@@ -147,6 +147,41 @@ fn get_settings(app: State<'_, AppState>) -> Settings {
 #[tauri::command]
 fn save_settings(app: State<'_, AppState>, settings: Settings) -> Result<(), String> {
     app.engine.update_settings(settings)
+}
+
+#[tauri::command]
+fn get_board(app: State<'_, AppState>) -> Board {
+    app.engine.board()
+}
+
+#[tauri::command]
+fn save_board(app: State<'_, AppState>, board: Board) -> Result<Board, String> {
+    app.engine.save_board(board)
+}
+
+#[tauri::command]
+fn add_board_sound(app: State<'_, AppState>, data: String) -> Result<String, String> {
+    app.engine.add_board_sound(&data)
+}
+
+#[tauri::command]
+fn play_pad(app: State<'_, AppState>, row: u8, col: u8, solo: bool) -> Result<(), String> {
+    app.engine.play_pad(row, col, solo)
+}
+
+#[tauri::command]
+fn stop_sound(app: State<'_, AppState>) {
+    app.engine.stop_sound();
+}
+
+#[tauri::command]
+fn export_board(app: State<'_, AppState>) -> Result<String, String> {
+    app.engine.export_board()
+}
+
+#[tauri::command]
+fn import_board(app: State<'_, AppState>, text: String) -> Result<Board, String> {
+    app.engine.import_board(&text)
 }
 
 #[tauri::command]
@@ -412,6 +447,13 @@ fn main() {
             set_welcome,
             preview_sound,
             set_sound_file,
+            get_board,
+            save_board,
+            add_board_sound,
+            play_pad,
+            stop_sound,
+            export_board,
+            import_board,
             export_channels,
             import_channels,
             get_settings,

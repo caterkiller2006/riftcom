@@ -3,6 +3,14 @@
 Numeración: `0.<hito>.<corrección>`. El número de **protocolo** de red es independiente: un cliente y un servidor solo se entienden si coincide.
 Cuando cambia el protocolo, **actualiza el servidor antes que los clientes**. La guía completa está en `README`.
 
+## 0.31.0 — soundboard (protocolo 10, sin cambios)
+
+- **Soundboard**: una cuadrícula de sonidos que se lanzan con un clic o una tecla, incluso en el juego. Eliges el número de filas y columnas y, para cada casilla, el nombre, el color, el archivo (30 segundos como máximo), el volumen y el destino: tu canal o un perfil Whisper.
+- **Nuevo permiso** `soundboard`: el menú solo aparece para los roles que lo tienen. Los roles con todos los permisos ya lo tienen.
+- **Micrófono cortado durante el sonido**, ajustable en cada casilla. *Escuchar solo yo* permite probar sin molestar, y *Stop* lo detiene todo.
+- **Compartir**: exporta tu cuadrícula con sus sonidos o importa la de otra persona. Las teclas no se comparten.
+- Actualiza primero el **servidor**: sin él, el permiso no existe y el menú permanece oculto. Los clientes más antiguos oyen los sonidos sin actualizarse.
+
 ## 0.30.0 — mensaje de bienvenida y sonidos (protocolo 10, sin cambios)
 
 - **Mensaje de bienvenida**: escribe en el Admin Node un texto que se muestra en cada conexión, en el chat o en una ventana. `{pseudo}` se convierte en el apodo de la persona.

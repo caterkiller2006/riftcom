@@ -12,6 +12,7 @@ pub mod engine;
 pub mod ptt;
 pub mod secrets;
 pub mod settings;
+pub mod soundboard;
 pub mod sounds;
 pub mod targets;
 pub mod themes;
@@ -22,7 +23,8 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// Version du protocole réseau : client et serveur doivent être identiques.
 pub const PROTOCOL: u8 = riftcom_protocol::frame::VERSION;
 
-pub use dto::{AnnouncementDto, WhisperStatusDto, ChannelDto, ChatDto, DevicesDto, GroupDto, KeyCaptureDto, MicDto, PrivateDto, StateDto, StatusDto, TrustPrompt, UiEvent, UserDto, WelcomeDto};
+pub use dto::{AnnouncementDto, WhisperStatusDto, ChannelDto, ChatDto, DevicesDto, GroupDto, KeyCaptureDto, MicDto, PrivateDto, SoundPlayingDto, StateDto, StatusDto, TrustPrompt, UiEvent, UserDto, WelcomeDto};
 pub use engine::{ConnectRequest, Engine, EngineConfig};
 pub use riftcom_client::trust::config_dir;
+pub use soundboard::{Board, Pad};
 pub use settings::{LegacyTarget, SavedServer, Settings, TargetKind, WhisperProfileCfg, WhisperTargetCfg};

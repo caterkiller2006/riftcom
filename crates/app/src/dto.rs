@@ -190,6 +190,16 @@ pub struct DevicesDto {
     pub default_output: Option<String>,
 }
 
+/// Son du soundboard en cours.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct SoundPlayingDto {
+    pub row: u8,
+    pub col: u8,
+    /// Écouté par moi seul, rien n'est envoyé.
+    pub solo: bool,
+    pub seconds: f32,
+}
+
 /// Tout ce que le moteur peut signaler à l'interface.
 #[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(tag = "type", content = "data", rename_all = "snake_case")]
@@ -206,6 +216,8 @@ pub enum UiEvent {
     /// Message d'arrivée du serveur, à montrer maintenant (pseudo déjà inséré).
     Welcome { popup: bool, text: String, server: String, channel: Option<u32>, at: u64 },
     Trust(TrustPrompt),
+    /// Un son du soundboard démarre ; `None` : il est fini ou arrêté.
+    Sound(Option<SoundPlayingDto>),
     Mic(MicDto),
     KeyCaptured(KeyCaptureDto),
     /// L'image de cet avatar (empreinte) est maintenant disponible localement.

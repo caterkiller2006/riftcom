@@ -20,10 +20,18 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.30.0</strong> &nbsp;·&nbsp; <a href="README.de.html">Anleitung (README)</a><a href="CHANGELOG.de.html">Änderungsprotokoll</a></header>
+<header class="top"><strong>Riftcom 0.31.0</strong> &nbsp;·&nbsp; <a href="README.de.html">Anleitung (README)</a><a href="CHANGELOG.de.html">Änderungsprotokoll</a></header>
 <h1 id="änderungsprotokoll">Änderungsprotokoll</h1>
 <p>Nummerierung: <code>0.&lt;Meilenstein&gt;.&lt;Korrektur&gt;</code>. Die Nummer des Netzwerk-<strong>Protokolls</strong> ist unabhängig: Ein Client und ein Server verstehen sich nur, wenn sie übereinstimmt.
 Ändert sich das Protokoll, <strong>aktualisiere zuerst den Server, dann die Clients</strong>. Die vollständige Anleitung steht in der <code>README</code>.</p>
+<h2 id="0310--soundboard-protokoll-10-unverändert">0.31.0 — Soundboard (Protokoll 10, unverändert)</h2>
+<ul>
+<li><strong>Soundboard</strong>: ein Raster aus Tönen, die du per Klick oder Taste abspielst, auch im Spiel. Du wählst die Anzahl der Zeilen und Spalten und für jedes Feld Name, Farbe, Datei (höchstens 30 Sekunden), Lautstärke und Ziel: deinen Kanal oder ein Whisper-Profil.</li>
+<li><strong>Neue Berechtigung</strong> <code>soundboard</code>: Das Menü erscheint nur für Rollen, die sie haben. Rollen mit allen Berechtigungen haben sie bereits.</li>
+<li><strong>Mikrofon während des Tons stumm</strong>, pro Feld einstellbar. Mit <em>Nur für mich abspielen</em> probierst du, ohne zu stören, und <em>Stop</em> hält alles an.</li>
+<li><strong>Teilen</strong>: Exportiere dein Raster mit den Tönen oder importiere das einer anderen Person. Tasten werden nicht geteilt.</li>
+<li>Aktualisiere zuerst den <strong>Server</strong>: Ohne ihn gibt es die Berechtigung nicht und das Menü bleibt verborgen. Ältere Clients hören die Töne ohne Aktualisierung.</li>
+</ul>
 <h2 id="0300--willkommensnachricht-und-töne-protokoll-10-unverändert">0.30.0 — Willkommensnachricht und Töne (Protokoll 10, unverändert)</h2>
 <ul>
 <li><strong>Willkommensnachricht</strong>: Schreibe im Admin Node einen Text, der bei jeder Verbindung gezeigt wird, im Chat oder in einem Fenster. <code>{pseudo}</code> wird zum Namen der Person.</li>

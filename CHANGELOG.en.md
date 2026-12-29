@@ -3,6 +3,14 @@
 Numbering: `0.<milestone>.<fix>`. The network **protocol** number is independent: a client and a server only understand each other if it is identical.
 When the protocol changes, **update the server before the clients**. The full guide is in `README`.
 
+## 0.31.0 — soundboard (protocol 10, unchanged)
+
+- **Soundboard**: a grid of sounds to play with a click or a key, even in game. You choose the number of rows and columns and, for each slot, the name, color, file (30 seconds at most), volume and destination: your channel or a Whisper profile.
+- **New permission** `soundboard`: the menu only appears for roles that have it. Roles with every permission already have it.
+- **Microphone muted during the sound**, adjustable per slot. *Listen just for me* lets you try without disturbing anyone, and *Stop* stops everything.
+- **Sharing**: export your grid with its sounds, or import someone else's. Keys are not shared.
+- Update the **server** first: without it, the permission does not exist and the menu stays hidden. Older clients hear the sounds without updating.
+
 ## 0.30.0 — welcome message and sounds (protocol 10, unchanged)
 
 - **Welcome message**: write a text in the Admin Node that is shown at every connection, in the chat or in a window. `{pseudo}` becomes the person's nickname.

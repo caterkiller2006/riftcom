@@ -210,6 +210,8 @@ fn is_capturable(k: &str) -> bool {
 pub enum Shortcut {
     ToggleMute,
     ToggleDeafen,
+    /// Case du soundboard (ligne, colonne).
+    Sound(u8, u8),
 }
 
 /// Thread qui recopie l'état de la touche choisie dans `TxControls` (10 ms de précision).

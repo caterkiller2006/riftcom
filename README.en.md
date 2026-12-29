@@ -107,6 +107,8 @@ The **volume of each person** (0 to 200%) is set in the inspector, on the right,
 **Event sounds** (Settings → *Sounds*): entering a channel, someone joining or leaving your channel, disconnection, and private messages (off at first). Four styles to choose from, a separate volume, and your own file instead of any sound (5 seconds at most). A group moved at once makes a single sound, and nothing plays while deafened.
 If someone **mutes you on their side**, you are told (icon and message); only you know, the server keeps nothing.
 
+**Soundboard** (*Soundboard* menu): a grid of buttons, from 1 × 1 to 8 × 8. Each slot has a name, a color, a sound (WAV, MP3… 30 seconds at most), a volume, a key that also works in game, and its **destination**: your channel or one of your Whisper profiles. The microphone is muted during the sound, unless you untick the option on the slot. *Listen just for me* sends it to nobody; *Stop* stops everything. One sound at a time. With *Edit*, you set up the slots and can export or import the grid, sounds included but **without the keys**. The menu only appears if your role has the `soundboard` permission. While muted or silenced, you cannot send anything.
+
 ### Transmit mode, microphone and shortcuts (Settings)
 
 - **Voice detection** (adjustable threshold with a level bar) or **push-to-talk**: one key, a key combination (up to 4) or a mouse button (3 to 5).
@@ -178,6 +180,7 @@ permissions you hold yourself. The server decides everything: the interface only
 | `bypass_channel_access` | enter channels reserved to certain roles |
 | `move_users` / `mute_users` | force-move / silence |
 | `edit_welcome` | edit the welcome message |
+| `soundboard` | use the soundboard: show its menu and send sounds |
 | `*` | all permissions, including those added later |
 
 - **Becoming administrator**: the privilege key from the first start. To give someone else a role: Admin Node → *Keys and import/export*, or `riftcom-server token <role>`,
@@ -350,7 +353,7 @@ The status colours (green connected, amber warning, red error) keep their meanin
 | `riftcom_server.key` | server data folder | the server's identity: without it, every client sees a **different fingerprint** and identities (roles, bans) are no longer recognised. **Back it up, never share it.** |
 | `riftcom_channels.json`, `riftcom_groups.json`, `riftcom_identities.json`, `riftcom_welcome.json` | server data folder | channels, roles, who has what, bans, welcome message. |
 | `riftcom_api_<name>_<…>.key` | server data folder | identity of each API key of the server application (carries its role: secret; deleted when the key is removed). `riftcom_api.key` is the one used by `riftcom-ctl` / standalone `riftcom-api`. |
-| `settings.json`, `known_servers.txt`, `volumes.json`, `sounds\` | `%APPDATA%\Riftcom` (client) | settings, trusted fingerprints and the volume chosen for each person; your own sounds. No password is stored there. |
+| `settings.json`, `known_servers.txt`, `volumes.json`, `sounds\`, `soundboard.json`, `soundboard\` | `%APPDATA%\Riftcom` (client) | settings, trusted fingerprints and the volume chosen for each person; your own sounds; soundboard grid and sounds. No password is stored there. |
 
 Uninstalling **never** deletes these folders.
 

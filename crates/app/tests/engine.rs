@@ -1047,3 +1047,66 @@ fn the_welcome_message_and_the_event_sounds_reach_the_interface() {
         .expect("reconnecté");
     assert!(!shown && admin.wait(Duration::from_millis(500), |e| matches!(e, UiEvent::Welcome { .. })).is_none(), "pas remontré");
 }
+
+#[test]
+fn the_soundboard_needs_its_right_and_reaches_the_channel_or_a_whisper_profile() {
+    use riftcom_app::{Board, Pad};
+    let srv = start_server();
+    let admin = harness("board-admin");
+    admin.connect_trusting_with(&srv, "root", &mint(&srv, "admin"));
+    let bob = harness("board-bob");
+    bob.connect_trusting(&srv, "bob");
+    let st = admin.wait_state(|s| s.users.len() == 2 && s.permissions.contains(&"soundboard".to_string())).expect("droit accordé à l'administrateur");
+    assert!(!bob.engine.state().permissions.contains(&"soundboard".to_string()));
+
+    // Une seconde de son ; la même grille des deux côtés.
+    let pcm: Vec<u8> = (0..48_000).flat_map(|i| (((i as f32 * 0.06).sin() * 9000.0) as i16).to_le_bytes()).collect();
+    let data = riftcom_app::b64::encode(&pcm);
+    let board = |h: &Harness| {
+        let sound = h.engine.add_board_sound(&data).unwrap();
+        let pad = |col, dest| Pad { col, dest, name: format!("Son {col}"), sound: sound.clone(), ..Default::default() };
+        h.engine.save_board(Board { pads: vec![pad(0, 0), pad(1, 1), pad(2, 255), Pad { col: 3, ..Default::default() }], ..Default::default() }).unwrap()
+    };
+    with_profiles(&admin, vec![profile("Bob", false, vec![(TargetKind::User, "absent")])]);
+    let saved = board(&admin);
+    board(&bob);
+    assert!(bob.engine.play_pad(0, 0, false).unwrap_err().contains("permission"));
+    assert!(bob.engine.play_pad(0, 0, true).is_err(), "même l'écoute seule fait partie du soundboard");
+
+    let root = st.me;
+    let hears = move |s: &riftcom_app::StateDto, whisper: &str| s.users.iter().any(|u| u.session == root && u.speaking && u.whisper == whisper);
+    let ended = |h: &Harness| h.wait(Duration::from_secs(4), |e| matches!(e, UiEvent::Sound(None)));
+
+    // Vers le salon : bob l'entend, puis le son se termine tout seul.
+    admin.engine.play_pad(0, 0, false).unwrap();
+    admin.wait(Duration::from_secs(2), |e| matches!(e, UiEvent::Sound(Some(p)) if p.col == 0 && !p.solo && (p.seconds - 1.0).abs() < 0.01)).expect("début signalé");
+    bob.wait_state(|s| hears(s, "")).expect("bob entend le son");
+    ended(&admin).expect("fin signalée");
+    bob.wait_state(|s| !s.users.iter().any(|u| u.speaking)).expect("plus rien");
+
+    // Pour moi seul : rien ne part.
+    admin.engine.play_pad(0, 0, true).unwrap();
+    assert!(bob.wait(Duration::from_millis(600), |e| matches!(e, UiEvent::State(s) if hears(s, ""))).is_none());
+    admin.engine.stop_sound();
+    ended(&admin).expect("arrêt signalé");
+
+    // Vers un profil de chuchotement : refusé tant que personne n'est visé, puis reçu comme un chuchotement.
+    assert!(admin.engine.play_pad(0, 1, false).is_err());
+    with_profiles(&admin, vec![profile("Bob", false, vec![(TargetKind::User, "bob")])]);
+    admin.wait_state(|s| s.whispers.first().is_some_and(|w| w.active)).expect("profil prêt");
+    admin.engine.play_pad(0, 1, false).unwrap();
+    bob.wait_state(|s| hears(s, "whisper")).expect("bob reçoit le son en chuchotement");
+
+    // Micro coupé : le son s'arrête, et on ne peut pas en lancer un autre.
+    admin.engine.set_muted(true).unwrap();
+    ended(&admin).expect("coupé avec le micro");
+    assert!(admin.engine.play_pad(0, 0, false).unwrap_err().contains("micro"));
+    admin.engine.set_muted(false).unwrap();
+    for (col, why) in [(2, "destination"), (3, "son"), (7, "vide")] {
+        assert!(admin.engine.play_pad(0, col, false).unwrap_err().contains(why), "case {col}");
+    }
+
+    // Partage : les sons suivent, et le profil inconnu chez bob est à choisir.
+    let got = bob.engine.import_board(&admin.engine.export_board().unwrap()).unwrap();
+    assert_eq!((got.pads[0].sound.clone(), got.pads[0].dest, got.pads[1].dest), (saved.pads[0].sound.clone(), 0, 255));
+}
