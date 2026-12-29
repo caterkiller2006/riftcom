@@ -109,6 +109,10 @@ Si quelqu'un **coupe ton son de son côté**, tu en es averti (icône et message
 
 **Soundboard** (menu *Soundboard*) : une grille de boutons, de 1 × 1 à 8 × 8. Chaque case a un nom, une couleur, un son (WAV, MP3… 30 secondes au plus), un volume, une touche qui marche aussi en jeu, et sa **destination** : ton salon ou l'un de tes profils Whisper. Le micro est coupé pendant le son, sauf si tu décoches l'option sur la case. Un clic sur une case envoie le son ; la touche est facultative. *Écouter pour moi seul* ne l'envoie à personne ; *Stop* arrête tout. Un seul son à la fois. Avec *Modifier*, tu règles les cases et tu peux exporter ou importer la grille, sons compris mais **sans les touches**. Le menu n'apparaît que si ton rôle a la permission `soundboard`. Micro coupé ou réduit au silence, tu ne peux rien envoyer.
 
+**Deux connexions à la fois** : le bouton **+**, à côté du nom du serveur, ouvre un deuxième onglet, vers un autre serveur ou vers le même. Chaque onglet a son salon et son chat. **Ton micro ne parle que dans l'onglet actif** (celui qui porte le micro vert) ; tu continues d'entendre l'autre, au volume que tu choisis en haut à droite. Les chuchotements et les annonces gardent leur volume normal. Pour changer d'onglet, clique dessus ou choisis une touche (Réglages → *Raccourcis clavier*), qui marche aussi en jeu. Chuchotements et soundboard partent de l'onglet actif ; couper le micro ou le casque ne concerne que lui. Dans l'onglet en retrait, un haut-parleur signale que quelqu'un parle, un point bleu un nouveau message.
+
+Pour te connecter **deux fois au même serveur**, ton rôle doit avoir la permission `double_connection`. Les autres te voient alors deux fois, avec un petit **2** sur la deuxième ligne ; tu ne t'entends pas toi-même. Chaque connexion occupe une place sur le serveur. Un bannissement ou une réduction au silence vaut pour les deux ; une exclusion ou un déplacement, seulement pour la ligne visée. Le serveur ne distingue pas un ordinateur de deux : avec cette permission, la même identité peut aussi servir sur deux ordinateurs.
+
 ### Mode d'émission, micro et raccourcis (Réglages)
 
 - **Détection de voix** (seuil réglable, avec barre de niveau) ou **push-to-talk** : une touche, une combinaison de touches (jusqu'à 4) ou un bouton de souris (3 à 5).
@@ -181,6 +185,7 @@ des permissions que l'on possède soi-même. Le serveur décide de tout : l'inte
 | `move_users` / `mute_users` | déplacer de force / réduire au silence |
 | `edit_welcome` | modifier le message d'arrivée |
 | `soundboard` | utiliser le soundboard : afficher son menu et envoyer des sons |
+| `double_connection` | ouvrir une deuxième connexion au même serveur, dans un autre onglet |
 | `*` | toutes les permissions, y compris celles qui seront ajoutées plus tard |
 
 - **Devenir administrateur** : la clé de privilège du premier démarrage. Pour donner un rôle à quelqu'un d'autre : Admin Node → *Clés et import/export*, ou `riftcom-server token <rôle>`,

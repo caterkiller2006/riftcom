@@ -143,6 +143,10 @@ pub struct Settings {
     /// Raccourcis qui coupent / rétablissent le micro et le son (touche ou combinaison, comme `ptt_key`).
     pub mute_key: Option<String>,
     pub deafen_key: Option<String>,
+    /// Raccourci qui passe d'un onglet à l'autre.
+    pub tab_key: Option<String>,
+    /// Volume des salons de l'onglet en retrait, 0 à 100.
+    pub other_tab_volume: u32,
     /// Profils de chuchotement (au plus 8) ; le numéro de profil est la position dans la liste.
     pub whisper_profiles: Vec<WhisperProfileCfg>,
     /// La croix de la fenêtre réduit l'application dans la zone de notification au lieu de la fermer.
@@ -180,6 +184,8 @@ impl Default for Settings {
             ptt_key: None,
             mute_key: None,
             deafen_key: None,
+            tab_key: None,
+            other_tab_volume: 60,
             whisper_profiles: Vec::new(),
             close_to_tray: false,
             servers: Vec::new(),
@@ -204,6 +210,7 @@ impl Settings {
         }
         self.vad = self.vad.min(1.0);
         self.master_volume = self.master_volume.min(100);
+        self.other_tab_volume = self.other_tab_volume.min(100);
         self.sounds = self.sounds.sanitized();
         self.mic_gain = self.mic_gain.min(riftcom_client::net::MAX_MIC_GAIN_PERCENT);
         self.nick = self.nick.trim().to_string();
@@ -240,7 +247,7 @@ impl Settings {
         self.whisper_profiles.truncate(MAX_PROFILES);
         // Une combinaison n'a qu'un seul usage : la parole, un chuchotement, ou un raccourci (pas deux fois la même).
         let mut used: Vec<String> = self.ptt_key.clone().into_iter().collect();
-        for slot in [&mut self.mute_key, &mut self.deafen_key] {
+        for slot in [&mut self.mute_key, &mut self.deafen_key, &mut self.tab_key] {
             *slot = slot.as_deref().and_then(crate::ptt::normalize_combo).filter(|k| !used.contains(k));
             used.extend(slot.clone());
         }
@@ -310,6 +317,9 @@ impl Settings {
         }
         if let Some(k) = &self.deafen_key {
             v.push((crate::ptt::Shortcut::ToggleDeafen, k.clone()));
+        }
+        if let Some(k) = &self.tab_key {
+            v.push((crate::ptt::Shortcut::SwitchTab, k.clone()));
         }
         v
     }

@@ -88,6 +88,8 @@ fn start_server_in(secret: Option<[u8; 32]>, bind: &str, password: &str, dir: &s
 struct Harness {
     engine: Engine,
     rx: Receiver<UiEvent>,
+    /// Événements du deuxième onglet.
+    rx1: Receiver<UiEvent>,
     dir: PathBuf,
 }
 
@@ -99,11 +101,12 @@ fn harness(name: &str) -> Harness {
 
 fn harness_in(dir: PathBuf) -> Harness {
     let (tx, rx) = mpsc::channel();
-    let tx = Mutex::new(tx);
-    let engine = Engine::start(EngineConfig { config_dir: dir.clone(), audio: false }, move |e| {
-        let _ = tx.lock().unwrap().send(e);
+    let (tx1, rx1) = mpsc::channel();
+    let tx = Mutex::new([tx, tx1]);
+    let engine = Engine::start(EngineConfig { config_dir: dir.clone(), audio: false }, move |tab, e| {
+        let _ = tx.lock().unwrap()[tab].send(e);
     });
-    Harness { engine, rx, dir }
+    Harness { engine, rx, rx1, dir }
 }
 
 impl Harness {
@@ -1110,4 +1113,107 @@ fn the_soundboard_needs_its_right_and_reaches_the_channel_or_a_whisper_profile()
     // Partage : les sons suivent, et le profil inconnu chez bob est à choisir.
     let got = bob.engine.import_board(&admin.engine.export_board().unwrap()).unwrap();
     assert_eq!((got.pads[0].sound.clone(), got.pads[0].dest, got.pads[1].dest), (saved.pads[0].sound.clone(), 0, 255));
+}
+
+impl Harness {
+    /// Attend un événement du deuxième onglet (les questions d'empreinte sont acceptées).
+    fn wait1(&self, mut pred: impl FnMut(&UiEvent) -> bool) -> Option<UiEvent> {
+        let start = Instant::now();
+        while start.elapsed() < Duration::from_secs(8) {
+            match self.rx1.recv_timeout(Duration::from_millis(50)) {
+                Ok(UiEvent::Trust(_)) => self.engine.trust_decision_for(1, true),
+                Ok(e) if pred(&e) => return Some(e),
+                _ => {}
+            }
+        }
+        None
+    }
+
+    fn wait1_state(&self, pred: impl Fn(&StateDto) -> bool) -> Option<StateDto> {
+        match self.wait1(|e| matches!(e, UiEvent::State(s) if pred(s))) {
+            Some(UiEvent::State(s)) => Some(s),
+            _ => None,
+        }
+    }
+
+    fn connect_second_tab(&self, srv: &Srv, nick: &str) {
+        self.engine.select_tab(1);
+        self.engine.connect(ConnectRequest { address: srv.addr.clone(), nick: nick.into(), password: srv.password.clone(), token: String::new() });
+    }
+}
+
+fn synced(s: &StateDto) -> bool {
+    s.connected && s.channels.len() >= 6 && s.users.iter().any(|u| u.session == s.me)
+}
+
+#[test]
+fn two_servers_at_once_are_independent_and_the_mic_follows_the_tab() {
+    let (mut one, two) = (start_server(), start_server());
+    let h = harness("tabs");
+    h.connect_trusting(&one, "david");
+    let (bob, eve) = (harness("tabs-bob"), harness("tabs-eve"));
+    bob.connect_trusting(&one, "bob");
+    eve.connect_trusting(&two, "eve");
+
+    // Un onglet vide ne prend pas le micro ; une fois connecté, si.
+    h.engine.select_tab(1);
+    assert_eq!(h.engine.active_tab(), 0);
+    h.connect_second_tab(&two, "david");
+    let st = h.wait1_state(synced).expect("deuxième serveur");
+    assert_eq!((h.engine.active_tab(), st.server_fingerprint.as_str()), (1, fingerprint(&two.public).as_str()));
+
+    // Les commandes vont à l'onglet affiché, et à lui seul.
+    h.engine.say("bonjour deux").unwrap();
+    eve.wait(Duration::from_secs(3), |e| matches!(e, UiEvent::Chat(m) if m.text == "bonjour deux")).expect("reçu par le deuxième serveur");
+    assert!(bob.wait(Duration::from_millis(400), |e| matches!(e, UiEvent::Chat(_))).is_none());
+    // Le raccourci déplace le micro et prévient l'interface ; les commandes restent à l'onglet affiché jusqu'à ce qu'elle suive.
+    h.engine.switch_mic();
+    assert_eq!(h.engine.active_tab(), 0);
+    h.engine.join_channel(GENERAL, "").unwrap();
+    h.wait1_state(|s| s.current_channel == Some(GENERAL)).expect("l'onglet affiché a changé de salon");
+    h.wait(Duration::from_secs(2), |e| matches!(e, UiEvent::TabSwitched(0))).expect("interface prévenue");
+    h.engine.select_tab(0);
+    h.engine.say("bonjour un").unwrap();
+    bob.wait(Duration::from_secs(3), |e| matches!(e, UiEvent::Chat(m) if m.text == "bonjour un")).expect("reçu par le premier serveur");
+
+    // Le premier serveur tombe : son onglet se reconnecte, l'autre continue sans à-coup.
+    one.stop();
+    assert!(h.wait(Duration::from_secs(14), |e| matches!(e, UiEvent::Status(s) if s.phase == "reconnecting")).is_some());
+    while h.rx1.try_recv().is_ok() {}
+    let start = Instant::now();
+    h.engine.select_tab(1);
+    h.engine.join_channel(JEUX, "").unwrap();
+    h.wait1_state(|s| s.current_channel == Some(JEUX)).expect("le deuxième onglet répond");
+    assert!(start.elapsed() < Duration::from_secs(2), "sans attendre la reconnexion de l'autre");
+}
+
+#[test]
+fn the_same_server_twice_needs_its_right() {
+    let srv = start_server();
+    let bob = harness("double-bob");
+    bob.connect_trusting(&srv, "bob");
+    // Sans le droit : refusé avant même de toucher à la première connexion.
+    bob.connect_second_tab(&srv, "bob");
+    let Some(UiEvent::Status(s)) = bob.wait1(|e| matches!(e, UiEvent::Status(s) if s.phase == "disconnected")) else { panic!("refus attendu") };
+    assert!(s.message.contains("connexion en double"), "{}", s.message);
+    assert_eq!(bob.engine.active_tab(), 0, "le micro n'a pas bougé");
+    bob.engine.select_tab(0);
+    assert!(bob.engine.state().connected);
+
+    // Avec le droit : deux connexions de la même personne, chacune dans son salon.
+    let h = harness("double");
+    h.connect_trusting_with(&srv, "david", &mint(&srv, "admin"));
+    h.engine.select_tab(1);
+    h.engine.connect_twin().unwrap();
+    let st = h.wait1_state(|s| synced(s) && s.users.len() == 3).expect("deuxième connexion");
+    let mine: Vec<_> = st.users.iter().filter(|u| u.nick == "david").collect();
+    assert!(mine.len() == 2 && mine[0].uid == mine[1].uid && mine[0].session != mine[1].session);
+    h.engine.join_channel(GENERAL, "").unwrap();
+    let first = h.wait_state(|s| s.users.iter().any(|u| u.nick == "david" && u.channel == GENERAL)).expect("vu depuis le premier onglet");
+    assert_eq!(first.current_channel, Some(1), "la première connexion n'a pas bougé");
+    // Fermer un onglet laisse l'autre en place.
+    h.engine.select_tab(0);
+    h.engine.disconnect_tab(1);
+    bob.wait_state(|s| s.users.len() == 2).expect("une connexion de moins");
+    assert!(h.engine.state().connected && h.engine.active_tab() == 0);
 }

@@ -2139,3 +2139,88 @@ async fn the_welcome_message_is_shown_on_arrival_needs_a_permission_and_survives
     let lea = join(&broken, "lea", GENERAL).await;
     assert!(lea.snapshot.iter().any(|c| matches!(c, Control::Welcome { text, .. } if text.is_empty())));
 }
+
+/// Quelqu'un qui a le droit d'être connecté deux fois, ses deux connexions, et un témoin.
+async fn doubled(ghost_after: Duration) -> (Started, Identity, Client, Client, Client) {
+    let mut cfg = Config { ghost_after, ..config_with_whisper_roles() };
+    cfg.groups.groups.push(Group { name: "double".into(), display: "Double".into(), color: "#112233".into(), priority: 5, permissions: ["double_connection".to_string()].into() });
+    let srv = start_with(cfg).await;
+    let watcher = join(&srv, "temoin", LOBBY).await;
+    let me = id(9);
+    let a = join_as(&srv, &me, "david", LOBBY, &mint_token(&srv, "double")).await;
+    let b = join_as(&srv, &me, "david", LOBBY, "").await;
+    (srv, me, a, b, watcher)
+}
+
+#[tokio::test]
+async fn a_role_may_allow_two_connections_which_never_hear_each_other_twice() {
+    let (srv, me, mut a, mut b, mut w) = doubled(Duration::from_secs(5)).await;
+    assert!(a.no_ctl(|c| matches!(c, Control::Kicked { .. })).await, "la première connexion reste");
+    // Même salon : je ne m'entends pas moi-même, les autres oui.
+    a.voice(0, b"moi").await;
+    assert!(matches!(w.recv().await, Some(Message::Voice { .. })));
+    while let Some(m) = b.recv().await {
+        assert!(!matches!(m, Message::Voice { .. }), "pas d'écho de ma propre voix");
+    }
+    // Un chuchotement qui vise mes deux connexions n'arrive qu'une fois ; casque coupé sur l'une, il va sur l'autre.
+    let mut chief = join_as(&srv, &id(3), "chef", GENERAL, &mint_token(&srv, "relais")).await;
+    chief.send_ctl(whisper(1, false, vec![WhisperTarget::User { session: a.session }, WhisperTarget::User { session: b.session }])).await;
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    chief.whisper_voice(1, 0).await;
+    assert!(a.recv_whisper().await.is_some() && b.recv_whisper().await.is_none());
+    a.send_ctl(Control::SetState { muted: true, deafened: true }).await;
+    b.expect_ctl(|c| matches!(c, Control::UserState { deafened: true, .. })).await.unwrap();
+    chief.whisper_voice(1, 1).await;
+    assert!(b.recv_whisper().await.is_some() && a.recv_whisper().await.is_none());
+    // Le pseudo suit la personne.
+    b.send_ctl(Control::SetNick { nick: "dave".into() }).await;
+    for s in [a.session, b.session] {
+        w.expect_ctl(|c| matches!(c, Control::UserRenamed { session, nick } if *session == s && nick == "dave")).await.expect("renommé partout");
+    }
+    // Une troisième en remplace une ; jamais plus de deux.
+    let c = join_as(&srv, &me, "dave", LOBBY, "").await;
+    let gone = w.expect_ctl(|c| matches!(c, Control::UserLeft { .. })).await.expect("une connexion fermée");
+    assert!(matches!(gone, Control::UserLeft { session } if session == a.session || session == b.session) && c.session != 0);
+}
+
+#[tokio::test]
+async fn silence_bans_and_a_lost_right_apply_to_both_connections() {
+    let (srv, me, mut a, mut b, _w) = doubled(Duration::from_secs(5)).await;
+    let mut admin = join_as(&srv, &id(1), "admin", LOBBY, &mint_token(&srv, "admin")).await;
+    admin.send_ctl(Control::Silence { target: riftcom_protocol::SilenceTarget::User(b.session), on: true }).await;
+    for s in [a.session, b.session] {
+        admin.expect_ctl(|c| matches!(c, Control::Silenced { session, on: true } if *session == s)).await.expect("les deux au silence");
+    }
+    // Droit retiré : la première connexion reste, la deuxième se ferme.
+    admin.send_ctl(Control::SetGroup { session: b.session, group: "double".into(), member: false }).await;
+    let k = b.expect_ctl(|c| matches!(c, Control::Kicked { .. })).await.expect("deuxième connexion fermée");
+    assert!(matches!(k, Control::Kicked { banned: false, .. }));
+    assert!(a.no_ctl(|c| matches!(c, Control::Kicked { .. })).await);
+    // Bannir ferme les deux.
+    admin.send_ctl(Control::SetGroup { session: a.session, group: "double".into(), member: true }).await;
+    a.expect_ctl(|c| matches!(c, Control::YouAre { groups, .. } if groups.len() == 1)).await.unwrap();
+    let mut b = join_as(&srv, &me, "david", LOBBY, "").await;
+    admin.send_ctl(Control::Ban { session: b.session, reason: String::new() }).await;
+    for c in [&mut a, &mut b] {
+        c.expect_ctl(|c| matches!(c, Control::Kicked { banned: true, .. })).await.expect("banni partout");
+    }
+}
+
+#[tokio::test]
+async fn after_a_cut_the_silent_ghost_goes_and_the_living_connection_stays() {
+    let (srv, me, a, mut b, mut w) = doubled(Duration::from_millis(400)).await;
+    // « a » se tait (coupure) ; « b » continue de donner signe de vie.
+    for n in 0..6 {
+        b.send(&Message::Ping { nonce: n }).await;
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let c = join_as(&srv, &me, "david", LOBBY, "").await;
+    w.expect_ctl(|m| matches!(m, Control::UserLeft { session } if *session == a.session)).await.expect("fantôme retiré");
+    assert!(b.no_ctl(|m| matches!(m, Control::Kicked { .. })).await, "l'autre onglet reste connecté");
+    // Tout se tait : aucune des deux n'est gardée.
+    tokio::time::sleep(Duration::from_millis(600)).await;
+    join_as(&srv, &me, "david", LOBBY, "").await;
+    for s in [b.session, c.session] {
+        w.expect_ctl(|m| matches!(m, Control::UserLeft { session } if *session == s)).await.expect("plus de fantôme");
+    }
+}

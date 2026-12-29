@@ -23,6 +23,7 @@
     draftKey: null,           // touche de push-to-talk choisie dans la fenêtre de réglages
     draftMute: null,          // raccourci « micro coupé / rétabli » choisi dans la fenêtre de réglages
     draftDeafen: null,        // raccourci « sourdine » idem
+    draftTab: null,           // raccourci « changer d'onglet » idem
     capturing: false,
     status: { phase: 'disconnected', message: '' },
     chat: new Map(),          // salon -> [{kind:'chat'|'system', ...}]
@@ -193,9 +194,182 @@
     }, 4500);
   }
 
+  // ------------------------------------------------------------------ onglets (deux connexions au plus)
+  // `S` porte l'onglet affiché ; l'autre attend dans `slots`. Changer d'onglet échange ces champs, le reste du code ne voit rien.
+
+  const TAB_FIELDS = ['state', 'status', 'chat', 'selected', 'collapsed', 'dms', 'tab', 'dmFp', 'lastFp', 'multi', 'anchor'];
+  const blankTab = () => ({
+    state: emptyState(), status: { phase: 'disconnected', message: '' }, chat: new Map(), selected: null, collapsed: new Set(),
+    dms: new Map(), tab: 'channel', dmFp: '', lastFp: '', multi: new Set(), anchor: null, draft: '', unread: false,
+  });
+  S.cur = 0;                       // onglet affiché
+  S.active = 0;                    // onglet où parle le micro
+  S.open = [true, false];
+  S.slots = [null, blankTab()];
+  const slot = (i) => (i === S.cur ? S : S.slots[i]);
+  const isLive = (t) => t.state.connected || t.status.phase === 'reconnecting';
+
+  function tabName(i) {
+    const t = slot(i);
+    if (!isLive(t)) return t.status.phase === 'connecting' ? OVi18n.t('Connexion…') : OVi18n.t('Nouvel onglet');
+    const saved = (S.settings.servers || []).find((v) => v.address.toLowerCase() === t.state.server.toLowerCase());
+    return saved ? saved.name : t.state.server;
+  }
+
+  /** `byEngine` : c'est le raccourci clavier, le micro est déjà passé à cet onglet. */
+  function showTab(i, byEngine) {
+    if (i === S.cur || !S.open[i]) return;
+    // Tout ce qui est ouvert vise l'ancien onglet : le fermer évite d'agir sur le mauvais serveur.
+    closeCtx();
+    for (const id of ['modal-chan', 'modal-role', 'modal-move', 'modal-prompt', 'modal-password', 'modal-welcome']) $(id).classList.add('hidden');
+    S.prompt = S.pendingChannel = S.chanEdit = S.roleEdit = null;
+    S.moveTargets = [];
+    const out = { draft: $('chat-input').value, unread: false };
+    for (const f of TAB_FIELDS) out[f] = S[f];
+    const t = S.slots[i];
+    for (const f of TAB_FIELDS) S[f] = t[f];
+    S.slots[S.cur] = out;
+    S.slots[i] = null;
+    S.cur = i;
+    $('chat-input').value = t.draft;
+    $('channel-search').value = S.filter = '';
+    $('in-password').value = $('in-token').value = '';
+    S.treeSig = S.chatSig = S.rolesSig = S.adminSig = S.whisperSig = S.hubSig = S.welcomeKey = '';
+    S.welcomeDirty = false;
+    S.welcomeSaving = null;
+    S.dragVol = false;
+    S.levels = [];
+    S.mic = { level: 0, speaking: false };
+    if (isLive(S)) S.active = i;
+    if (S.view === 'hub' && !byEngine) S.view = 'voice';
+    invoke('select_tab', { tab: i }).catch(errToast);
+    renderConnect();
+    renderReconnect();
+    render();
+    renderTabs();
+    renderServerTabs();
+  }
+
+  /** Ouvre l'onglet libre ; `false` s'il n'y en a plus. */
+  function openServerTab() {
+    const i = S.open.indexOf(false);
+    if (i < 0) return false;
+    S.open[i] = true;
+    S.slots[i] = blankTab();
+    S.view = 'voice';
+    showTab(i);
+    $('in-address').value = '';
+    $('in-nick').value = S.settings.nick || '';
+    $('in-address').focus();
+    return true;
+  }
+
+  function closeServerTab(i) {
+    if (!S.open[0] || !S.open[1]) return;
+    invoke('disconnect_tab', { tab: i }).catch(errToast);
+    if (i === S.cur) showTab(1 - i);
+    S.open[i] = false;
+    S.slots[i] = blankTab();
+    renderServerTabs();
+    renderHub(true);
+  }
+
+  // Deuxième connexion au serveur de l'autre onglet : seulement si un rôle l'autorise là-bas.
+  const mayTwin = (t) => t.state.connected && t.state.permissions.includes('double_connection');
+  function connectTwin() {
+    if (S.state.connected && !openServerTab()) return;
+    invoke('connect_twin').catch(errToast);
+  }
+
+  const MIC_ON = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-14 0m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>';
+
+  /** L'autre onglet est dans le même salon que celui affiché : tout y est déjà vu et entendu. */
+  const samePlace = (t) => S.state.connected && t.state.server_fingerprint === S.state.server_fingerprint && t.state.current_channel === S.state.current_channel;
+
+  function renderServerTabs() {
+    const both = S.open[0] && S.open[1];
+    $('srv-tabs').classList.toggle('hidden', !both);
+    $('srv-tab-new').classList.toggle('hidden', both);
+    const other = S.slots[1 - S.cur];
+    const twin = both && !S.state.connected && mayTwin(other);
+    $('btn-twin').classList.toggle('hidden', !twin);
+    $('btn-twin').disabled = S.status.phase === 'connecting';
+    if (twin) $('btn-twin').textContent = OVi18n.t('Deuxième connexion à « {0} »').replace('{0}', tabName(1 - S.cur));
+    if (!both) { S.srvSig = ''; return; }
+    if (document.activeElement !== $('other-vol')) $('other-vol').value = S.settings.other_tab_volume ?? 60;
+    const html = [0, 1].map((i) => {
+      const t = slot(i), st = t.state, on = i === S.cur, live = isLive(t);
+      const ch = st.connected ? st.channels.find((c) => c.id === st.current_channel) : null;
+      // Témoins de l'onglet en retrait : on y parle, on m'y chuchote, on m'y a écrit.
+      let sign = '';
+      if (!on && st.connected) {
+        const talk = st.users.filter((u) => u.speaking && u.session !== st.me && !u.local_muted);
+        if (talk.some((u) => u.whisper)) sign = `<span class="inline-flex shrink-0 text-violet-300" title="On te chuchote dans cet onglet"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">${SPEAKER}</svg></span>`;
+        else if (talk.length && !samePlace(t)) sign = `<span class="inline-flex shrink-0 text-emerald-400" title="Quelqu'un parle dans cet onglet"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">${SPEAKER}</svg></span>`;
+      }
+      const unread = !on && (t.unread || (t.dms !== S.dms && [...t.dms.values()].some((c) => c.unread)));
+      const mic = live && i === S.active
+        ? (st.muted ? `<span class="inline-flex shrink-0" title="Ton micro est ici, coupé">${MIC_OFF}</span>` : `<span class="inline-flex shrink-0 text-emerald-400" title="Ton micro parle dans cet onglet">${MIC_ON}</span>`) : '';
+      const dot = t.status.phase === 'reconnecting' || t.status.phase === 'connecting' ? 'bg-amber-400 animate-pulse' : st.connected ? 'bg-emerald-400' : 'bg-slate-500';
+      return `<div class="srv-tab ${on ? 'on bg-bg-elevated' : 'hover:bg-bg-elevated'}">
+        <button type="button" role="tab" aria-selected="${on}" data-action="srv-tab" data-i="${i}" class="srv-tab-main text-xs font-medium ${on ? 'text-ink' : 'text-slate-400'}">
+          <span class="w-1.5 h-1.5 rounded-full shrink-0 ${dot}"></span>${mic}
+          <span class="truncate" translate="no">${esc(tabName(i))}${ch ? ` · ${esc(ch.name)}` : ''}</span>${sign}
+          ${unread ? '<span class="w-2 h-2 rounded-full bg-sky-400 shrink-0" title="Nouveau message dans cet onglet"></span>' : ''}
+        </button>
+        <button type="button" data-action="srv-close" data-i="${i}" class="srv-tab-close text-slate-500 hover:text-rose-400" title="${live ? 'Se déconnecter et fermer cet onglet' : 'Fermer cet onglet'}">×</button>
+      </div>`;
+    }).join('');
+    if (html === S.srvSig) return; // sinon un clic pourrait être perdu pendant une mise à jour
+    S.srvSig = html;
+    $('srv-tab-list').innerHTML = html;
+  }
+
+  /** Événement de l'onglet en retrait : on met à jour ses données sans toucher à l'affichage. Renvoie `false` s'il ne lui est pas propre. */
+  function onBackTab(i, ev) {
+    const t = S.slots[i], d = ev.data;
+    const push = (channel, item) => {
+      if (channel === null || channel === undefined) return;
+      const list = t.chat.get(channel) || [];
+      list.push(item);
+      if (list.length > 500) list.shift();
+      t.chat.set(channel, list);
+    };
+    switch (ev.type) {
+      case 'state': adoptState(t, d); if (!d.connected) t.selected = null; break;
+      case 'status':
+        t.status = d;
+        if (d.phase === 'connecting' || d.phase === 'disconnected') { t.chat = new Map(); t.dms = new Map(); t.dmFp = ''; t.tab = 'channel'; }
+        if (d.phase === 'disconnected' && d.message !== 'Déconnecté.' && S.open[i]) toast(tabName(i), d.message, 'error');
+        break;
+      case 'chat': push(d.channel, { kind: 'chat', ...d }); if (d.channel === t.state.current_channel && !samePlace(t)) t.unread = true; break;
+      case 'system': push(d.channel, { kind: 'system', text: d.text, at: d.at }); break;
+      case 'welcome': if (d.popup) return false; push(d.channel, { kind: 'welcome', text: d.text, at: d.at }); break;
+      case 'private':
+        if (t.dms === S.dms) return false; // même serveur : même conversation, déjà à l'écran
+        receiveDm(t, d);
+        t.dms.get(dmKey(d)).unread += 1;
+        toastDm(d);
+        break;
+      case 'notice': toast(tabName(i), d, 'info'); break;
+      case 'mic': break;
+      default: return false;
+    }
+    renderServerTabs();
+    return true;
+  }
+
   // ------------------------------------------------------------------ événements du moteur
 
   function onEvent(ev) {
+    const tab = ev.tab ?? S.cur;
+    if (ev.type === 'tab_switched') { S.active = ev.data; showTab(ev.data, true); renderServerTabs(); return; }
+    if (tab !== S.cur && onBackTab(tab, ev)) return;
+    onFrontEvent(ev, tab);
+    if (ev.type === 'state' || ev.type === 'status') renderServerTabs();
+  }
+
+  function onFrontEvent(ev, tab) {
     switch (ev.type) {
       case 'status': return onStatus(ev.data);
       case 'state': return onState(ev.data);
@@ -209,7 +383,7 @@
       case 'token_created': return onTokenCreated(ev.data);
       case 'channels_exported': return onChannelsExported(ev.data);
       case 'channels_imported': return onChannelsImported(ev.data);
-      case 'trust': return showTrust(ev.data);
+      case 'trust': return showTrust({ ...ev.data, tab });
       case 'mic': return onMic(ev.data);
       case 'key_captured': return onKeyCaptured(ev.data);
       case 'private': return onPrivate(ev.data);
@@ -224,10 +398,11 @@
     S.status = st;
     // Pendant une reconnexion automatique on garde l'écran et l'historique tels quels.
     if (st.phase === 'connecting' || st.phase === 'disconnected') {
-      S.chat.clear();
+      S.chat = new Map();
       clearDms();
       S.chatSig = '';
     }
+    if (st.phase === 'connected') S.active = S.cur;
     if (st.phase === 'connected') { $('in-password').value = ''; $('in-token').value = ''; }
     renderConnect();
     renderReconnect();
@@ -241,14 +416,24 @@
     renderInput();
   }
 
+  /** Nouvel état d'un onglet, affiché ou non. */
+  function adoptState(t, st) {
+    t.state = st;
+    if (!st.connected || !st.server_fingerprint) return;
+    t.lastFp = st.server_fingerprint;
+    if (t.dmFp !== st.server_fingerprint) {
+      // Autre serveur : ces identifiants n'ont plus de sens. Même serveur que l'autre onglet : les conversations sont communes.
+      const other = t === S ? S.slots[1 - S.cur] : S;
+      t.dms = other.dmFp === st.server_fingerprint && other.state.connected ? other.dms : new Map();
+      t.tab = 'channel';
+      t.dmFp = st.server_fingerprint;
+    }
+    if (t !== S && !st.users.some((u) => u.session === t.selected)) t.selected = st.me;
+  }
+
   function onState(st) {
     const wasConnected = S.state.connected;
-    S.state = st;
-    if (st.connected && st.server_fingerprint) {
-      S.lastFp = st.server_fingerprint;
-      if (S.dmFp && S.dmFp !== st.server_fingerprint) clearDms(); // autre serveur : ces identifiants n'ont plus de sens
-      S.dmFp = st.server_fingerprint;
-    }
+    adoptState(S, st);
     if (!st.connected) {
       S.selected = null;
       S.levels = [];
@@ -264,27 +449,35 @@
   const dmPeer = (key) => S.state.users.find((u) => u.uid === key && u.session !== S.state.me);
 
   function clearDms() {
-    S.dms.clear();
+    S.dms = new Map(); // et non « clear » : l'autre onglet peut partager ces conversations
+    S.dmFp = '';
     S.tab = 'channel';
     renderTabs();
   }
 
-  function dmConversation(key, nick) {
-    let c = S.dms.get(key);
-    if (!c) { c = { key, nick, items: [], unread: 0 }; S.dms.set(key, c); }
+  function dmConversation(key, nick, t = S) {
+    let c = t.dms.get(key);
+    if (!c) { c = { key, nick, items: [], unread: 0 }; t.dms.set(key, c); }
     if (nick) c.nick = nick;
     return c;
   }
 
-  function onPrivate(m) {
-    const key = m.uid || `s${m.session}`;
-    const c = dmConversation(key, m.nick);
+  const dmKey = (m) => m.uid || `s${m.session}`;
+  function receiveDm(t, m) {
+    const c = dmConversation(dmKey(m), m.nick, t);
     c.items.push({ mine: false, text: m.text, at: m.at });
     if (c.items.length > DM_MAX_ITEMS) c.items.shift();
+    return c;
+  }
+  const toastDm = (m) => toast(`Message privé de ${m.nick}`, m.text.length > 90 ? `${m.text.slice(0, 90)}…` : m.text, 'info');
+
+  function onPrivate(m) {
+    const key = dmKey(m);
+    const c = receiveDm(S, m);
     const looking = S.tab === key && S.view === 'voice';
     if (!looking) {
       c.unread += 1;
-      toast(`Message privé de ${m.nick}`, m.text.length > 90 ? `${m.text.slice(0, 90)}…` : m.text, 'info');
+      toastDm(m);
     }
     renderTabs();
     renderChat();
@@ -525,6 +718,10 @@
       || childrenOf(ch.id).some(matchesFilter);
   }
 
+  // Une personne connectée deux fois : sa deuxième ligne porte un « 2 » (le même pour tout le monde).
+  const isMine = (u) => u.session === S.state.me || (!!u.uid && u.uid === (S.state.users.find((x) => x.session === S.state.me) || {}).uid);
+  const isSecond = (u) => !!u.uid && S.state.users.some((x) => x.uid === u.uid && x.session < u.session);
+
   function userRow(u) {
     const isMe = u.session === S.state.me;
     const sel = u.session === S.selected;
@@ -539,6 +736,7 @@
         <div class="flex items-center gap-2 min-w-0">
           ${avatarBox(u.nick, u.avatar, `w-6 h-6 rounded-full ${ring}`, 'text-[10px] font-bold', u.whisper && roleColor ? `--ring:${roleColor}` : '')}
           <span translate="no" class="text-xs truncate ${isMe ? 'font-semibold text-ink' : 'text-slate-200'}"${role ? ` style="color:${roleColor}"` : ''}>${esc(u.nick)}</span>
+          ${isSecond(u) ? '<span class="shrink-0 text-[9px] font-mono font-semibold text-slate-400 border border-border-strong rounded px-1" title="Deuxième connexion de cette personne">2</span>' : ''}
           ${u.whisper ? whisperIcon(u, roleColor) : ''}
           ${role ? `<span class="text-[8px] font-bold uppercase tracking-wide role-tag max-w-[110px] truncate" style="color:${roleColor}" title="${esc(role.display)}">${esc(role.display)}</span>` : ''}
         </div>
@@ -713,8 +911,7 @@
     $('insp-vol-label').textContent = `${isMe ? 100 : u.volume}%`;
     $('insp-vol-hint').classList.toggle('hidden', !isMe);
     $('insp-mute').disabled = isMe;
-    $('insp-whisper').disabled = isMe;
-    $('insp-dm').disabled = isMe;
+    $('insp-whisper').disabled = $('insp-dm').disabled = isMine(u); // rien à se dire à soi-même, même depuis l'autre onglet
     $('insp-mute-label').textContent = u.local_muted ? 'Rétablir' : 'Couper';
   }
 
@@ -844,6 +1041,7 @@
   const hide = (id) => $(id).classList.add('hidden');
 
   function showTrust(p) {
+    if (S.trust && S.trust.tab !== p.tab) { S.trustNext = p; return; } // l'autre onglet attend déjà une réponse
     S.trust = p;
     const mismatch = p.kind === 'mismatch';
     $('trust-banner').innerHTML = mismatch
@@ -869,8 +1067,11 @@
 
   function answerTrust(accept) {
     hide('modal-trust');
-    S.trust = null;
-    invoke('trust_decision', { accept }).catch(errToast);
+    const { tab } = S.trust || { tab: S.cur };
+    const next = S.trustNext;
+    S.trust = S.trustNext = null;
+    invoke('trust_decision', { tab, accept }).catch(errToast);
+    if (next) showTrust(next);
   }
 
   function askChannelPassword(ch) {
@@ -908,6 +1109,7 @@
     S.draftKey = S.settings.ptt_key || null;
     S.draftMute = S.settings.mute_key || null;
     S.draftDeafen = S.settings.deafen_key || null;
+    S.draftTab = S.settings.tab_key || null;
     S.captureTarget = null;
     S.capturing = false;
     document.querySelector(`input[name="set-mode"][value="${S.settings.ptt_enabled && S.settings.ptt_key ? 'ptt' : 'vad'}"]`).checked = true;
@@ -982,12 +1184,14 @@
     $('vad-block').classList.toggle('hidden', ptt);
     $('ptt-key-label').textContent = S.capturing ? 'Appuie sur ta touche ou ta combinaison… (Échap : annuler)' : keyLabel(S.draftKey);
     $('btn-capture').disabled = S.capturing;
-    for (const [id, target, draft] of [['mute', 'mute', S.draftMute], ['deafen', 'deafen', S.draftDeafen]]) {
+    for (const [id, target, draft] of [['mute', 'mute', S.draftMute], ['deafen', 'deafen', S.draftDeafen], ['tab', 'tab', S.draftTab]]) {
       $(`sc-${id}-label`).textContent = S.capturing && S.captureTarget === target ? NEWP_TEXT : keyLabel(draft);
       $(`sc-${id}-pick`).disabled = S.capturing;
       $(`sc-${id}-clear`).classList.toggle('hidden', !draft);
     }
   }
+
+  const SHORTCUT_DRAFTS = { mute: 'draftMute', deafen: 'draftDeafen', tab: 'draftTab' };
 
   function onKeyCaptured(r) {
     S.capturing = false;
@@ -1000,11 +1204,10 @@
           const p = profiles()[target];
           if (p && p.key !== r.key) toast('Touche déjà utilisée', 'Cette touche sert déjà au push-to-talk ou à un autre profil : choisis-en une autre.', 'error');
         });
-      } else if (target === 'mute' || target === 'deafen') {
-        const other = target === 'mute' ? S.draftDeafen : S.draftMute;
-        if (r.key === S.draftKey || r.key === other) toast('Touche déjà utilisée', 'Cette touche sert déjà au push-to-talk ou à un autre profil : choisis-en une autre.', 'error');
-        else if (target === 'mute') S.draftMute = r.key;
-        else S.draftDeafen = r.key;
+      } else if (SHORTCUT_DRAFTS[target]) {
+        const mine = SHORTCUT_DRAFTS[target];
+        if (r.key === S.draftKey || Object.values(SHORTCUT_DRAFTS).some((f) => f !== mine && S[f] === r.key)) toast('Touche déjà utilisée', 'Cette touche sert déjà au push-to-talk ou à un autre profil : choisis-en une autre.', 'error');
+        else S[mine] = r.key;
       } else {
         S.draftKey = r.key;
       }
@@ -1368,7 +1571,7 @@
         }
         if (u && u.session !== st.me) {
           if (rows.length) rows.push('<div class="my-1 border-t border-border-subtle"></div>');
-          rows.push(`<button type="button" role="menuitem" data-action="ctx-dm" class="${CTX_ITEM}"><span class="w-3 text-sky-400 shrink-0">✉</span>Envoyer un message privé…</button>`);
+          if (!isMine(u)) rows.push(`<button type="button" role="menuitem" data-action="ctx-dm" class="${CTX_ITEM}"><span class="w-3 text-sky-400 shrink-0">✉</span>Envoyer un message privé…</button>`);
           rows.push(`<button type="button" role="menuitem" data-action="ctx-mute" class="${CTX_ITEM}"><span class="w-3 shrink-0"></span>${u.local_muted ? 'Rétablir le son chez moi' : 'Couper chez moi'}</button>`);
           const above = st.my_priority > userPriority(u);
           const admin = [];
@@ -1550,7 +1753,7 @@
   const padAt = (row, col) => S.board && S.board.pads.find((p) => p.row === row && p.col === col);
   const selectedPad = () => S.boardSel && padAt(S.boardSel.row, S.boardSel.col);
   /** Touches déjà prises par la parole, les raccourcis et les profils : elles l'emportent sur celles du soundboard. */
-  const takenKeys = () => [S.settings.ptt_enabled && S.settings.ptt_key, S.settings.mute_key, S.settings.deafen_key, ...profiles().map((p) => p.key)].filter(Boolean);
+  const takenKeys = () => [S.settings.ptt_enabled && S.settings.ptt_key, S.settings.mute_key, S.settings.deafen_key, S.settings.tab_key, ...profiles().map((p) => p.key)].filter(Boolean);
 
   function editBoard(change) {
     if (!S.board) return Promise.resolve();
@@ -2078,6 +2281,10 @@
       }
       case 'tab-select': selectTab(el.dataset.tab); break;
       case 'tab-close': closeTab(el.dataset.tab); break;
+      case 'srv-tab': showTab(Number(el.dataset.i)); break;
+      case 'srv-close': closeServerTab(Number(el.dataset.i)); break;
+      case 'srv-new': openServerTab(); break;
+      case 'srv-twin': connectTwin(); break;
       case 'insp-whisper': {
         const u = selectedUser();
         if (!u || u.session === S.state.me) break;
@@ -2098,7 +2305,7 @@
         invoke('capture_key').catch((err) => { S.capturing = false; S.captureTarget = null; renderMode(); errToast(err); });
         break;
       case 'shortcut-clear':
-        if (el.dataset.target === 'mute') S.draftMute = null; else S.draftDeafen = null;
+        S[SHORTCUT_DRAFTS[el.dataset.target]] = null;
         renderMode();
         break;
       case 'capture-key':
@@ -2235,6 +2442,7 @@
       ptt_key: S.draftKey,
       mute_key: S.draftMute,
       deafen_key: S.draftDeafen,
+      tab_key: S.draftTab,
       close_to_tray: $('set-close-tray').checked,
       check_updates: $('set-check-updates').checked,
       language: $('set-lang').value,
@@ -2247,7 +2455,7 @@
       applyLanguage(S.settings.language);
       applyTheme(S.settings.theme);
       hide('modal-settings');
-      if ((S.draftMute && !S.settings.mute_key) || (S.draftDeafen && !S.settings.deafen_key)) {
+      if ((S.draftMute && !S.settings.mute_key) || (S.draftDeafen && !S.settings.deafen_key) || (S.draftTab && !S.settings.tab_key)) {
         toast('Raccourci non enregistré', 'Cette touche sert déjà au push-to-talk ou à un autre profil : choisis-en une autre.', 'error');
       }
       toast('Réglages enregistrés', 'Tes réglages sont à jour.', 'success');
@@ -2357,6 +2565,10 @@
   $('insp-vol').addEventListener('change', () => { S.dragVol = false; });
   window.addEventListener('pointerup', () => { S.dragVol = false; S.dragMaster = false; });
 
+  const sendOtherVol = debounced((percent) => invoke('set_other_tab_volume', { percent }).catch(errToast), 40);
+  $('other-vol').addEventListener('input', (e) => { S.settings.other_tab_volume = Number(e.target.value); sendOtherVol(S.settings.other_tab_volume); });
+  $('other-vol').addEventListener('change', (e) => e.target.blur());
+
   $('master-vol').addEventListener('pointerdown', () => { S.dragMaster = true; });
   $('master-vol').addEventListener('input', (e) => { S.dragMaster = true; sendMaster(Number(e.target.value)); });
   $('master-vol').addEventListener('change', () => { S.dragMaster = false; });
@@ -2392,9 +2604,10 @@
     mute_users: ['Réduire au silence', 'Couper la parole à une personne, un salon ou un rôle.'],
     edit_welcome: ['Message d\'arrivée', 'Modifier le message montré à la connexion.'],
     soundboard: ['Soundboard', 'Afficher le menu Soundboard et envoyer des sons.'],
+    double_connection: ['Connexion en double', 'Ouvrir une deuxième connexion à ce serveur, dans un autre onglet.'],
   };
   // Un serveur plus ancien ne connaît pas les droits récents : ne pas les proposer, ni les exiger pour « Tous les droits ».
-  const PERM_SINCE = { edit_welcome: '0.30.0', soundboard: '0.31.0' };
+  const PERM_SINCE = { edit_welcome: '0.30.0', soundboard: '0.31.0', double_connection: '0.32.0' };
   const permOrder = () => Object.keys(PERM_LABELS).filter((p) => !PERM_SINCE[p] || !isNewerVersion(PERM_SINCE[p], S.state.server_version || '0'));
   const ALL_PERMS = '*';
 
@@ -2606,7 +2819,10 @@
     const hub = S.view === 'hub';
     if (!hub) { S.hubSig = ''; return; }
     const cur = S.state.connected ? S.state.server : '';
-    const sig = JSON.stringify([hubServers(), cur, S.status.phase, S.settings.favorite_server, S.settings.auto_connect]);
+    const elsewhere = S.slots[1 - S.cur].state.connected ? S.slots[1 - S.cur].state.server.toLowerCase() : '';
+    const free = !(S.open[0] && S.open[1]);
+    const twin = free && mayTwin(S);
+    const sig = JSON.stringify([hubServers(), cur, elsewhere, free, twin, S.status.phase, S.settings.favorite_server, S.settings.auto_connect]);
     if (!force && sig === S.hubSig) return;
     S.hubSig = sig;
     $('hub-save-current').classList.toggle('hidden', !(cur && !hubServers().some((v) => v.address.toLowerCase() === cur.toLowerCase())));
@@ -2618,7 +2834,8 @@
     const STAR_ON = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.7 7.3L12 17.8 5.7 21.5l1.7-7.3L2 9.5l7.1-.6z"/></svg>';
     const STAR_OFF = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linejoin="round" d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.7 7.3L12 17.8 5.7 21.5l1.7-7.3L2 9.5l7.1-.6z"/></svg>';
     $('hub-list').innerHTML = list.length ? list.map((v, i) => {
-      const here = cur && v.address.toLowerCase() === cur.toLowerCase();
+      const mine = cur && v.address.toLowerCase() === cur.toLowerCase();
+      const here = mine || (elsewhere && v.address.toLowerCase() === elsewhere);
       const isFav = fav && v.address.toLowerCase() === fav;
       return `<div class="flex items-center justify-between gap-3 bg-bg-surface border ${here ? 'border-emerald-500/40' : 'border-border-subtle'} rounded-xl px-4 py-3">
         <div class="min-w-0 flex items-center gap-2.5">
@@ -2629,7 +2846,7 @@
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" data-action="hub-connect" data-i="${i}" ${here ? 'disabled title="Tu es déjà connecté à ce serveur"' : ''} class="px-3 py-1.5 rounded-lg bg-accent-blue hover:brightness-110 text-on-accent text-[11px] font-semibold disabled:opacity-40 disabled:cursor-not-allowed">Se connecter</button>
+          <button type="button" data-action="${mine && twin ? 'srv-twin' : 'hub-connect'}" data-i="${i}" ${mine && twin ? 'title="Ouvre une deuxième connexion à ce serveur dans un nouvel onglet"' : here ? 'disabled title="Tu es déjà connecté à ce serveur"' : cur && free ? 'title="S\'ouvre dans un nouvel onglet, sans quitter le serveur actuel"' : ''} class="px-3 py-1.5 rounded-lg bg-accent-blue hover:brightness-110 text-on-accent text-[11px] font-semibold disabled:opacity-40 disabled:cursor-not-allowed">${mine && twin ? 'Deuxième connexion' : 'Se connecter'}</button>
           <button type="button" data-action="hub-edit" data-i="${i}" class="px-2.5 py-1.5 rounded-lg bg-bg-base hover:bg-bg-hover border border-border-subtle text-[11px] text-slate-200">Modifier</button>
           <button type="button" data-action="hub-del" data-i="${i}" class="px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-[11px] text-rose-300">Supprimer</button>
         </div>
@@ -2655,7 +2872,7 @@
     $('srv-password').value = (prefill && prefill.password) || ''; $('srv-forget').checked = false;
     $('srv-forget-row').classList.toggle('hidden', !v.remembered);
     $('srv-password').placeholder = v.remembered ? 'Un mot de passe est retenu : laisse vide pour le garder' : 'Laisse vide pour le saisir à chaque connexion';
-    $('server-title').textContent = i >= 0 ? 'Modifier le serveur' : 'Ajouter un serveur';
+    $('srv-title').textContent = i >= 0 ? 'Modifier le serveur' : 'Ajouter un serveur';
     $('srv-name').value = v.name; $('srv-address').value = (prefill && prefill.address) || v.address; $('srv-nick').value = (prefill && prefill.nick) || v.nick || '';
     $('srv-error').textContent = '';
     show('modal-server');
@@ -2731,7 +2948,8 @@
     if (!v) return;
     const cur = S.state.connected ? S.state.server : '';
     if (cur && cur.toLowerCase() === v.address.toLowerCase()) { setView('voice'); return; } // déjà sur ce serveur
-    if (cur && !auto && !confirmed) { // déjà connecté ailleurs : on prévient, car cela coupe la connexion actuelle
+    if (cur && openServerTab()) return hubConnect(i, auto, confirmed); // un onglet est libre : on garde le serveur actuel
+    if (cur && !auto && !confirmed) { // deux onglets déjà ouverts : déjà connecté ailleurs : on prévient, car cela coupe la connexion actuelle
       openPrompt({
         title: 'Changer de serveur ?', intro: `Tu es connecté à « ${cur} ». Te connecter à « ${v.name} » te déconnectera de ce serveur.`,
         ok: 'Changer de serveur', confirmOnly: true,
@@ -3291,6 +3509,7 @@
     await loadUserThemes();
     applyTheme(S.settings.theme);
     S.state = await invoke('get_state');
+    renderServerTabs();
     try {
       const info = await invoke('app_info');
       S.autoUpdate = !!info.auto_update;

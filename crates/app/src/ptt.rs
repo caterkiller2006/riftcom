@@ -210,6 +210,8 @@ fn is_capturable(k: &str) -> bool {
 pub enum Shortcut {
     ToggleMute,
     ToggleDeafen,
+    /// Le micro passe à l'autre onglet.
+    SwitchTab,
     /// Case du soundboard (ligne, colonne).
     Sound(u8, u8),
 }

@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.31.0</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
+<header class="top"><strong>Riftcom 0.32.0</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom is a <strong>free, lightweight, self-hostable</strong> alternative to TeamSpeak 3: voice channels, chat, private messages, whispers, announcements,
 roles and permissions, all encrypted. It is written in Rust and released under the MPL-2.0 licence.</p>
@@ -111,6 +111,8 @@ The <strong>volume of each person</strong> (0 to 200%) is set in the inspector, 
 <p><strong>Event sounds</strong> (Settings → <em>Sounds</em>): entering a channel, someone joining or leaving your channel, disconnection, and private messages (off at first). Four styles to choose from, a separate volume, and your own file instead of any sound (5 seconds at most). A group moved at once makes a single sound, and nothing plays while deafened.
 If someone <strong>mutes you on their side</strong>, you are told (icon and message); only you know, the server keeps nothing.</p>
 <p><strong>Soundboard</strong> (<em>Soundboard</em> menu): a grid of buttons, from 1 × 1 to 8 × 8. Each slot has a name, a color, a sound (WAV, MP3… 30 seconds at most), a volume, a key that also works in game, and its <strong>destination</strong>: your channel or one of your Whisper profiles. The microphone is muted during the sound, unless you untick the option on the slot. Clicking a slot sends the sound; the key is optional. <em>Listen just for me</em> sends it to nobody; <em>Stop</em> stops everything. One sound at a time. With <em>Edit</em>, you set up the slots and can export or import the grid, sounds included but <strong>without the keys</strong>. The menu only appears if your role has the <code>soundboard</code> permission. While muted or silenced, you cannot send anything.</p>
+<p><strong>Two connections at once</strong>: the <strong>+</strong> button, next to the server name, opens a second tab, to another server or to the same one. Each tab has its own channel and chat. <strong>Your microphone only speaks in the active tab</strong> (the one with the green microphone); you still hear the other one, at the volume you choose at the top right. Whispers and announcements keep their normal volume. To switch tab, click it or choose a key (Settings → <em>Keyboard shortcuts</em>), which also works in game. Whispers and the soundboard go out from the active tab; muting the microphone or headset only affects that tab. In the other tab, a speaker shows that someone is talking, a blue dot a new message.</p>
+<p>To connect <strong>twice to the same server</strong>, your role needs the <code>double_connection</code> permission. Others then see you twice, with a small <strong>2</strong> on the second line; you do not hear yourself. Each connection uses one place on the server. A ban or a silence applies to both; a kick or a move only to the line it targets. The server cannot tell one computer from two: with this permission, the same identity can also be used on two computers.</p>
 <h3 id="transmit-mode-microphone-and-shortcuts-settings">Transmit mode, microphone and shortcuts (Settings)</h3>
 <ul>
 <li><strong>Voice detection</strong> (adjustable threshold with a level bar) or <strong>push-to-talk</strong>: one key, a key combination (up to 4) or a mouse button (3 to 5).
@@ -200,6 +202,10 @@ permissions you hold yourself. The server decides everything: the interface only
 <tr>
 <td><code>soundboard</code></td>
 <td>use the soundboard: show its menu and send sounds</td>
+</tr>
+<tr>
+<td><code>double_connection</code></td>
+<td>open a second connection to the same server, in another tab</td>
 </tr>
 <tr>
 <td><code>*</code></td>

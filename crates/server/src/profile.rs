@@ -54,14 +54,13 @@ impl Server {
                 return;
             }
             u.nick_changes.push_back(now);
-            u.nick = nick.to_string();
         }
         self.identities.entry(&identity).nick = nick.to_string();
         if let Err(e) = self.identities.save() {
             slog!("ATTENTION : pseudo non enregistré sur disque : {e}");
         }
         slog!("{old} s'appelle maintenant « {nick} »");
-        self.broadcast(&Control::UserRenamed { session, nick: nick.to_string() }, None, None).await;
+        self.apply_nick(&identity, nick).await;
     }
 
     // ------------------------------------------------------------ avatars

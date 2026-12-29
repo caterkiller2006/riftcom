@@ -21,7 +21,7 @@
           <img src="logo.png" alt="Riftcom" class="w-9 h-9 shrink-0 drop-shadow-[0_0_8px_rgb(var(--accent-soft)/0.35)]">
           <div data-nav-label class="hidden md:block overflow-hidden">
             <div class="font-bold text-sm tracking-tight text-ink leading-none">Riftcom</div>
-            <div id="app-version" class="text-[11px] text-sky-400 font-mono mt-1" title="Version de l'application">v0.31.0</div>
+            <div id="app-version" class="text-[11px] text-sky-400 font-mono mt-1" title="Version de l'application">v0.32.0</div>
           </div>
         </div>
 
@@ -74,6 +74,15 @@
     <!-- ===================== ESPACE PRINCIPAL ===================== -->
     <div class="flex-1 flex flex-col min-w-0 overflow-hidden bg-bg-base">
 
+      <!-- Onglets : deux connexions au plus. Avec une seule, la ligne n'existe pas. -->
+      <div id="srv-tabs" class="hidden srv-tabs bg-bg-surface border-b border-border-subtle">
+        <div id="srv-tab-list" class="srv-tab-list" role="tablist" aria-label="Connexions"></div>
+        <label class="srv-vol text-[11px] text-slate-400" title="Volume des salons de l'autre onglet. Les chuchotements et les annonces gardent leur volume normal.">
+          <span>Volume de l'autre onglet</span>
+          <input id="other-vol" type="range" min="0" max="100" value="60" class="w-24">
+        </label>
+      </div>
+
       <!-- Bandeau « nouvelle version » (dans l'application, jamais une fenêtre par-dessus le jeu) -->
       <div id="update-banner" class="hidden bg-sky-500/10 border-b border-sky-500/30 px-4 py-2 flex items-center justify-between gap-3 text-xs text-sky-300 shrink-0">
         <div class="flex items-center gap-2 min-w-0"><span class="w-2 h-2 rounded-full bg-sky-400 shrink-0"></span><span id="update-message" class="truncate"></span></div>
@@ -118,6 +127,7 @@
             </div>
             <p id="connect-message" class="text-xs min-h-[1rem]"></p>
             <button id="btn-connect" type="submit" class="w-full py-2.5 rounded-lg bg-accent-blue text-on-accent text-sm font-semibold transition-all disabled:opacity-60 disabled:cursor-wait">Se connecter</button>
+            <button id="btn-twin" type="button" data-action="srv-twin" class="hidden w-full py-2 rounded-lg bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-xs text-slate-200 transition-colors truncate" title="Ouvre une deuxième connexion au serveur de l'autre onglet, avec les mêmes informations"></button>
             <button id="btn-save-server" type="button" data-action="connect-save-server" class="w-full py-2 rounded-lg bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-xs text-slate-200 transition-colors" title="Ouvre le Server Hub avec ces informations : tu pourras y retenir le serveur, son pseudo et, si tu le souhaites, son mot de passe">Enregistrer ce serveur dans le Server Hub…</button>
           </form>
         </div>
@@ -140,6 +150,7 @@
             </div>
             <div class="flex items-center gap-1.5 overflow-x-auto">
               <span id="server-tab" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-bg-elevated text-sky-400 border border-sky-500/30 flex items-center gap-1.5 whitespace-nowrap"></span>
+              <button id="srv-tab-new" type="button" data-action="srv-new" class="shrink-0 w-7 h-7 flex items-center justify-center rounded-lg bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-sm text-slate-300" title="Ouvrir une deuxième connexion dans un nouvel onglet">+</button>
             </div>
           </div>
           <div class="flex items-center gap-4 shrink-0">
@@ -731,8 +742,15 @@
               <button type="button" id="sc-deafen-pick" data-action="shortcut-pick" data-target="deafen" class="px-3 py-2 rounded-lg bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-xs font-medium text-slate-200 disabled:opacity-60">Choisir…</button>
               <button type="button" id="sc-deafen-clear" data-action="shortcut-clear" data-target="deafen" class="hidden px-2 py-2 rounded-lg bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-xs text-slate-300">Effacer</button>
             </div>
+            <div class="flex items-center gap-2">
+              <span class="w-28 shrink-0 text-xs text-slate-300">Changer d'onglet</span>
+              <span id="sc-tab-label" class="flex-1 font-mono text-xs bg-bg-base border border-border-strong rounded-lg px-3 py-2 text-slate-100">Aucune touche</span>
+              <button type="button" id="sc-tab-pick" data-action="shortcut-pick" data-target="tab" class="px-3 py-2 rounded-lg bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-xs font-medium text-slate-200 disabled:opacity-60">Choisir…</button>
+              <button type="button" id="sc-tab-clear" data-action="shortcut-clear" data-target="tab" class="hidden px-2 py-2 rounded-lg bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-xs text-slate-300">Effacer</button>
+            </div>
           </div>
           <p class="text-[11px] text-slate-500 mt-1.5">Chaque appui coupe ou rétablit le micro (ou le casque). Fonctionnent aussi quand un jeu est au premier plan.</p>
+          <p class="text-[11px] text-slate-500 mt-1.5">Changer d'onglet : avec deux connexions ouvertes, ton micro passe de l'une à l'autre.</p>
         </div>
         <div id="gain-block" class="mb-4">
           <div class="flex items-center justify-between text-xs mb-1.5">
@@ -816,7 +834,7 @@
 
   <div id="modal-server" class="hidden fixed inset-0 z-40 bg-black/60 flex items-center justify-center p-4">
     <form id="server-form" class="w-full max-w-md bg-bg-surface border border-border-strong rounded-2xl p-6 shadow-2xl space-y-4" autocomplete="off">
-      <h2 id="server-title" class="text-base font-semibold text-ink">Ajouter un serveur</h2>
+      <h2 id="srv-title" class="text-base font-semibold text-ink">Ajouter un serveur</h2>
       <div>
         <label class="block text-xs font-medium text-slate-300 mb-1.5" for="srv-name">Nom</label>
         <input id="srv-name" type="text" maxlength="40" placeholder="Ex. : Course 24H" class="w-full bg-bg-base border border-border-strong rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-sky-500/60 select-text">

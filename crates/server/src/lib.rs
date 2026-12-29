@@ -81,6 +81,8 @@ const CHAT_WINDOW: Duration = Duration::from_secs(3);
 pub struct Config {
     /// Un client silencieux plus longtemps que cela est retiré.
     pub client_timeout: Duration,
+    /// Une connexion muette depuis ce délai est tenue pour perdue si la même personne revient (les clients écrivent toutes les 2 s).
+    pub ghost_after: Duration,
     pub max_clients: usize,
     /// Poignées de main en cours (avant `Join`) acceptées simultanément.
     pub max_pending: usize,
@@ -112,6 +114,7 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             client_timeout: Duration::from_secs(15),
+            ghost_after: Duration::from_secs(5),
             max_clients: 512,
             max_pending: 256,
             pending_timeout: Duration::from_secs(10),
@@ -138,6 +141,8 @@ struct WhisperProfile {
 }
 
 struct ActiveUser {
+    /// Arrivée de cette connexion (pour distinguer les deux connexions d'une même personne).
+    joined: Instant,
     /// Identifiant stable de la personne sur ce serveur (voir `ServerIdentity::user_id`).
     uid: u64,
     nick: String,
@@ -577,14 +582,17 @@ impl Server {
         let perms = self.groups.permissions_of(&groups);
         let priority = self.groups.priority_of(&groups);
 
-        // 7. Même identité déjà connectée (reconnexion, 2e ordinateur) : l'ancienne session est fermée.
-        let duplicates: Vec<u32> = self
+        // 7. Même identité déjà connectée : l'ancienne session est fermée. Avec le droit « double_connection », on en garde une :
+        // celle qui a écrit le plus récemment, car après une coupure l'autre n'est plus qu'un fantôme.
+        let mut others: Vec<(u32, Instant)> = self
             .peers
             .iter()
             .filter(|(s, p)| **s != session && p.active().is_some_and(|u| u.identity == req.identity))
-            .map(|(s, _)| *s)
+            .map(|(s, p)| (*s, p.last_seen))
             .collect();
-        for old in duplicates {
+        others.sort_by_key(|(_, seen)| std::cmp::Reverse(*seen));
+        let keep = perms.contains(perm::DOUBLE_CONNECTION) && others.first().is_some_and(|(_, seen)| seen.elapsed() < self.cfg.ghost_after);
+        for (old, _) in others.into_iter().skip(keep as usize) {
             self.kick_peer(old, "Tu t'es connecté depuis un autre endroit.", false).await;
         }
 
@@ -600,6 +608,7 @@ impl Server {
         let me_perms = perms.clone();
         if let Some(p) = self.peers.get_mut(&session) {
             p.state = State::Active(ActiveUser {
+                joined: Instant::now(),
                 uid,
                 nick,
                 channel,
@@ -900,21 +909,28 @@ impl Server {
         let Some(Some(profile)) = sender.whispers.get(slot as usize - 1) else { return };
         // Les droits sont revérifiés à chaque paquet : retirer un rôle coupe l'annonce forcée aussitôt.
         let forced = profile.forced && sender.perms.contains(perm::WHISPER_FORCED);
-        let targets = profile.targets.clone();
-        let out: Vec<(SocketAddr, Vec<u8>)> = self
+        let (targets, me) = (profile.targets.clone(), sender.identity);
+        let mut to: Vec<(&ActiveUser, &Peer)> = self
             .peers
             .iter()
-            .filter(|(s, p)| {
-                **s != from
-                    && p.active().is_some_and(|u| {
-                        (forced || !u.deafened)
-                            && targets.iter().any(|t| match t {
-                                WhisperTarget::User { session } => session == *s,
-                                WhisperTarget::Channel { id } => *id == u.channel,
-                                WhisperTarget::Role { name } => u.groups.contains(name),
-                            })
+            .filter_map(|(s, p)| p.active().map(|u| (s, u, p)))
+            .filter(|(s, u, _)| {
+                u.identity != me
+                    && (forced || !u.deafened)
+                    && targets.iter().any(|t| match t {
+                        WhisperTarget::User { session } => session == *s,
+                        WhisperTarget::Channel { id } => *id == u.channel,
+                        WhisperTarget::Role { name } => u.groups.contains(name),
                     })
             })
+            .map(|(_, u, p)| (u, p))
+            .collect();
+        // Une personne connectée deux fois ne l'entend qu'une fois : de préférence là où son casque est ouvert.
+        to.sort_by_key(|(u, _)| (u.deafened, u.joined));
+        let mut served = HashSet::new();
+        to.retain(|(u, _)| served.insert(u.identity));
+        let out: Vec<(SocketAddr, Vec<u8>)> = to
+            .into_iter()
             .map(|(_, p)| {
                 let msg = Message::WhisperedVoice { speaker: from, seq, forced, payload: payload.clone() };
                 (p.addr, p.chan.sealer.seal(&msg))
@@ -988,6 +1004,7 @@ impl Server {
                 self.broadcast(&Control::UserRenamed { session, nick }, None, None).await;
             }
         }
+        self.close_extra_connections().await;
     }
 
     /// Ajouter un rôle (plus bas que le sien) à quelqu'un est permis même si cette personne a un rôle égal ou supérieur : on ne lui
@@ -1041,6 +1058,11 @@ impl Server {
             slog!("{actor_nick} exclut {target_nick} ({})", if reason.is_empty() { "sans motif" } else { &reason });
         }
         self.kick_peer(target, &reason, ban).await;
+        if ban {
+            for other in self.sessions_of(&identity) {
+                self.kick_peer(other, &reason, true).await;
+            }
+        }
         let done = if ban { format!("{target_nick} est banni.") } else { format!("{target_nick} est exclu.") };
         self.notice(actor, &done).await;
     }
@@ -1069,11 +1091,38 @@ impl Server {
         if let Err(e) = self.identities.save() {
             slog!("ATTENTION : pseudo imposé non enregistré sur disque : {e}");
         }
-        if let Some(State::Active(u)) = self.peers.get_mut(&target).map(|p| &mut p.state) {
-            u.nick = new_nick.clone();
-        }
         slog!("{actor_nick} renomme {old_nick} en « {new_nick} »{}", if nick.is_empty() { " (pseudo libéré)" } else { "" });
-        self.broadcast(&Control::UserRenamed { session: target, nick: new_nick }, None, None).await;
+        self.apply_nick(&identity, &new_nick).await;
+    }
+
+    /// Connexions de cette personne, la plus ancienne d'abord.
+    fn sessions_of(&self, identity: &[u8; 32]) -> Vec<u32> {
+        let mut v: Vec<(Instant, u32)> = self.peers.iter().filter_map(|(s, p)| p.active().filter(|u| u.identity == *identity).map(|u| (u.joined, *s))).collect();
+        v.sort_unstable();
+        v.into_iter().map(|(_, s)| s).collect()
+    }
+
+    /// Montre ce pseudo sur toutes les connexions de cette personne.
+    async fn apply_nick(&mut self, identity: &[u8; 32], nick: &str) {
+        for session in self.sessions_of(identity) {
+            if let Some(State::Active(u)) = self.peers.get_mut(&session).map(|p| &mut p.state) {
+                u.nick = nick.to_string();
+            }
+            self.broadcast(&Control::UserRenamed { session, nick: nick.to_string() }, None, None).await;
+        }
+    }
+
+    /// Droit « double_connection » retiré à quelqu'un de connecté deux fois : seule sa première connexion reste.
+    async fn close_extra_connections(&mut self) {
+        let mut all: Vec<(Instant, u32, [u8; 32], bool)> =
+            self.peers.iter().filter_map(|(s, p)| p.active().map(|u| (u.joined, *s, u.identity, u.perms.contains(perm::DOUBLE_CONNECTION)))).collect();
+        all.sort_unstable();
+        let mut seen = HashSet::new();
+        for (_, session, identity, allowed) in all {
+            if !seen.insert(identity) && !allowed {
+                self.kick_peer(session, "Ton rôle ne permet plus d'être connecté deux fois.", false).await;
+            }
+        }
     }
 
     async fn admin_set_group(&mut self, actor: u32, target: u32, group: &str, member: bool) {
@@ -1120,6 +1169,7 @@ impl Server {
         self.queue(target, &Control::YouAre { groups: groups.clone(), permissions: perms.into_iter().collect() }).await;
         self.broadcast(&Control::UserGroups { session: target, groups }, None, None).await;
         self.send_admin_details(target).await;
+        self.recompute_rights().await; // son éventuelle deuxième connexion
     }
 
     async fn notice(&mut self, session: u32, text: &str) {
@@ -1180,12 +1230,12 @@ impl Server {
         if sender.muted || sender.silenced {
             return; // un utilisateur muet ne peut pas parler, même avec un client modifié
         }
-        let channel = sender.channel;
+        let (channel, identity) = (sender.channel, sender.identity); // on ne s'entend pas par sa deuxième connexion
         // Le champ `speaker` envoyé par le client est ignoré : l'identité vient de la session authentifiée.
         let out: Vec<(SocketAddr, Vec<u8>)> = self
             .peers
             .iter()
-            .filter(|(s, p)| **s != from_session && p.active().is_some_and(|u| u.channel == channel && !u.deafened))
+            .filter(|(_, p)| p.active().is_some_and(|u| u.identity != identity && u.channel == channel && !u.deafened))
             .map(|(_, p)| {
                 let msg = Message::Voice { speaker: from_session, seq, payload: payload.clone() };
                 (p.addr, p.chan.sealer.seal(&msg))

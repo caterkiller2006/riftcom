@@ -218,6 +218,8 @@ pub enum UiEvent {
     /// Message d'arrivée du serveur, à montrer maintenant (pseudo déjà inséré).
     Welcome { popup: bool, text: String, server: String, channel: Option<u32>, at: u64 },
     Trust(TrustPrompt),
+    /// Le raccourci a fait passer le micro à cet onglet : l'interface doit le montrer.
+    TabSwitched(usize),
     /// Un son du soundboard démarre ; `None` : il est fini ou arrêté.
     Sound(Option<SoundPlayingDto>),
     Mic(MicDto),

@@ -109,6 +109,10 @@ Se qualcuno **ti disattiva dalla sua parte**, vieni avvisato (icona e messaggio)
 
 **Soundboard** (menu *Soundboard*): una griglia di pulsanti, da 1 × 1 a 8 × 8. Ogni casella ha un nome, un colore, un suono (WAV, MP3… 30 secondi al massimo), un volume, un tasto che funziona anche in gioco e la sua **destinazione**: il tuo canale o uno dei tuoi profili Whisper. Il microfono è disattivato durante il suono, a meno che tu non tolga la spunta sulla casella. Un clic su una casella invia il suono; il tasto è facoltativo. *Ascolta solo io* non lo invia a nessuno; *Stop* ferma tutto. Un solo suono alla volta. Con *Modifica* configuri le caselle e puoi esportare o importare la griglia, suoni compresi ma **senza i tasti**. Il menu appare solo se il tuo ruolo ha il permesso `soundboard`. Con il microfono disattivato o silenziato da un amministratore, non puoi inviare nulla.
 
+**Due connessioni insieme**: il pulsante **+**, accanto al nome del server, apre una seconda scheda, verso un altro server o verso lo stesso. Ogni scheda ha il suo canale e la sua chat. **Il tuo microfono parla solo nella scheda attiva** (quella con il microfono verde); continui a sentire l'altra, al volume che scegli in alto a destra. I sussurri e gli annunci mantengono il loro volume normale. Per cambiare scheda, fai clic su di essa o scegli un tasto (Impostazioni → *Scorciatoie da tastiera*), che funziona anche in gioco. Sussurri e soundboard partono dalla scheda attiva; disattivare il microfono o le cuffie riguarda solo quella. Nell'altra, un altoparlante segnala che qualcuno parla, un punto blu un nuovo messaggio.
+
+Per connetterti **due volte allo stesso server**, il tuo ruolo deve avere il permesso `double_connection`. Gli altri ti vedono allora due volte, con un piccolo **2** sulla seconda riga; non senti te stesso. Ogni connessione occupa un posto sul server. Un ban o un silenziamento vale per entrambe; un'espulsione o uno spostamento, solo per la riga interessata. Il server non distingue un computer da due: con questo permesso, la stessa identità può essere usata anche su due computer.
+
 ### Modalità di trasmissione, microfono e scorciatoie (Impostazioni)
 
 - **Rilevamento della voce** (soglia regolabile con una barra di livello) oppure **push-to-talk**: un tasto, una combinazione di tasti (fino a 4) o un pulsante del mouse (da 3 a 5).
@@ -181,6 +185,7 @@ permessi che possiedi tu stesso. Il server decide tutto: l'interfaccia gli invia
 | `move_users` / `mute_users` | spostare forzatamente / silenziare |
 | `edit_welcome` | modificare il messaggio di benvenuto |
 | `soundboard` | usare il soundboard: mostrare il suo menu e inviare suoni |
+| `double_connection` | aprire una seconda connessione allo stesso server, in un'altra scheda |
 | `*` | tutti i permessi, compresi quelli aggiunti in seguito |
 
 - **Diventare amministratore**: la chiave di privilegio del primo avvio. Per dare un ruolo a un'altra persona: Admin Node → *Chiavi e importazione/esportazione*, oppure `riftcom-server token <ruolo>`,

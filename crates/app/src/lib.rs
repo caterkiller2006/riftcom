@@ -23,6 +23,7 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// Version du protocole réseau : client et serveur doivent être identiques.
 pub const PROTOCOL: u8 = riftcom_protocol::frame::VERSION;
 
+pub use engine::TABS;
 pub use dto::{AnnouncementDto, WhisperStatusDto, ChannelDto, ChatDto, DevicesDto, GroupDto, KeyCaptureDto, MicDto, PrivateDto, SoundPlayingDto, StateDto, StatusDto, TrustPrompt, UiEvent, UserDto, WelcomeDto};
 pub use engine::{ConnectRequest, Engine, EngineConfig};
 pub use riftcom_client::trust::config_dir;

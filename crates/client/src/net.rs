@@ -345,6 +345,8 @@ pub struct TxControls {
     sending_slot: AtomicU8,
     /// Le micro est coupé par un son du soundboard en ce moment.
     mic_cut: AtomicBool,
+    /// Le micro parle dans l'autre onglet : rien n'en part ici (un son du soundboard déjà lancé, lui, se termine).
+    paused: AtomicBool,
 }
 
 impl TxControls {
@@ -362,11 +364,18 @@ impl TxControls {
             sound: Mutex::new(None),
             sending_slot: AtomicU8::new(0),
             mic_cut: AtomicBool::new(false),
+            paused: AtomicBool::new(false),
         })
     }
     /// Profil de chuchotement réellement en cours d'émission, fin de mot comprise (0 : aucun).
     pub fn sending_slot(&self) -> u8 {
         self.sending_slot.load(Ordering::Relaxed)
+    }
+    pub fn set_paused(&self, paused: bool) {
+        self.paused.store(paused, Ordering::Relaxed);
+    }
+    pub fn is_paused(&self) -> bool {
+        self.paused.load(Ordering::Relaxed)
     }
     /// Un son du soundboard retient-il le micro en ce moment (le son, puis un court instant après) ?
     pub fn mic_cut(&self) -> bool {
@@ -609,7 +618,7 @@ impl Transmitter {
 
     fn process_frame(&mut self, frame: &[f32]) {
         let mut sound = self.controls.as_ref().and_then(|c| c.next_sound_frame());
-        let cut = if sound.as_ref().is_some_and(|(_, _, cut_mic)| *cut_mic) {
+        let cut_by_sound = if sound.as_ref().is_some_and(|(_, _, cut_mic)| *cut_mic) {
             self.cut_tail = CUT_TAIL_FRAMES;
             true
         } else if self.cut_tail > 0 {
@@ -618,6 +627,8 @@ impl Transmitter {
         } else {
             false
         };
+        let paused = self.controls.as_ref().is_some_and(|c| c.is_paused());
+        let cut = cut_by_sound || paused;
         // Niveau du micro réglé par l'utilisateur : appliqué d'abord, pour que seuil, vumètre et voix envoyée en tiennent compte.
         let gain = self.controls.as_ref().map_or(1.0, |c| c.gain_percent() as f32 / 100.0);
         let amplified: Vec<f32>;
@@ -628,7 +639,7 @@ impl Transmitter {
             frame
         };
         let denoised: Vec<f32>;
-        let frame: &[f32] = if self.controls.as_ref().is_some_and(|c| c.noise_suppression()) {
+        let frame: &[f32] = if self.controls.as_ref().is_some_and(|c| c.noise_suppression() && !paused) {
             denoised = self.denoise(frame);
             &denoised
         } else {
@@ -641,7 +652,7 @@ impl Transmitter {
             let prev = f32::from_bits(c.level_bits.load(Ordering::Relaxed));
             // Micro coupé par un son : le vumètre montre ce qui passe, donc rien.
             c.level_bits.store(if cut { 0.0 } else { rms.max(prev * 0.85) }.to_bits(), Ordering::Relaxed);
-            c.mic_cut.store(cut && !self.no_mic, Ordering::Relaxed);
+            c.mic_cut.store(cut_by_sound && !self.no_mic, Ordering::Relaxed);
             let wanted = c.bitrate_bps();
             if wanted != self.applied_bitrate {
                 self.enc.set_bitrate(wanted);
@@ -681,6 +692,9 @@ impl Transmitter {
         }
         if cut {
             self.hangover = 0;
+        }
+        if paused {
+            self.whisper_tail = 0;
         }
         let mic_open = !cut && (whisper_open || self.hangover > 0);
         if !whisper_open && mic_open {
@@ -848,6 +862,18 @@ mod tests {
         assert_eq!(received(&b, &server), [(2, 6)]);
         assert!(!c.sound_active());
         c.set_whisper_slot(0);
+        // Micro parti dans l'autre onglet : ma voix et mes chuchotements ne partent plus d'ici, mais un son lancé se termine.
+        c.set_paused(true);
+        c.set_whisper_slot(2);
+        (0..3).for_each(|_| tx.feed(&loud));
+        assert!(received(&b, &server).is_empty() && !c.is_speaking() && c.level() == 0.0 && !c.mic_cut());
+        c.start_sound(sound.clone(), 3, false);
+        (0..4).for_each(|_| tx.feed(&loud));
+        assert_eq!(received(&b, &server).iter().map(|(slot, _)| *slot).collect::<Vec<_>>(), [3, 3, 3]);
+        c.set_whisper_slot(0);
+        c.set_paused(false);
+        tx.feed(&loud);
+        assert_eq!(received(&b, &server).len(), 1, "le micro revient aussitôt");
         // Arrêt à la demande, et arrêt quand je me rends muet.
         c.start_sound(sound.clone(), 0, true);
         c.stop_sound();

@@ -1397,7 +1397,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "riftcom-api"
-version = "0.31.0"
+version = "0.32.0"
 dependencies = [
  "axum",
  "axum-server",
@@ -1418,7 +1418,7 @@ dependencies = [
 
 [[package]]
 name = "riftcom-app"
-version = "0.31.0"
+version = "0.32.0"
 dependencies = [
  "cpal",
  "device_query",
@@ -1433,7 +1433,7 @@ dependencies = [
 
 [[package]]
 name = "riftcom-client"
-version = "0.31.0"
+version = "0.32.0"
 dependencies = [
  "cpal",
  "ctrlc",
@@ -1446,7 +1446,7 @@ dependencies = [
 
 [[package]]
 name = "riftcom-protocol"
-version = "0.31.0"
+version = "0.32.0"
 dependencies = [
  "chacha20poly1305",
  "ed25519-dalek",
@@ -1459,7 +1459,7 @@ dependencies = [
 
 [[package]]
 name = "riftcom-server"
-version = "0.31.0"
+version = "0.32.0"
 dependencies = [
  "getrandom 0.2.17",
  "hmac",

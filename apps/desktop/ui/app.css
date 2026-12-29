@@ -151,3 +151,14 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 .pad-bar { position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: var(--pad); transform-origin: left; animation: pad-bar linear both; }
 @keyframes pad-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 [aria-pressed="true"].bg-bg-elevated { border-color: rgb(var(--accent-soft)); color: rgb(var(--accent-soft)); }
+
+/* Onglets de connexion */
+.srv-tabs { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .375rem .75rem; flex: none; }
+.srv-tabs.hidden { display: none; }
+.srv-tab-list { display: flex; gap: .375rem; min-width: 0; flex: 1; }
+.srv-tab { display: flex; align-items: center; min-width: 0; max-width: 20rem; flex: 0 1 auto; border-radius: .5rem; border: 1px solid transparent; }
+.srv-tab.on { border-color: rgb(var(--accent-soft)); }
+.srv-tab-main { display: flex; align-items: center; gap: .375rem; min-width: 0; padding: .375rem .25rem .375rem .625rem; }
+.srv-tab-close { flex: none; padding: .375rem .5rem; }
+.srv-vol { display: flex; align-items: center; gap: .5rem; flex: none; }
+@media (max-width: 860px) { .srv-vol > span { display: none; } }

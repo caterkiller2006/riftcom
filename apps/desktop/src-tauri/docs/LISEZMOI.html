@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.31.0</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
+<header class="top"><strong>Riftcom 0.32.0</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom est une alternative <strong>libre, légère et auto-hébergeable</strong> à TeamSpeak 3 : salons vocaux, chat, messages privés, chuchotements, annonces,
 rôles et permissions, le tout chiffré. Il est écrit en Rust et distribué sous licence MPL-2.0.</p>
@@ -111,6 +111,8 @@ Le <strong>volume de chaque personne</strong> (0 à 200 %) se règle dans l'insp
 <p><strong>Sons d'événements</strong> (Réglages → <em>Sons</em>) : arrivée dans un salon, arrivée ou départ de quelqu'un dans ton salon, déconnexion, et message privé (désactivé au départ). Quatre styles au choix, un volume à part, et ton propre fichier à la place de n'importe quel son (5 secondes au plus). Un groupe déplacé d'un coup ne donne qu'un seul son, et rien ne sonne casque coupé.
 Si quelqu'un <strong>coupe ton son de son côté</strong>, tu en es averti (icône et message) ; seul toi le sais, le serveur ne retient rien.</p>
 <p><strong>Soundboard</strong> (menu <em>Soundboard</em>) : une grille de boutons, de 1 × 1 à 8 × 8. Chaque case a un nom, une couleur, un son (WAV, MP3… 30 secondes au plus), un volume, une touche qui marche aussi en jeu, et sa <strong>destination</strong> : ton salon ou l'un de tes profils Whisper. Le micro est coupé pendant le son, sauf si tu décoches l'option sur la case. Un clic sur une case envoie le son ; la touche est facultative. <em>Écouter pour moi seul</em> ne l'envoie à personne ; <em>Stop</em> arrête tout. Un seul son à la fois. Avec <em>Modifier</em>, tu règles les cases et tu peux exporter ou importer la grille, sons compris mais <strong>sans les touches</strong>. Le menu n'apparaît que si ton rôle a la permission <code>soundboard</code>. Micro coupé ou réduit au silence, tu ne peux rien envoyer.</p>
+<p><strong>Deux connexions à la fois</strong> : le bouton <strong>+</strong>, à côté du nom du serveur, ouvre un deuxième onglet, vers un autre serveur ou vers le même. Chaque onglet a son salon et son chat. <strong>Ton micro ne parle que dans l'onglet actif</strong> (celui qui porte le micro vert) ; tu continues d'entendre l'autre, au volume que tu choisis en haut à droite. Les chuchotements et les annonces gardent leur volume normal. Pour changer d'onglet, clique dessus ou choisis une touche (Réglages → <em>Raccourcis clavier</em>), qui marche aussi en jeu. Chuchotements et soundboard partent de l'onglet actif ; couper le micro ou le casque ne concerne que lui. Dans l'onglet en retrait, un haut-parleur signale que quelqu'un parle, un point bleu un nouveau message.</p>
+<p>Pour te connecter <strong>deux fois au même serveur</strong>, ton rôle doit avoir la permission <code>double_connection</code>. Les autres te voient alors deux fois, avec un petit <strong>2</strong> sur la deuxième ligne ; tu ne t'entends pas toi-même. Chaque connexion occupe une place sur le serveur. Un bannissement ou une réduction au silence vaut pour les deux ; une exclusion ou un déplacement, seulement pour la ligne visée. Le serveur ne distingue pas un ordinateur de deux : avec cette permission, la même identité peut aussi servir sur deux ordinateurs.</p>
 <h3 id="mode-démission-micro-et-raccourcis-réglages">Mode d'émission, micro et raccourcis (Réglages)</h3>
 <ul>
 <li><strong>Détection de voix</strong> (seuil réglable, avec barre de niveau) ou <strong>push-to-talk</strong> : une touche, une combinaison de touches (jusqu'à 4) ou un bouton de souris (3 à 5).
@@ -200,6 +202,10 @@ des permissions que l'on possède soi-même. Le serveur décide de tout : l'inte
 <tr>
 <td><code>soundboard</code></td>
 <td>utiliser le soundboard : afficher son menu et envoyer des sons</td>
+</tr>
+<tr>
+<td><code>double_connection</code></td>
+<td>ouvrir une deuxième connexion au même serveur, dans un autre onglet</td>
 </tr>
 <tr>
 <td><code>*</code></td>

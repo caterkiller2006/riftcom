@@ -145,11 +145,13 @@ impl Server {
             } else {
                 self.silenced.remove(&identity);
             }
-            if let Some(crate::State::Active(u)) = self.peers.get_mut(&s).map(|p| &mut p.state) {
-                u.silenced = on;
-            }
             slog!("{actor_nick} {} {nick}", if on { "réduit au silence" } else { "rend la parole à" });
-            self.broadcast(&Control::Silenced { session: s, on }, None, None).await;
+            for session in self.sessions_of(&identity) {
+                if let Some(crate::State::Active(u)) = self.peers.get_mut(&session).map(|p| &mut p.state) {
+                    u.silenced = on;
+                }
+                self.broadcast(&Control::Silenced { session, on }, None, None).await;
+            }
             let msg = if on { format!("{actor_nick} t'a réduit au silence : on ne t'entend plus.") } else { format!("{actor_nick} t'a rendu la parole.") };
             self.notice(s, &msg).await;
             changed += 1;

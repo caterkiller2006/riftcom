@@ -84,6 +84,8 @@ pub struct Playout {
     limiter: Limiter,
     /// Sons en cours de lecture (échantillons, position) ; le volume général ne s'y applique pas.
     sounds: Vec<(Vec<f32>, usize)>,
+    /// Onglet en retrait : volume de la voix des salons (les chuchotements, eux, s'adressent à moi : volume normal). `None` : au premier plan.
+    background: Option<f32>,
     /// Son du soundboard que je joue (je l'entends aussi, au volume général).
     board: Option<(std::sync::Arc<Vec<f32>>, usize)>,
 }
@@ -101,6 +103,11 @@ impl Playout {
     /// Fait entendre ici le son de soundboard en cours ; `None` l'arrête.
     pub fn set_board_sound(&mut self, samples: Option<std::sync::Arc<Vec<f32>>>) {
         self.board = samples.map(|s| (s, 0));
+    }
+
+    /// Met cette connexion en retrait (`Some(volume)`, de 0.0 à 1.0) ou au premier plan (`None`).
+    pub fn set_background(&mut self, volume: Option<f32>) {
+        self.background = volume.map(|v| v.clamp(0.0, 1.0));
     }
 
     pub fn active_streams(&self) -> usize {
@@ -238,10 +245,11 @@ impl Playout {
     pub fn mix(&mut self, out: &mut [f32]) {
         out.fill(0.0);
         let prefs = &self.prefs;
+        let room = self.background.unwrap_or(1.0);
         for (session, s) in self.streams.iter_mut() {
             let pref = prefs.get(&session.0).copied().unwrap_or_default();
             // Une annonce forcée ignore la sourdine locale et s'entend au moins à 100 % (le volume général reste celui de l'utilisateur).
-            let gain = amplitude(if s.forced { pref.gain.max(1.0) } else if pref.muted { 0.0 } else { pref.gain });
+            let gain = amplitude(if s.forced { pref.gain.max(1.0) } else if pref.muted { 0.0 } else { pref.gain }) * if session.1 { 1.0 } else { room };
             // Fin de prise de parole : on vide ce qui reste même sous le seuil de pré-tampon.
             if !s.playing && !s.queue.is_empty() && s.last_rx.elapsed() > FLUSH_AFTER {
                 s.playing = true;
@@ -322,6 +330,26 @@ mod tests {
                 buf[..n].to_vec()
             })
             .collect()
+    }
+
+    #[test]
+    fn a_background_tab_lowers_the_channel_but_not_the_whispers() {
+        let pk = packets(5);
+        let level = |whisper: bool, background: Option<f32>| {
+            let mut p = Playout::new();
+            p.set_background(background);
+            for (n, d) in pk.iter().enumerate() {
+                if whisper { p.on_whisper(7, n as u32, false, d, Instant::now()) } else { p.on_voice(7, n as u32, d, Instant::now()) };
+            }
+            let mut out = vec![0.0; FRAME * 4];
+            p.mix(&mut out);
+            out.iter().fold(0f32, |m, v| m.max(v.abs()))
+        };
+        let full = level(false, None);
+        assert!(full > 0.2);
+        assert!((level(false, Some(0.5)) - full / 2.0).abs() < 0.01);
+        assert_eq!(level(false, Some(0.0)), 0.0);
+        assert!((level(true, Some(0.0)) - full).abs() < 0.01);
     }
 
     #[test]

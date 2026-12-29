@@ -109,6 +109,10 @@ Si alguien **te silencia en su equipo**, se te avisa (icono y mensaje); solo lo 
 
 **Soundboard** (menú *Soundboard*): una cuadrícula de botones, de 1 × 1 a 8 × 8. Cada casilla tiene un nombre, un color, un sonido (WAV, MP3… 30 segundos como máximo), un volumen, una tecla que también funciona en el juego y su **destino**: tu canal o uno de tus perfiles Whisper. El micrófono se corta durante el sonido, salvo que desmarques la opción en la casilla. Un clic en una casilla envía el sonido; la tecla es opcional. *Escuchar solo yo* no lo envía a nadie; *Stop* lo detiene todo. Un solo sonido a la vez. Con *Modificar* configuras las casillas y puedes exportar o importar la cuadrícula, con los sonidos pero **sin las teclas**. El menú solo aparece si tu rol tiene el permiso `soundboard`. Con el micrófono cortado o silenciado por un administrador, no puedes enviar nada.
 
+**Dos conexiones a la vez**: el botón **+**, junto al nombre del servidor, abre una segunda pestaña, hacia otro servidor o hacia el mismo. Cada pestaña tiene su canal y su chat. **Tu micrófono solo habla en la pestaña activa** (la que lleva el micrófono verde); sigues oyendo la otra, al volumen que elijas arriba a la derecha. Los susurros y los anuncios conservan su volumen normal. Para cambiar de pestaña, haz clic en ella o elige una tecla (Ajustes → *Atajos de teclado*), que también funciona en el juego. Los susurros y el soundboard salen de la pestaña activa; cortar el micrófono o los auriculares solo afecta a esa pestaña. En la otra, un altavoz indica que alguien habla y un punto azul, un mensaje nuevo.
+
+Para conectarte **dos veces al mismo servidor**, tu rol necesita el permiso `double_connection`. Los demás te ven entonces dos veces, con un pequeño **2** en la segunda línea; no te oyes a ti mismo. Cada conexión ocupa una plaza en el servidor. Un baneo o un silencio vale para las dos; una expulsión o un traslado, solo para la línea indicada. El servidor no distingue un ordenador de dos: con este permiso, la misma identidad también puede usarse en dos ordenadores.
+
 ### Modo de transmisión, micrófono y atajos (Ajustes)
 
 - **Detección de voz** (umbral ajustable con una barra de nivel) o **push-to-talk**: una tecla, una combinación de teclas (hasta 4) o un botón del ratón (del 3 al 5).
@@ -181,6 +185,7 @@ permisos que tú mismo tengas. El servidor lo decide todo: la interfaz solo le e
 | `move_users` / `mute_users` | mover a la fuerza / silenciar |
 | `edit_welcome` | modificar el mensaje de bienvenida |
 | `soundboard` | usar el soundboard: mostrar su menú y enviar sonidos |
+| `double_connection` | abrir una segunda conexión al mismo servidor, en otra pestaña |
 | `*` | todos los permisos, incluidos los que se añadan más adelante |
 
 - **Ser administrador**: la clave de privilegio del primer inicio. Para dar un rol a otra persona: Admin Node → *Claves e importación/exportación*, o `riftcom-server token <rol>`,

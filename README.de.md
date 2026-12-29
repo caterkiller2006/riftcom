@@ -109,6 +109,10 @@ Wenn dich jemand **auf seiner Seite stummschaltet**, wirst du benachrichtigt (Sy
 
 **Soundboard** (Menü *Soundboard*): ein Raster aus Schaltflächen, von 1 × 1 bis 8 × 8. Jedes Feld hat einen Namen, eine Farbe, einen Ton (WAV, MP3… höchstens 30 Sekunden), eine Lautstärke, eine Taste, die auch im Spiel funktioniert, und sein **Ziel**: deinen Kanal oder eines deiner Whisper-Profile. Das Mikrofon ist während des Tons stumm, außer du entfernst das Häkchen beim Feld. Ein Klick auf ein Feld sendet den Ton; die Taste ist optional. *Nur für mich abspielen* sendet ihn an niemanden; *Stop* hält alles an. Immer nur ein Ton zur gleichen Zeit. Mit *Bearbeiten* stellst du die Felder ein und kannst das Raster exportieren oder importieren, mit den Tönen, aber **ohne die Tasten**. Das Menü erscheint nur, wenn deine Rolle die Berechtigung `soundboard` hat. Stummgeschaltet kannst du nichts senden.
 
+**Zwei Verbindungen gleichzeitig**: Die Schaltfläche **+** neben dem Servernamen öffnet einen zweiten Tab, zu einem anderen oder zum selben Server. Jeder Tab hat seinen eigenen Kanal und Chat. **Dein Mikrofon spricht nur im aktiven Tab** (dem mit dem grünen Mikrofon); den anderen hörst du weiter, in der Lautstärke, die du oben rechts wählst. Flüstern und Durchsagen behalten ihre normale Lautstärke. Zum Wechseln klickst du auf den Tab oder wählst eine Taste (Einstellungen → *Tastenkürzel*), die auch im Spiel funktioniert. Flüstern und Soundboard gehen vom aktiven Tab aus; Mikrofon oder Kopfhörer stummschalten betrifft nur ihn. Im anderen Tab zeigt ein Lautsprecher, dass jemand spricht, ein blauer Punkt eine neue Nachricht.
+
+Um dich **zweimal mit demselben Server** zu verbinden, braucht deine Rolle die Berechtigung `double_connection`. Die anderen sehen dich dann zweimal, mit einer kleinen **2** in der zweiten Zeile; du hörst dich nicht selbst. Jede Verbindung belegt einen Platz auf dem Server. Ein Bann oder eine Stummschaltung gilt für beide, ein Rauswurf oder ein Verschieben nur für die betroffene Zeile. Der Server kann einen Computer nicht von zweien unterscheiden: Mit dieser Berechtigung kann dieselbe Identität auch auf zwei Computern benutzt werden.
+
 ### Übertragungsmodus, Mikrofon und Tastenkürzel (Einstellungen)
 
 - **Spracherkennung** (Schwellenwert mit Pegelanzeige einstellbar) oder **Push-to-Talk**: eine Taste, eine Tastenkombination (bis zu 4) oder eine Maustaste (3 bis 5).
@@ -181,6 +185,7 @@ Berechtigungen vergeben, die du selbst besitzt. Der Server entscheidet alles: Di
 | `move_users` / `mute_users` | zwangsweise verschieben / zum Schweigen bringen |
 | `edit_welcome` | Willkommensnachricht ändern |
 | `soundboard` | das Soundboard benutzen: sein Menü anzeigen und Töne senden |
+| `double_connection` | eine zweite Verbindung zum selben Server in einem anderen Tab öffnen |
 | `*` | alle Berechtigungen, auch später hinzukommende |
 
 - **Administrator werden**: der Privilegschlüssel vom ersten Start. Um jemand anderem eine Rolle zu geben: Admin Node → *Schlüssel und Import/Export*, oder `riftcom-server token <Rolle>`,

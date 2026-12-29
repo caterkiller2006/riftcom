@@ -109,6 +109,10 @@ If someone **mutes you on their side**, you are told (icon and message); only yo
 
 **Soundboard** (*Soundboard* menu): a grid of buttons, from 1 × 1 to 8 × 8. Each slot has a name, a color, a sound (WAV, MP3… 30 seconds at most), a volume, a key that also works in game, and its **destination**: your channel or one of your Whisper profiles. The microphone is muted during the sound, unless you untick the option on the slot. Clicking a slot sends the sound; the key is optional. *Listen just for me* sends it to nobody; *Stop* stops everything. One sound at a time. With *Edit*, you set up the slots and can export or import the grid, sounds included but **without the keys**. The menu only appears if your role has the `soundboard` permission. While muted or silenced, you cannot send anything.
 
+**Two connections at once**: the **+** button, next to the server name, opens a second tab, to another server or to the same one. Each tab has its own channel and chat. **Your microphone only speaks in the active tab** (the one with the green microphone); you still hear the other one, at the volume you choose at the top right. Whispers and announcements keep their normal volume. To switch tab, click it or choose a key (Settings → *Keyboard shortcuts*), which also works in game. Whispers and the soundboard go out from the active tab; muting the microphone or headset only affects that tab. In the other tab, a speaker shows that someone is talking, a blue dot a new message.
+
+To connect **twice to the same server**, your role needs the `double_connection` permission. Others then see you twice, with a small **2** on the second line; you do not hear yourself. Each connection uses one place on the server. A ban or a silence applies to both; a kick or a move only to the line it targets. The server cannot tell one computer from two: with this permission, the same identity can also be used on two computers.
+
 ### Transmit mode, microphone and shortcuts (Settings)
 
 - **Voice detection** (adjustable threshold with a level bar) or **push-to-talk**: one key, a key combination (up to 4) or a mouse button (3 to 5).
@@ -181,6 +185,7 @@ permissions you hold yourself. The server decides everything: the interface only
 | `move_users` / `mute_users` | force-move / silence |
 | `edit_welcome` | edit the welcome message |
 | `soundboard` | use the soundboard: show its menu and send sounds |
+| `double_connection` | open a second connection to the same server, in another tab |
 | `*` | all permissions, including those added later |
 
 - **Becoming administrator**: the privilege key from the first start. To give someone else a role: Admin Node → *Keys and import/export*, or `riftcom-server token <role>`,

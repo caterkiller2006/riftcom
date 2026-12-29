@@ -518,7 +518,7 @@ impl Server {
     }
 
     /// Après une modification de rôle : recalcule les droits de chaque utilisateur connecté et prévient ceux qui changent.
-    async fn recompute_rights(&mut self) {
+    pub(crate) async fn recompute_rights(&mut self) {
         let sessions: Vec<(u32, [u8; 32])> = self.peers.iter().filter_map(|(s, p)| p.active().map(|u| (*s, u.identity))).collect();
         let mut seen: HashSet<u32> = HashSet::new();
         for (session, identity) in sessions {
@@ -545,5 +545,6 @@ impl Server {
                 self.broadcast(&Control::UserGroups { session, groups }, None, None).await;
             }
         }
+        self.close_extra_connections().await;
     }
 }

@@ -3,6 +3,15 @@
 Numerazione: `0.<tappa>.<correzione>`. Il numero di **protocollo** di rete è indipendente: un client e un server si capiscono solo se coincide.
 Quando il protocollo cambia, **aggiorna il server prima dei client**. La guida completa è nel `README`.
 
+## 0.32.0 — schede, due server insieme (protocollo 10, invariato)
+
+- **Schede**: apri una seconda connessione con il pulsante **+**, verso un altro server o verso lo stesso. Ogni scheda ha il suo canale e la sua chat.
+- **Microfono automatico**: parla solo nella scheda attiva e tace nell'altra, che continui a sentire a un volume regolabile. Un clic o un tasto, anche in gioco, passa dall'una all'altra.
+- **Indicatori** nell'altra scheda: qualcuno parla, ti sussurra o ti ha scritto.
+- **Nuovo permesso** `double_connection`: connettersi due volte allo stesso server, in due canali. Un piccolo **2** indica la seconda connessione. I ruoli con tutti i permessi lo hanno già.
+- Dopo un'interruzione, ogni scheda riprende il suo posto senza lasciare un «fantasma».
+- Aggiorna prima il **server** per la connessione doppia. Due server diversi funzionano subito.
+
 ## 0.31.0 — soundboard (protocollo 10, invariato)
 
 - **Soundboard**: una griglia di suoni da lanciare con un clic o un tasto, anche in gioco. Scegli il numero di righe e colonne e, per ogni casella, nome, colore, file (30 secondi al massimo), volume e destinazione: il tuo canale o un profilo Whisper.

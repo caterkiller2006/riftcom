@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.31.0</strong> &nbsp;·&nbsp; <a href="README.it.html">Guida (README)</a><a href="CHANGELOG.it.html">Registro delle modifiche</a></header>
+<header class="top"><strong>Riftcom 0.32.0</strong> &nbsp;·&nbsp; <a href="README.it.html">Guida (README)</a><a href="CHANGELOG.it.html">Registro delle modifiche</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom è un'alternativa <strong>gratuita, leggera e self-hosted</strong> a TeamSpeak 3: canali vocali, chat, messaggi privati, sussurri, annunci,
 ruoli e permessi, tutto cifrato. È scritto in Rust e rilasciato con licenza MPL-2.0.</p>
@@ -111,6 +111,8 @@ Il <strong>volume di ogni persona</strong> (da 0 a 200%) si regola nell'ispettor
 <p><strong>Suoni degli eventi</strong> (Impostazioni → <em>Suoni</em>): ingresso in un canale, arrivo o uscita di qualcuno nel tuo canale, disconnessione e messaggio privato (disattivato all'inizio). Quattro stili a scelta, un volume a parte e il tuo file al posto di qualsiasi suono (5 secondi al massimo). Un gruppo spostato in una volta produce un solo suono, e nulla suona con le cuffie disattivate.
 Se qualcuno <strong>ti disattiva dalla sua parte</strong>, vieni avvisato (icona e messaggio); lo sai solo tu, il server non conserva nulla.</p>
 <p><strong>Soundboard</strong> (menu <em>Soundboard</em>): una griglia di pulsanti, da 1 × 1 a 8 × 8. Ogni casella ha un nome, un colore, un suono (WAV, MP3… 30 secondi al massimo), un volume, un tasto che funziona anche in gioco e la sua <strong>destinazione</strong>: il tuo canale o uno dei tuoi profili Whisper. Il microfono è disattivato durante il suono, a meno che tu non tolga la spunta sulla casella. Un clic su una casella invia il suono; il tasto è facoltativo. <em>Ascolta solo io</em> non lo invia a nessuno; <em>Stop</em> ferma tutto. Un solo suono alla volta. Con <em>Modifica</em> configuri le caselle e puoi esportare o importare la griglia, suoni compresi ma <strong>senza i tasti</strong>. Il menu appare solo se il tuo ruolo ha il permesso <code>soundboard</code>. Con il microfono disattivato o silenziato da un amministratore, non puoi inviare nulla.</p>
+<p><strong>Due connessioni insieme</strong>: il pulsante <strong>+</strong>, accanto al nome del server, apre una seconda scheda, verso un altro server o verso lo stesso. Ogni scheda ha il suo canale e la sua chat. <strong>Il tuo microfono parla solo nella scheda attiva</strong> (quella con il microfono verde); continui a sentire l'altra, al volume che scegli in alto a destra. I sussurri e gli annunci mantengono il loro volume normale. Per cambiare scheda, fai clic su di essa o scegli un tasto (Impostazioni → <em>Scorciatoie da tastiera</em>), che funziona anche in gioco. Sussurri e soundboard partono dalla scheda attiva; disattivare il microfono o le cuffie riguarda solo quella. Nell'altra, un altoparlante segnala che qualcuno parla, un punto blu un nuovo messaggio.</p>
+<p>Per connetterti <strong>due volte allo stesso server</strong>, il tuo ruolo deve avere il permesso <code>double_connection</code>. Gli altri ti vedono allora due volte, con un piccolo <strong>2</strong> sulla seconda riga; non senti te stesso. Ogni connessione occupa un posto sul server. Un ban o un silenziamento vale per entrambe; un'espulsione o uno spostamento, solo per la riga interessata. Il server non distingue un computer da due: con questo permesso, la stessa identità può essere usata anche su due computer.</p>
 <h3 id="modalità-di-trasmissione-microfono-e-scorciatoie-impostazioni">Modalità di trasmissione, microfono e scorciatoie (Impostazioni)</h3>
 <ul>
 <li><strong>Rilevamento della voce</strong> (soglia regolabile con una barra di livello) oppure <strong>push-to-talk</strong>: un tasto, una combinazione di tasti (fino a 4) o un pulsante del mouse (da 3 a 5).
@@ -200,6 +202,10 @@ permessi che possiedi tu stesso. Il server decide tutto: l'interfaccia gli invia
 <tr>
 <td><code>soundboard</code></td>
 <td>usare il soundboard: mostrare il suo menu e inviare suoni</td>
+</tr>
+<tr>
+<td><code>double_connection</code></td>
+<td>aprire una seconda connessione allo stesso server, in un'altra scheda</td>
 </tr>
 <tr>
 <td><code>*</code></td>

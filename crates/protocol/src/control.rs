@@ -30,7 +30,9 @@ pub mod perm {
     pub const EDIT_WELCOME: &str = "edit_welcome";
     /// Utiliser le soundboard. Le son part comme une voix : c'est l'application qui réserve la page à ce droit.
     pub const SOUNDBOARD: &str = "soundboard";
-    pub const ALL: &[&str] = &[KICK, BAN, RENAME_USERS, MANAGE_GROUPS, MANAGE_CHANNELS, WHISPER, WHISPER_FORCED, BYPASS_CHANNEL_ACCESS, MOVE_USERS, MUTE_USERS, EDIT_WELCOME, SOUNDBOARD];
+    /// Être connecté deux fois à la fois avec la même identité (deux onglets de l'application).
+    pub const DOUBLE_CONNECTION: &str = "double_connection";
+    pub const ALL: &[&str] = &[KICK, BAN, RENAME_USERS, MANAGE_GROUPS, MANAGE_CHANNELS, WHISPER, WHISPER_FORCED, BYPASS_CHANNEL_ACCESS, MOVE_USERS, MUTE_USERS, EDIT_WELCOME, SOUNDBOARD, DOUBLE_CONNECTION];
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

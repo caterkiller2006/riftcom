@@ -11,6 +11,14 @@ use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 
+/// Un événement du moteur, avec l'onglet concerné.
+#[derive(Clone, serde::Serialize)]
+struct TabEvent {
+    tab: usize,
+    #[serde(flatten)]
+    event: riftcom_app::UiEvent,
+}
+
 struct AppState {
     engine: Engine,
 }
@@ -185,6 +193,26 @@ fn import_board(app: State<'_, AppState>, text: String) -> Result<Board, String>
 }
 
 #[tauri::command]
+fn select_tab(app: State<'_, AppState>, tab: usize) {
+    app.engine.select_tab(tab);
+}
+
+#[tauri::command]
+fn disconnect_tab(app: State<'_, AppState>, tab: usize) {
+    app.engine.disconnect_tab(tab);
+}
+
+#[tauri::command]
+fn connect_twin(app: State<'_, AppState>) -> Result<(), String> {
+    app.engine.connect_twin()
+}
+
+#[tauri::command]
+fn set_other_tab_volume(app: State<'_, AppState>, percent: u32) {
+    app.engine.set_other_tab_volume(percent);
+}
+
+#[tauri::command]
 fn list_devices(app: State<'_, AppState>) -> DevicesDto {
     app.engine.list_devices()
 }
@@ -216,8 +244,8 @@ fn disconnect(app: State<'_, AppState>) {
 }
 
 #[tauri::command]
-fn trust_decision(app: State<'_, AppState>, accept: bool) {
-    app.engine.trust_decision(accept);
+fn trust_decision(app: State<'_, AppState>, tab: usize, accept: bool) {
+    app.engine.trust_decision_for(tab, accept);
 }
 
 #[tauri::command]
@@ -400,8 +428,8 @@ fn main() {
         })
         .setup(|app| {
             let handle = app.handle().clone();
-            let engine = Engine::start(EngineConfig { config_dir: config_dir(), audio: true }, move |event| {
-                let _ = handle.emit("riftcom", event);
+            let engine = Engine::start(EngineConfig { config_dir: config_dir(), audio: true }, move |tab, event| {
+                let _ = handle.emit("riftcom", TabEvent { tab, event });
             });
             app.manage(AppState { engine });
 
@@ -463,7 +491,7 @@ fn main() {
             connect,
             disconnect,
             trust_decision,
-            capture_key,
+            select_tab, disconnect_tab, connect_twin, set_other_tab_volume, capture_key,
             key_labels,
             say,
             send_private,
