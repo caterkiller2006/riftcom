@@ -1523,7 +1523,7 @@ fn pump(shared: &Shared, r: &mut Running) -> Option<String> {
     }
     if shared.cfg.audio && r.last_mic_emit.elapsed() >= MIC_PERIOD {
         r.last_mic_emit = Instant::now();
-        (shared.emit)(UiEvent::Mic(MicDto { level: r.controls.level(), speaking: self_speaking }));
+        (shared.emit)(UiEvent::Mic(MicDto { level: r.controls.level(), speaking: self_speaking, cut: r.controls.mic_cut() }));
     }
     kicked
 }

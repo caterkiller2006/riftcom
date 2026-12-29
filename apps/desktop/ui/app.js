@@ -787,14 +787,18 @@
     const [text, color] = meUser && meUser.silenced ? ['Réduit au silence par un admin', 'text-rose-400']
       : st.deafened ? ['Casque coupé', 'text-rose-400']
       : st.muted ? ['Micro coupé', 'text-rose-400']
+      : S.mic.cut ? ['Micro coupé par le son', 'text-rose-400']
       : S.mic.speaking ? ['Vous parlez', 'text-emerald-300']
       : S.settings.ptt_enabled && S.settings.ptt_key ? ['Push-to-talk prêt', 'text-emerald-400']
       : ['Micro actif', 'text-emerald-400'];
     $('me-status').className = `text-[11px] font-mono ${color}`;
     $('me-status').textContent = text;
     $('me-avatar').classList.toggle('speaking-ring', S.mic.speaking && !st.muted);
-    $('wave-live').textContent = st.muted ? 'coupé' : 'Live';
-    $('wave-live').className = `font-mono ${st.muted ? 'text-rose-400' : 'text-emerald-400'}`;
+    const off = st.muted || !!S.mic.cut; // coupé par moi, ou le temps d'un son du soundboard
+    $('icon-mic-on').classList.toggle('hidden', off);
+    $('icon-mic-off').classList.toggle('hidden', !off);
+    $('wave-live').textContent = off ? 'coupé' : 'Live';
+    $('wave-live').className = `font-mono ${off ? 'text-rose-400' : 'text-emerald-400'}`;
   }
 
   function renderBottom() {
@@ -805,8 +809,6 @@
     $('me-avatar').className = `w-9 h-9 rounded-xl ${murl ? 'bg-bg-base' : `bg-gradient-to-br ${colorOf(nick)}`} flex items-center justify-center text-on-accent font-bold text-sm shrink-0 ring-2 ring-emerald-500/40 overflow-hidden ${S.mic.speaking && !st.muted ? 'speaking-ring' : ''}`;
     $('me-avatar').innerHTML = murl ? `<img src="${murl}" alt="" class="w-full h-full object-cover">` : esc(initial(nick));
     $('me-name').textContent = nick;
-    $('icon-mic-on').classList.toggle('hidden', st.muted);
-    $('icon-mic-off').classList.toggle('hidden', !st.muted);
     $('icon-deaf-off').classList.toggle('hidden', st.deafened);
     $('icon-deaf-on').classList.toggle('hidden', !st.deafened);
     $('vad-chip').textContent = S.settings.ptt_enabled && S.settings.ptt_key
@@ -828,7 +830,7 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
     const MAX = 120, bw = w / MAX;
-    ctx.fillStyle = S.state.muted ? cssColor('err', 0.5) : cssColor('accent-text', 0.85);
+    ctx.fillStyle = S.state.muted || S.mic.cut ? cssColor('err', 0.5) : cssColor('accent-text', 0.85);
     S.levels.forEach((lvl, i) => {
       const v = Math.max(0.03, Math.min(1, Math.sqrt(lvl) * 1.8));
       const bh = v * (h - 4);

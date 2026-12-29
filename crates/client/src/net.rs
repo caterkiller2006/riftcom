@@ -343,6 +343,8 @@ pub struct TxControls {
     sound: Mutex<Option<SoundTx>>,
     /// Profil vers lequel part ce qui est émis en ce moment, voix ou son (0 : le salon, ou rien).
     sending_slot: AtomicU8,
+    /// Le micro est coupé par un son du soundboard en ce moment.
+    mic_cut: AtomicBool,
 }
 
 impl TxControls {
@@ -359,11 +361,16 @@ impl TxControls {
             whisper_slot: AtomicU8::new(0),
             sound: Mutex::new(None),
             sending_slot: AtomicU8::new(0),
+            mic_cut: AtomicBool::new(false),
         })
     }
     /// Profil de chuchotement réellement en cours d'émission, fin de mot comprise (0 : aucun).
     pub fn sending_slot(&self) -> u8 {
         self.sending_slot.load(Ordering::Relaxed)
+    }
+    /// Un son du soundboard retient-il le micro en ce moment (le son, puis un court instant après) ?
+    pub fn mic_cut(&self) -> bool {
+        self.mic_cut.load(Ordering::Relaxed)
     }
     fn sound_lock(&self) -> std::sync::MutexGuard<'_, Option<SoundTx>> {
         self.sound.lock().unwrap_or_else(|e| e.into_inner())
@@ -479,11 +486,15 @@ pub struct Transmitter {
     /// Profil de chuchotement en cours d'émission, conservé pendant la fin du mot après le relâchement de la touche.
     whisper_latch: u8,
     whisper_tail: u32,
+    /// Trames pendant lesquelles le micro reste coupé après un son : les haut-parleurs le jouent encore un peu.
+    cut_tail: u32,
     pub packets_sent: u64,
 }
 
 /// En push-to-talk, on prolonge de 120 ms après le relâchement pour ne pas couper la fin du mot.
 const PTT_TAIL_FRAMES: u32 = 6;
+/// 300 ms : le temps que la fin d'un son sorte des haut-parleurs et ne soit pas reprise par le micro.
+const CUT_TAIL_FRAMES: u32 = 15;
 
 /// Après la dernière trame « parlée », on continue d'émettre 300 ms pour ne pas couper les fins de mots.
 const HANGOVER_FRAMES: u32 = 15;
@@ -515,6 +526,7 @@ impl Transmitter {
             sound_bitrate: 0,
             whisper_latch: 0,
             whisper_tail: 0,
+            cut_tail: 0,
             packets_sent: 0,
         })
     }
@@ -543,6 +555,7 @@ impl Transmitter {
         if self.muted.as_ref().is_some_and(|m| m.load(Ordering::Relaxed)) {
             self.pending.clear();
             self.hangover = 0;
+            self.cut_tail = 0;
             if self.speaking {
                 self.speaking = false;
                 eprintln!("[mic] silence");
@@ -551,6 +564,7 @@ impl Transmitter {
                 c.speaking.store(false, Ordering::Relaxed);
                 c.level_bits.store(0f32.to_bits(), Ordering::Relaxed);
                 c.sending_slot.store(0, Ordering::Relaxed);
+                c.mic_cut.store(false, Ordering::Relaxed);
                 c.stop_sound(); // le serveur refuse tout ce qui vient de quelqu'un de muet
             }
             return;
@@ -594,6 +608,16 @@ impl Transmitter {
     }
 
     fn process_frame(&mut self, frame: &[f32]) {
+        let mut sound = self.controls.as_ref().and_then(|c| c.next_sound_frame());
+        let cut = if sound.as_ref().is_some_and(|(_, _, cut_mic)| *cut_mic) {
+            self.cut_tail = CUT_TAIL_FRAMES;
+            true
+        } else if self.cut_tail > 0 {
+            self.cut_tail -= 1;
+            true
+        } else {
+            false
+        };
         // Niveau du micro réglé par l'utilisateur : appliqué d'abord, pour que seuil, vumètre et voix envoyée en tiennent compte.
         let gain = self.controls.as_ref().map_or(1.0, |c| c.gain_percent() as f32 / 100.0);
         let amplified: Vec<f32>;
@@ -615,7 +639,9 @@ impl Transmitter {
         if let Some(c) = &self.controls {
             self.vad_threshold = c.vad();
             let prev = f32::from_bits(c.level_bits.load(Ordering::Relaxed));
-            c.level_bits.store(rms.max(prev * 0.85).to_bits(), Ordering::Relaxed);
+            // Micro coupé par un son : le vumètre montre ce qui passe, donc rien.
+            c.level_bits.store(if cut { 0.0 } else { rms.max(prev * 0.85) }.to_bits(), Ordering::Relaxed);
+            c.mic_cut.store(cut && !self.no_mic, Ordering::Relaxed);
             let wanted = c.bitrate_bps();
             if wanted != self.applied_bitrate {
                 self.enc.set_bitrate(wanted);
@@ -653,14 +679,16 @@ impl Transmitter {
         } else if open && !self.no_mic {
             self.hangover = if ptt { PTT_TAIL_FRAMES } else { HANGOVER_FRAMES };
         }
-        let mic_open = whisper_open || self.hangover > 0;
+        if cut {
+            self.hangover = 0;
+        }
+        let mic_open = !cut && (whisper_open || self.hangover > 0);
         if !whisper_open && mic_open {
             self.hangover -= 1;
         }
-        let mic_slot = if whisper_open { self.whisper_latch } else { 0 };
-        let mut sound = self.controls.as_ref().and_then(|c| c.next_sound_frame());
+        let mic_slot = if whisper_open && !cut { self.whisper_latch } else { 0 };
         // Micro resté ouvert et deux chuchotements à la fois : ils partageraient le même flux. La voix en direct l'emporte.
-        if sound.as_ref().is_some_and(|(_, slot, cut)| !cut && mic_open && *slot != 0 && mic_slot != 0 && *slot != mic_slot) {
+        if sound.as_ref().is_some_and(|(_, slot, _)| mic_open && *slot != 0 && mic_slot != 0 && *slot != mic_slot) {
             sound = None;
             if let Some(c) = &self.controls {
                 c.stop_sound();
@@ -678,13 +706,13 @@ impl Transmitter {
             }
             eprintln!("[mic] {}", if should_send { "transmission" } else { "silence" });
         }
-        let Some((mut sound, slot, cut_mic)) = sound else {
+        let Some((mut sound, slot, _)) = sound else {
             if mic_open {
                 self.send_mic(frame, mic_slot);
             }
             return;
         };
-        if mic_open && !cut_mic {
+        if mic_open {
             if mic_slot == slot {
                 sound.iter_mut().zip(frame).for_each(|(s, m)| *s = (*s + m).clamp(-1.0, 1.0));
             } else {
@@ -798,14 +826,21 @@ mod tests {
         (0..3).for_each(|_| tx.feed(&loud));
         assert_eq!(c.sending_slot(), 3);
         assert_eq!(received(&b, &server), [(3, 0), (3, 1), (3, 2)]);
+        assert!(c.mic_cut() && c.level() == 0.0, "micro montré coupé");
+        // Juste après, ce que les haut-parleurs finissent de jouer ne repart pas par le micro ; puis il revient.
+        (0..CUT_TAIL_FRAMES).for_each(|_| tx.feed(&loud));
+        assert!(c.mic_cut() && received(&b, &server).is_empty());
+        tx.feed(&loud);
+        assert!(!c.mic_cut() && c.level() > 0.15);
+        assert_eq!(received(&b, &server), [(0, 3)]);
         // Micro laissé ouvert : ma voix dans le salon et le son au profil, chacun avec sa numérotation continue.
         c.start_sound(sound.clone(), 3, false);
         (0..3).for_each(|_| tx.feed(&loud));
-        assert_eq!(received(&b, &server), [(0, 3), (3, 3), (0, 4), (3, 4), (0, 5), (3, 5)]);
+        assert_eq!(received(&b, &server), [(0, 4), (3, 3), (0, 5), (3, 4), (0, 6), (3, 5)]);
         // Même destination : un seul flux, mélangé.
         c.start_sound(sound.clone(), 0, false);
         (0..3).for_each(|_| tx.feed(&loud));
-        assert_eq!(received(&b, &server), [(0, 6), (0, 7), (0, 8)]);
+        assert_eq!(received(&b, &server), [(0, 7), (0, 8), (0, 9)]);
         // Deux chuchotements différents : la voix en direct arrête le son.
         c.start_sound(sound.clone(), 3, false);
         c.set_whisper_slot(2);

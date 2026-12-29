@@ -303,6 +303,7 @@ window.OV_LANGS.de = {
   'Moi': 'Ich',
   '{0} (vous)': '{0} (du)',
   'Casque coupé': 'Headset stummgeschaltet',
+  'Micro coupé par le son': 'Mikrofon durch den Ton stumm',
   'Micro coupé': 'Mikrofon stummgeschaltet',
   'Parle': 'Spricht',
   'En ligne': 'Online',

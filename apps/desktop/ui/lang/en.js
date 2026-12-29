@@ -300,6 +300,7 @@ window.OV_LANGS.en = {
   'Moi': 'Me',
   '{0} (vous)': '{0} (you)',
   'Casque coupé': 'Headset muted',
+  'Micro coupé par le son': 'Microphone muted by the sound',
   'Micro coupé': 'Microphone muted',
   'Parle': 'Speaking',
   'En ligne': 'Online',

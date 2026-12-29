@@ -303,6 +303,7 @@ window.OV_LANGS.es = {
   'Moi': 'Yo',
   '{0} (vous)': '{0} (tú)',
   'Casque coupé': 'Auriculares silenciados',
+  'Micro coupé par le son': 'Micrófono silenciado por el sonido',
   'Micro coupé': 'Micrófono silenciado',
   'Parle': 'Habla',
   'En ligne': 'En línea',

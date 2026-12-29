@@ -173,6 +173,8 @@ pub struct TrustPrompt {
 pub struct MicDto {
     pub level: f32,
     pub speaking: bool,
+    /// Micro coupé le temps d'un son du soundboard.
+    pub cut: bool,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
