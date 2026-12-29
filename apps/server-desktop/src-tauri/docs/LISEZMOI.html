@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.32.0</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
+<header class="top"><strong>Riftcom 0.33.0</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom est une alternative <strong>libre, légère et auto-hébergeable</strong> à TeamSpeak 3 : salons vocaux, chat, messages privés, chuchotements, annonces,
 rôles et permissions, le tout chiffré. Il est écrit en Rust et distribué sous licence MPL-2.0.</p>
@@ -88,6 +88,9 @@ rôles et permissions, le tout chiffré. Il est écrit en Rust et distribué sou
 <p>Au quotidien : icône près de l'horloge, clic gauche = fenêtre, clic droit = Ouvrir / Changer le port… / Quitter. La croix de la fenêtre <strong>ne ferme pas</strong> le serveur
 (« Quitter » le fait : les utilisateurs sont alors déconnectés). Changer le port ou le mot de passe se fait dans le tableau de bord (Réglages, Appliquer) : le serveur
 redémarre, les clients se reconnectent tout seuls, et si le nouveau port ne peut pas démarrer l'ancien réglage est conservé.</p>
+<h3 id="plusieurs-serveurs-sur-le-même-ordinateur">Plusieurs serveurs sur le même ordinateur</h3>
+<p>Dans l'application serveur, <em>Nouveau serveur</em> en ajoute un, avec son nom et son port UDP. Chacun a son mot de passe, ses places, ses salons, ses rôles, ses bannis, son journal et sa clé de privilège : être administrateur ou banni sur l'un ne change rien sur l'autre. Tu peux partir des salons et des rôles d'un serveur existant ; les personnes et leurs rôles ne sont pas copiés.</p>
+<p>Chaque serveur se règle, s'arrête et démarre séparément. Pense à rediriger <strong>chaque port UDP</strong> sur ta box. <em>Retirer ce serveur…</em> le fait disparaître de l'application, mais garde son dossier. La mise à jour concerne tous les serveurs à la fois.</p>
 <h3 id="se-connecter-avec-le-client">Se connecter avec le client</h3>
 <ol>
 <li>Installe <strong>Riftcom</strong>, lance-le, et autorise l'accès au micro si Windows le demande (Paramètres &gt; Confidentialité &gt; Microphone &gt; « Autoriser les applications de bureau »).</li>
@@ -149,6 +152,7 @@ Un <strong>serveur préféré</strong> (étoile) peut être rejoint automatiquem
 <li><strong>Ajouter un serveur depuis la connexion directe</strong> : sur l'écran de connexion, le bouton <em>Enregistrer ce serveur dans le Server Hub…</em> ouvre le Hub avec le formulaire déjà rempli (adresse, pseudo, mot de passe saisi).
   Rien n'est enregistré tant que tu ne valides pas ; le mot de passe, si tu le gardes, va dans le coffre de Windows.</li>
 <li><strong>Changer de serveur depuis le Hub</strong> : « Se connecter » est disponible même si tu es déjà connecté ailleurs. Riftcom te prévient que cela te déconnectera du serveur actuel, puis change en un geste.</li>
+<li><strong>Nom et icône</strong> : le Hub, les onglets et la liste des salons montrent ceux du serveur, même hors connexion pour le Hub. Si tu donnes toi-même un nom à un serveur, c'est le tien qui s'affiche. La bannière se masque dans les Réglages.</li>
 </ul>
 <h3 id="zone-de-notifications">Zone de notifications</h3>
 <p>« Réduire dans la zone de notifications » (ou, si tu le règles ainsi, la croix de la fenêtre) cache la fenêtre <strong>sans te déconnecter</strong> : voix, push-to-talk et chuchotements continuent. Clic droit sur l'icône : Ouvrir / Quitter.</p>
@@ -208,6 +212,14 @@ des permissions que l'on possède soi-même. Le serveur décide de tout : l'inte
 <td>ouvrir une deuxième connexion au même serveur, dans un autre onglet</td>
 </tr>
 <tr>
+<td><code>edit_server</code></td>
+<td>personnaliser le serveur : nom, icône, bannière, nombre de places</td>
+</tr>
+<tr>
+<td><code>reserved_slot</code></td>
+<td>entrer quand il ne reste que des places réservées</td>
+</tr>
+<tr>
 <td><code>*</code></td>
 <td>toutes les permissions, y compris celles qui seront ajoutées plus tard</td>
 </tr>
@@ -223,14 +235,15 @@ des permissions que l'on possède soi-même. Le serveur décide de tout : l'inte
 <li>Il reste toujours au moins un rôle avec tous les droits. Supprimer un rôle le retire aussitôt à ceux qui l'avaient, et un rôle encore réservé à un salon ne peut pas être supprimé.</li>
 </ul>
 <h3 id="admin-node-dans-le-client">Admin Node (dans le client)</h3>
-<p>L'entrée <strong>Admin Node</strong> n'apparaît que pour qui possède <code>manage_channels</code> (onglet <em>Salons</em>), <code>manage_groups</code> (onglet <em>Rôles et permissions</em>), <code>ban</code> (onglet <em>Bannis</em>), <code>edit_welcome</code> (onglet <em>Message d'arrivée</em>). Pour ajouter un salon sans l'ouvrir : <strong>clic droit</strong> dans la liste des salons → « Nouveau salon… », ou sur un salon → « Ajouter un sous-salon… » (<code>manage_channels</code>).
+<p>L'entrée <strong>Admin Node</strong> n'apparaît que pour qui possède <code>manage_channels</code> (onglet <em>Salons</em>), <code>manage_groups</code> (onglet <em>Rôles et permissions</em>), <code>ban</code> (onglet <em>Bannis</em>), <code>edit_welcome</code> (onglet <em>Message d'arrivée</em>), <code>edit_server</code> (onglet <em>Serveur</em>). Pour ajouter un salon sans l'ouvrir : <strong>clic droit</strong> dans la liste des salons → « Nouveau salon… », ou sur un salon → « Ajouter un sous-salon… » (<code>manage_channels</code>).
 - <strong>Salons</strong> : créer (à la racine ou sous un autre salon, jusqu'à 8 niveaux), renommer, régler places et débit, monter / descendre, ranger sous un salon ou en sortir, supprimer, choisir le <strong>salon d'arrivée</strong>,
   réserver à des rôles, définir ou retirer un mot de passe. Les mots de passe de salon sont <strong>enregistrés hachés</strong> : personne ne peut les relire, pas même un administrateur. Un numéro de salon supprimé n'est jamais réutilisé.
   On ne supprime pas le salon d'arrivée, ni un salon qui a des sous-salons ; supprimer un salon renvoie ses occupants au salon d'arrivée.
 - <strong>Rôles</strong> : créer, modifier (nom affiché, couleur, priorité, permissions), supprimer. Boutons « Silence / Parole » pour réduire au silence les membres d'un rôle.
 - <strong>Bannis</strong> : liste (pseudo, motif, auteur, date) et « Lever le ban ».
 - <strong>Clés et import/export</strong> : créer une clé de privilège pour un rôle ; exporter ou importer la liste des salons au format JSON (voir plus bas).
-- <strong>Message d'arrivée</strong> (<code>edit_welcome</code>) : texte montré à chaque personne à sa connexion, dans le chat ou dans une fenêtre à fermer. <code>{pseudo}</code> y est remplacé par le pseudo de la personne ; un texte vide retire le message. 880 octets au plus. Il n'est pas remontré après une reconnexion automatique.</p>
+- <strong>Message d'arrivée</strong> (<code>edit_welcome</code>) : texte montré à chaque personne à sa connexion, dans le chat ou dans une fenêtre à fermer. <code>{pseudo}</code> y est remplacé par le pseudo de la personne ; un texte vide retire le message. 880 octets au plus. Il n'est pas remontré après une reconnexion automatique.
+- <strong>Serveur</strong> (<code>edit_server</code>) : le <strong>nom</strong>, l'<strong>icône</strong> et la <strong>bannière</strong> que voient les personnes connectées, et le nombre de <strong>places</strong> (2 à 512). Des places peuvent être <strong>réservées</strong> : quand il ne reste qu'elles, seuls les rôles qui ont <code>reserved_slot</code> entrent. Une connexion en double et une clé d'API occupent chacune une place ; baisser le nombre de places n'exclut personne. Les images sont réduites avant l'envoi. La bannière peut ouvrir une page web : son adresse est montrée en entier et confirmée avant.</p>
 <h3 id="modération--déplacer-et-réduire-au-silence">Modération : déplacer et réduire au silence</h3>
 <ul>
 <li><strong>Déplacer</strong> (<code>move_users</code>) : sélectionne une ou plusieurs personnes (Ctrl / Maj + clic) puis « Déplacer… », ou glisse-les sur un salon, ou clic droit sur un salon → « Déplacer ici » / « Déplacer un rôle ici ».
@@ -246,11 +259,13 @@ des permissions que l'on possède soi-même. Le serveur décide de tout : l'inte
   Tout champ inconnu est refusé pour signaler les fautes de frappe ; un mot de passe écrit en clair à la main reste accepté et est haché au premier enregistrement fait par l'application.
 - <code>riftcom_groups.json</code> — rôles, priorités, permissions (modifiables depuis l'Admin Node).
 - <code>riftcom_welcome.json</code> — message d'arrivée (modifiable depuis l'Admin Node).
+- <code>riftcom_profile.json</code>, <code>riftcom_icon.img</code>, <code>riftcom_banner.img</code> — nom, places, lien et images du serveur (modifiables depuis l'Admin Node).
 - <code>riftcom_identities.json</code> — qui a quels rôles, pseudos imposés, bans. Il peut être édité <strong>pendant que le serveur tourne</strong> : il est relu à chaque modification, les personnes connectées sont mises à jour tout de suite,
   et un JSON invalide laisse l'ancien état en place (le journal le signale).
 - <code>riftcom_tokens.json</code> — clés de privilège en attente (jamais stockées en clair).
 - <code>server_settings.json</code> — port, mot de passe du serveur (<strong>en clair</strong> : ne le partage pas).
-- <code>logs\riftcom_server.log</code> — le journal du serveur de l'application, avec la date (UTC) de chaque ligne. Voir « Journaux » ci-dessous.</p>
+- <code>logs\riftcom_server.log</code> — le journal du serveur de l'application, avec la date (UTC) de chaque ligne. Voir « Journaux » ci-dessous.
+- <code>servers\2</code>, <code>servers\3</code>… — les autres serveurs de l'application, avec les mêmes fichiers dans chaque dossier. Un serveur retiré est gardé dans <code>servers\removed-…</code>.</p>
 <h3 id="journaux">Journaux</h3>
 <p>L'application serveur écrit son journal dans <code>logs\</code> (dossier des données). Le bouton <strong>Ouvrir le dossier des journaux</strong> du tableau de bord y mène directement.
 La <strong>rotation est automatique</strong> : quand <code>riftcom_server.log</code> atteint 5 Mo, il devient <code>riftcom_server.log.1</code> (les précédents sont décalés) ; on garde au plus 5 archives, les plus anciennes sont supprimées.
@@ -443,9 +458,9 @@ Les couleurs d'état (vert connecté, ambre attention, rouge erreur) gardent leu
 <td>l'identité du serveur : sans elle, tous les clients voient une <strong>empreinte différente</strong> et les identités (rôles, bans) ne sont plus reconnues. <strong>À sauvegarder, à ne jamais partager.</strong></td>
 </tr>
 <tr>
-<td><code>riftcom_channels.json</code>, <code>riftcom_groups.json</code>, <code>riftcom_identities.json</code>, <code>riftcom_welcome.json</code></td>
+<td><code>riftcom_channels.json</code>, <code>riftcom_groups.json</code>, <code>riftcom_identities.json</code>, <code>riftcom_welcome.json</code>, <code>riftcom_profile.json</code>, <code>riftcom_icon.img</code>, <code>riftcom_banner.img</code></td>
 <td>dossier de données du serveur</td>
-<td>salons, rôles, qui a quoi, bans, message d'arrivée.</td>
+<td>salons, rôles, qui a quoi, bans, message d'arrivée, nom et images du serveur.</td>
 </tr>
 <tr>
 <td><code>riftcom_api_&lt;nom&gt;_&lt;…&gt;.key</code></td>

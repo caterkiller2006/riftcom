@@ -56,16 +56,45 @@
     </div>
     <div id="d-update-err" class="msg bad hide" style="margin-top:0"></div>
     <div class="row" style="margin-bottom:14px">
-      <span id="d-dot" class="dot"></span>
       <img src="icon.png" alt="" width="36" height="36" style="border-radius:9px">
-      <div class="grow"><h1 id="d-title" style="margin:0">Riftcom Server</h1><div id="d-sub" style="color:var(--mute);font-size:12px"></div></div>
-      <button id="d-hide" class="small" title="Le serveur continue de tourner">Réduire</button>
+      <h1 class="grow" style="margin:0" translate="no">Riftcom Server</h1>
+      <button id="d-hide" class="small" title="Les serveurs continuent de tourner">Réduire</button>
     </div>
+
+    <!-- Tous les serveurs de cette application -->
+    <div class="card">
+      <div class="row" style="margin-bottom:10px"><h2 class="grow" style="margin:0">Serveurs</h2><button id="n-open" class="small">Nouveau serveur</button></div>
+      <div id="srv-list"></div>
+    </div>
+
+    <form id="n-form" class="card hide" autocomplete="off">
+      <h2>Nouveau serveur</h2>
+      <p>Il aura son port, son mot de passe, ses salons, ses rôles et ses bannis. Son icône, sa bannière et son nombre de places se règlent ensuite depuis le client, dans l'Admin Node.</p>
+      <div class="row wrap">
+        <div class="grow"><label for="n-name" style="margin-top:0">Nom</label><input id="n-name" type="text" maxlength="40"></div>
+        <div style="width:140px"><label for="n-port" style="margin-top:0">Port UDP</label><input id="n-port" type="number" min="1024" max="65535"></div>
+      </div>
+      <label for="n-pass">Mot de passe (4 caractères au moins)</label>
+      <input id="n-pass" type="password" autocomplete="new-password">
+      <label class="chk"><input id="n-isopen" type="checkbox"><span>Serveur ouvert, sans mot de passe</span></label>
+      <label for="n-copy">Salons et rôles</label>
+      <select id="n-copy"></select>
+      <div class="msg warn">Windows va te demander l'autorisation d'ouvrir ce port dans le pare-feu : accepte.</div>
+      <div id="n-msg" class="msg hide"></div>
+      <div class="row"><span class="grow"></span><button id="n-cancel" type="button">Annuler</button><button id="n-go" type="submit" class="primary">Créer et démarrer</button></div>
+    </form>
+
+    <!-- Le serveur choisi dans la liste -->
+    <div class="row" id="detail" style="margin:20px 0 14px">
+      <span id="d-dot" class="dot"></span>
+      <div class="grow"><h1 id="d-title" style="margin:0" class="cut"></h1><div id="d-sub" style="color:var(--mute);font-size:12px"></div></div>
+    </div>
+    <div id="d-note" class="msg hide"></div>
     <div id="d-error" class="msg bad hide"></div>
     <div id="d-fw" class="msg warn hide"></div>
 
     <div class="card">
-      <h2>Ton serveur</h2>
+      <h2>Connexion</h2>
       <label>Empreinte (à communiquer à tes utilisateurs)</label>
       <div class="row"><div id="d-fp" class="mono grow">—</div><button id="d-fp-copy" class="small">Copier</button></div>
       <div id="d-adminkey" class="hide">
@@ -82,11 +111,8 @@
         <div class="grow"><label for="d-pass" style="margin-top:0">Mot de passe</label><input id="d-pass" type="password" autocomplete="new-password" placeholder="(laisser vide pour ne pas le changer)"></div>
       </div>
       <label class="chk"><input id="d-open" type="checkbox"><span>Serveur ouvert, sans mot de passe</span></label>
-      <label class="chk"><input id="d-auto" type="checkbox"><span>Lancer avec Windows (réduit dans la zone de notifications)</span></label>
-      <div style="margin-top:12px"><label for="d-lang" style="margin-top:0">Langue</label><select id="d-lang"></select></div>
       <label class="chk"><input id="d-logchat" type="checkbox"><span>Écrire le contenu du chat dans le journal<small>Désactivé par défaut, par respect de la vie privée de tes utilisateurs.</small></span></label>
-      <label class="chk"><input id="d-checkupd" type="checkbox"><span>Prévenir quand une nouvelle version est disponible<small>Une fois par jour au plus, interroge github.com pour connaître la dernière version publiée (aucune information sur toi ou sur tes utilisateurs n'est envoyée). Rien n'est installé sans toi. S'enregistre tout de suite, sans redémarrer le serveur.</small></span></label>
-      <div class="row" style="margin:0 0 6px 24px"><button id="d-checkupd-now" class="small">Vérifier maintenant</button><span id="d-checkupd-res" style="color:var(--mute);font-size:12px"></span></div>
+      <label class="chk"><input id="d-withapp" type="checkbox"><span>Démarrer ce serveur avec l'application<small>S'enregistre tout de suite, sans redémarrer le serveur.</small></span></label>
       <div id="d-apply-msg" class="msg hide"></div>
       <div class="row"><span class="grow" style="color:var(--mute);font-size:12px">Appliquer redémarre le serveur : les utilisateurs se reconnectent tout seuls en quelques secondes.</span><button id="d-apply" class="primary">Appliquer</button></div>
     </div>
@@ -130,12 +156,20 @@
     <div class="tools">
       <button id="d-data" class="small">Ouvrir le dossier des données</button>
       <button id="d-logs-dir" class="small" title="Fichiers de journal (6 au plus, 5 Mo chacun)">Ouvrir le dossier des journaux</button>
-      <button id="d-fw-open" class="small wide">Réparer la règle de pare-feu</button>
+      <button id="d-fw-open" class="small">Réparer la règle de pare-feu</button>
+      <button id="d-remove" class="small">Retirer ce serveur…</button>
     </div>
     <div class="msg warn" style="margin-top:14px;font-size:12px">Sauvegarde le dossier des données (bouton ci-dessus) : <b>riftcom_server.key</b> est l'identité du serveur, ne la partage jamais. Si tu la perds, tous tes utilisateurs devront revalider le serveur.</div>
+    <div class="card" style="margin-top:20px">
+      <h2>Application</h2>
+      <label class="chk"><input id="d-auto" type="checkbox"><span>Lancer avec Windows (réduit dans la zone de notifications)</span></label>
+      <div style="margin-top:12px"><label for="d-lang" style="margin-top:0">Langue</label><select id="d-lang"></select></div>
+      <label class="chk"><input id="d-checkupd" type="checkbox"><span>Prévenir quand une nouvelle version est disponible<small>Une fois par jour au plus, interroge github.com pour connaître la dernière version publiée (aucune information sur toi ou sur tes utilisateurs n'est envoyée). Rien n'est installé sans toi. S'enregistre tout de suite.</small></span></label>
+      <div class="row" style="margin:0 0 6px 24px"><button id="d-checkupd-now" class="small">Vérifier maintenant</button><span id="d-checkupd-res" style="color:var(--mute);font-size:12px"></span></div>
+    </div>
     <div class="row" style="margin-top:14px">
       <div class="foot grow" id="d-ver" style="margin:0;text-align:left"></div>
-      <button id="d-quit" class="small">Quitter (arrête le serveur)</button>
+      <button id="d-quit" class="small">Quitter (arrête les serveurs)</button>
     </div>
   </section>
 </main>

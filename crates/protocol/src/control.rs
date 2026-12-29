@@ -32,7 +32,11 @@ pub mod perm {
     pub const SOUNDBOARD: &str = "soundboard";
     /// Être connecté deux fois à la fois avec la même identité (deux onglets de l'application).
     pub const DOUBLE_CONNECTION: &str = "double_connection";
-    pub const ALL: &[&str] = &[KICK, BAN, RENAME_USERS, MANAGE_GROUPS, MANAGE_CHANNELS, WHISPER, WHISPER_FORCED, BYPASS_CHANNEL_ACCESS, MOVE_USERS, MUTE_USERS, EDIT_WELCOME, SOUNDBOARD, DOUBLE_CONNECTION];
+    /// Personnaliser le serveur : nom, icône, bannière, nombre de places.
+    pub const EDIT_SERVER: &str = "edit_server";
+    /// Entrer sur les places réservées quand les autres sont prises.
+    pub const RESERVED_SLOT: &str = "reserved_slot";
+    pub const ALL: &[&str] = &[KICK, BAN, RENAME_USERS, MANAGE_GROUPS, MANAGE_CHANNELS, WHISPER, WHISPER_FORCED, BYPASS_CHANNEL_ACCESS, MOVE_USERS, MUTE_USERS, EDIT_WELCOME, SOUNDBOARD, DOUBLE_CONNECTION, EDIT_SERVER, RESERVED_SLOT];
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -120,6 +124,48 @@ pub fn sniff_image(data: &[u8]) -> Option<&'static str> {
     } else {
         None
     }
+}
+
+/// Présentation du serveur : ce que le client affiche à la place de l'adresse.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ServerProfile {
+    /// Vide : pas de nom, le client garde le sien ou l'adresse.
+    pub name: String,
+    /// Empreintes des images (`NO_AVATAR` : aucune) ; elles se demandent avec `AvatarRequest`, comme un avatar.
+    pub icon: AvatarHash,
+    pub banner: AvatarHash,
+    /// Page ouverte au clic sur la bannière (http ou https), ou vide.
+    pub link: String,
+    pub slots: u16,
+    /// Parmi `slots` : places gardées pour ceux qui ont « reserved_slot ».
+    pub reserved: u16,
+}
+
+pub const MAX_SERVER_NAME: usize = 40;
+pub const MAX_SERVER_LINK: usize = 300;
+/// Taille maximale de la bannière ; l'icône, elle, suit `MAX_AVATAR`.
+pub const MAX_BANNER: usize = 96 * 1024;
+pub const MIN_SLOTS: u16 = 2;
+pub const MAX_SLOTS: u16 = 512;
+/// Images du serveur (`ServerImageUpload::kind`).
+pub const IMAGE_ICON: u8 = 1;
+pub const IMAGE_BANNER: u8 = 2;
+
+/// Nettoie un nom de serveur (vide : pas de nom). `None` s'il est trop long ou contient des caractères de contrôle.
+pub fn sanitize_server_name(name: &str) -> Option<String> {
+    let t = name.trim();
+    (t.chars().count() <= MAX_SERVER_NAME && !t.chars().any(char::is_control)).then(|| t.to_string())
+}
+
+/// Vérifie le lien de la bannière (vide : aucun). Seules les pages web sont permises, sans caractère qui pourrait être mal lu.
+pub fn sanitize_server_link(link: &str) -> Option<String> {
+    let t = link.trim();
+    if t.is_empty() {
+        return Some(String::new());
+    }
+    let rest = t.strip_prefix("https://").or_else(|| t.strip_prefix("http://"))?;
+    let ok = !rest.is_empty() && !rest.starts_with('/') && t.len() <= MAX_SERVER_LINK && t.chars().all(|c| c.is_ascii_graphic() && !"\"'<>^`|\\{}".contains(c));
+    ok.then(|| t.to_string())
 }
 
 /// Longueur maximale (octets) du message d'arrivée : il tient dans un seul paquet UDP.
@@ -228,7 +274,15 @@ pub enum Control {
     /// Message d'arrivée (vide : aucun), envoyé avant `Synced`, puis à ceux qui peuvent le modifier quand il change.
     /// Ajouté en 0.30.0 sans changer le protocole : les clients plus anciens ignorent les messages inconnus.
     Welcome { popup: bool, text: String },
+    /// Présentation du serveur, envoyée avant `Synced` puis à tout le monde quand elle change. Ajoutée en 0.33.0 sans changer
+    /// le protocole : les clients plus anciens l'ignorent.
+    ServerProfile(ServerProfile),
     // ---- client -> serveur
+    /// Change le nom, le lien de la bannière et les places (permission « edit_server »).
+    SetServerProfile { name: String, link: String, slots: u16, reserved: u16 },
+    /// Début de l'envoi d'une image du serveur (`IMAGE_ICON` ou `IMAGE_BANNER`), suivie de morceaux `AvatarChunk`. `size` = 0 :
+    /// la retire. Permission « edit_server ».
+    ServerImageUpload { kind: u8, size: u32 },
     /// Crée une clé de privilège à usage unique pour ce rôle (permission « manage_groups », rôle strictement inférieur au sien).
     TokenCreate { group: String },
     /// Change le message d'arrivée (permission « edit_welcome »). Un serveur antérieur à la 0.30.0 l'ignore.
@@ -347,6 +401,9 @@ const C_IMPORT_RESULT: u8 = 57;
 const C_CHANNELS_IMPORT: u8 = 58;
 const C_WELCOME: u8 = 59;
 const C_SET_WELCOME: u8 = 60;
+const C_SERVER_PROFILE: u8 = 61;
+const C_SET_SERVER_PROFILE: u8 = 62;
+const C_SERVER_IMAGE: u8 = 63;
 
 fn flags(muted: bool, deafened: bool) -> u8 {
     (muted as u8) | ((deafened as u8) << 1)
@@ -480,6 +537,27 @@ impl Control {
                 b.push(if matches!(self, Control::Welcome { .. }) { C_WELCOME } else { C_SET_WELCOME });
                 b.push(*popup as u8);
                 put_str16(&mut b, text, MAX_WELCOME);
+            }
+            Control::ServerProfile(p) => {
+                b.push(C_SERVER_PROFILE);
+                put_str8(&mut b, &p.name, 4 * MAX_SERVER_NAME);
+                b.extend_from_slice(&p.icon);
+                b.extend_from_slice(&p.banner);
+                put_str16(&mut b, &p.link, MAX_SERVER_LINK);
+                b.extend_from_slice(&p.slots.to_be_bytes());
+                b.extend_from_slice(&p.reserved.to_be_bytes());
+            }
+            Control::SetServerProfile { name, link, slots, reserved } => {
+                b.push(C_SET_SERVER_PROFILE);
+                put_str8(&mut b, name, 4 * MAX_SERVER_NAME);
+                put_str16(&mut b, link, MAX_SERVER_LINK);
+                b.extend_from_slice(&slots.to_be_bytes());
+                b.extend_from_slice(&reserved.to_be_bytes());
+            }
+            Control::ServerImageUpload { kind, size } => {
+                b.push(C_SERVER_IMAGE);
+                b.push(*kind);
+                b.extend_from_slice(&size.to_be_bytes());
             }
             Control::ServerInfo { version } => {
                 b.push(C_SERVER_INFO);
@@ -801,6 +879,16 @@ impl Control {
             C_NOTICE => Control::Notice { text: r.str16(MAX_CHAT)? },
             C_WELCOME => Control::Welcome { popup: r.u8()? & 1 != 0, text: r.str16(MAX_WELCOME)? },
             C_SET_WELCOME => Control::SetWelcome { popup: r.u8()? & 1 != 0, text: r.str16(MAX_WELCOME)? },
+            C_SERVER_PROFILE => Control::ServerProfile(ServerProfile {
+                name: r.str8(4 * MAX_SERVER_NAME)?,
+                icon: r.take(16)?.try_into().unwrap(),
+                banner: r.take(16)?.try_into().unwrap(),
+                link: r.str16(MAX_SERVER_LINK)?,
+                slots: r.u16()?,
+                reserved: r.u16()?,
+            }),
+            C_SET_SERVER_PROFILE => Control::SetServerProfile { name: r.str8(4 * MAX_SERVER_NAME)?, link: r.str16(MAX_SERVER_LINK)?, slots: r.u16()?, reserved: r.u16()? },
+            C_SERVER_IMAGE => Control::ServerImageUpload { kind: r.u8()?, size: r.u32()? },
             C_SERVER_INFO => Control::ServerInfo { version: r.str8(MAX_VERSION_TEXT)? },
             C_PRIVATE_FROM => {
                 let (session, at) = (r.u32()?, r.u64()?);
@@ -1076,6 +1164,14 @@ mod tests {
         rt(Control::TokenCreate { group: "api".into() });
         rt(Control::Welcome { popup: true, text: "Bienvenue {pseudo}\n2e ligne".into() });
         rt(Control::SetWelcome { popup: false, text: String::new() });
+        rt(Control::ServerProfile(ServerProfile { name: "Été".into(), icon: [1; 16], banner: NO_AVATAR, link: "https://exemple.org/a?b=c".into(), slots: 64, reserved: 2 }));
+        rt(Control::SetServerProfile { name: "é".repeat(MAX_SERVER_NAME), link: String::new(), slots: 128, reserved: 0 });
+        rt(Control::ServerImageUpload { kind: IMAGE_BANNER, size: 90_000 });
+        assert!(sanitize_server_name(&"x".repeat(MAX_SERVER_NAME + 1)).is_none() && sanitize_server_name("a\nb").is_none());
+        assert_eq!(sanitize_server_link(" https://exemple.org/x ").as_deref(), Some("https://exemple.org/x"));
+        for bad in ["javascript:alert(1)", "file:///C:/x", "https://", "https:///x", "https://a b", "https://a\"b", "https://é.fr"] {
+            assert!(sanitize_server_link(bad).is_none(), "{bad}");
+        }
         assert_eq!(sanitize_welcome(" a\r\nb ").as_deref(), Some("a\nb"));
         assert!(sanitize_welcome("a\u{1b}b").is_none() && sanitize_welcome(&"x".repeat(MAX_WELCOME + 1)).is_none());
         assert!(Control::Welcome { popup: true, text: "x".repeat(MAX_WELCOME) }.encode().len() < crate::MAX_PACKET - 100, "tient dans un paquet");

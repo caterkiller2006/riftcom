@@ -3,6 +3,16 @@
 Numeración: `0.<hito>.<corrección>`. El número de **protocolo** de red es independiente: un cliente y un servidor solo se entienden si coincide.
 Cuando cambia el protocolo, **actualiza el servidor antes que los clientes**. La guía completa está en `README`.
 
+## 0.33.0 — personalización y varios servidores (protocolo 10, sin cambios)
+
+- **Personalización**: pon a tu servidor un nombre, un icono y un banner, en la nueva pestaña *Servidor* del Admin Node. Todos los ven al instante, en lugar de la dirección.
+- **El cliente recuerda** el icono y el nombre de cada servidor: el Server Hub los muestra incluso sin conexión. Cuando un servidor cambia de icono, el nuevo sustituye al antiguo.
+- **Número de plazas** ajustable de 2 a 512, con plazas reservadas si quieres.
+- **Nuevos permisos** `edit_server` (personalizar) y `reserved_slot` (usar las plazas reservadas). Los roles con todos los permisos ya los tienen.
+- **Varios servidores** en la misma aplicación, cada uno con su puerto, su contraseña, sus canales, sus roles y sus vetados. Tu servidor actual no cambia: pasa a ser el primero de la lista.
+- **Servidor lleno**: una clave de privilegio ya no se pierde si todas las plazas están ocupadas.
+- Actualiza el **servidor** y después los clientes. Las versiones anteriores siguen conectándose, sin ver la personalización.
+
 ## 0.32.0 — pestañas, varios servidores a la vez (protocolo 10, sin cambios)
 
 - **Pestañas**: abre otras conexiones con el botón **+**, hasta ocho, hacia otros servidores o hacia el mismo. Cada pestaña tiene su canal y su chat.

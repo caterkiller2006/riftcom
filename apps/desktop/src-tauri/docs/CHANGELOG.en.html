@@ -20,10 +20,20 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.32.0</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
+<header class="top"><strong>Riftcom 0.33.0</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
 <h1 id="changelog">Changelog</h1>
 <p>Numbering: <code>0.&lt;milestone&gt;.&lt;fix&gt;</code>. The network <strong>protocol</strong> number is independent: a client and a server only understand each other if it is identical.
 When the protocol changes, <strong>update the server before the clients</strong>. The full guide is in <code>README</code>.</p>
+<h2 id="0330--customization-and-several-servers-protocol-10-unchanged">0.33.0 — customization and several servers (protocol 10, unchanged)</h2>
+<ul>
+<li><strong>Customization</strong>: give your server a name, an icon and a banner, in the new <em>Server</em> tab of the Admin Node. Everyone sees them immediately, instead of the address.</li>
+<li><strong>The client remembers</strong> each server's icon and name: the Server Hub shows them even offline. When a server changes its icon, the new one replaces the old one.</li>
+<li><strong>Number of slots</strong> adjustable from 2 to 512, with reserved slots if you want.</li>
+<li><strong>New permissions</strong> <code>edit_server</code> (customize) and <code>reserved_slot</code> (use the reserved slots). Roles with all permissions already have them.</li>
+<li><strong>Several servers</strong> in the same application, each with its own port, password, channels, roles and bans. Your current server does not change: it becomes the first in the list.</li>
+<li><strong>Full server</strong>: a privilege key is no longer lost when all slots are taken.</li>
+<li>Update the <strong>server</strong>, then the clients. Older versions can still connect, without seeing the customization.</li>
+</ul>
 <h2 id="0320--tabs-several-servers-at-once-protocol-10-unchanged">0.32.0 — tabs, several servers at once (protocol 10, unchanged)</h2>
 <ul>
 <li><strong>Tabs</strong>: open more connections with the <strong>+</strong> button, up to eight, to other servers or to the same one. Each tab has its own channel and chat.</li>

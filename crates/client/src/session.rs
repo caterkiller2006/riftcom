@@ -298,6 +298,19 @@ impl Session {
         lock(&self.playout).speaking(SPEAKING_WINDOW).into_iter().collect()
     }
 
+    /// Change le nom, le lien de la bannière et les places du serveur (permission « edit_server »).
+    pub fn set_server_profile(&self, name: &str, link: &str, slots: u16, reserved: u16) {
+        self.ctl.send(&Control::SetServerProfile { name: name.to_string(), link: link.to_string(), slots, reserved });
+    }
+
+    /// Envoie l'icône ou la bannière du serveur (données vides : la retire). Permission « edit_server ».
+    pub fn set_server_image(&self, kind: u8, data: &[u8]) {
+        self.ctl.send(&Control::ServerImageUpload { kind, size: data.len() as u32 });
+        for chunk in data.chunks(riftcom_protocol::AVATAR_CHUNK) {
+            self.ctl.send(&Control::AvatarChunk { data: chunk.to_vec() });
+        }
+    }
+
     /// Change le message d'arrivée du serveur (permission « edit_welcome »).
     pub fn set_welcome(&self, popup: bool, text: &str) {
         self.ctl.send(&Control::SetWelcome { popup, text: text.to_string() });

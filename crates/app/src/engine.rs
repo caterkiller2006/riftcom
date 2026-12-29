@@ -475,6 +475,51 @@ impl Engine {
         Ok(())
     }
 
+    /// Change le nom, le lien de la bannière et les places du serveur. Le serveur vérifie la permission.
+    pub fn set_server_profile(&self, name: &str, link: &str, slots: u16, reserved: u16) -> Result<(), String> {
+        let name = riftcom_protocol::sanitize_server_name(name).ok_or("Ce nom est trop long ou contient des caractères non autorisés.")?;
+        let link = riftcom_protocol::sanitize_server_link(link).ok_or("Ce lien n'est pas une adresse de page web (https://…).")?;
+        if !(riftcom_protocol::MIN_SLOTS..=riftcom_protocol::MAX_SLOTS).contains(&slots) {
+            return Err("Le nombre de places doit être compris entre 2 et 512.".into());
+        }
+        if reserved >= slots {
+            return Err("Il doit y avoir moins de places réservées que de places.".into());
+        }
+        self.session()?.set_server_profile(&name, &link, slots, reserved);
+        Ok(())
+    }
+
+    /// Change l'icône (`kind` = « icon ») ou la bannière (« banner ») du serveur ; image déjà réduite par l'interface, en base64.
+    /// Vide : la retire.
+    pub fn set_server_image(&self, kind: &str, data_b64: &str) -> Result<(), String> {
+        let (kind, max) = match kind {
+            "icon" => (riftcom_protocol::IMAGE_ICON, riftcom_protocol::MAX_AVATAR),
+            "banner" => (riftcom_protocol::IMAGE_BANNER, riftcom_protocol::MAX_BANNER),
+            _ => return Err("Image inconnue.".into()),
+        };
+        let data = crate::b64::decode(data_b64).ok_or("Image illisible.")?;
+        if !data.is_empty() {
+            if data.len() > max {
+                return Err(format!("L'image est trop lourde ({} Ko au maximum).", max / 1024));
+            }
+            if riftcom_protocol::sniff_image(&data).is_none() {
+                return Err("Format d'image non pris en charge (PNG, JPEG ou WebP).".into());
+            }
+        }
+        self.session()?.set_server_image(kind, &data);
+        Ok(())
+    }
+
+    /// Lien de la bannière du serveur affiché, vérifié ; vide s'il n'y en a pas.
+    pub fn server_link(&self) -> String {
+        self.session().ok().and_then(|s| s.snapshot().server_profile).map(|p| p.link).unwrap_or_default()
+    }
+
+    /// Nom et icône des serveurs déjà visités, par adresse en minuscules (Server Hub).
+    pub fn known_servers(&self) -> crate::servers::Known {
+        crate::servers::known(&self.shared.cfg.config_dir)
+    }
+
     /// Bouton « Écouter » des réglages : joue le son tel qu'il serait avec ces réglages, même non enregistrés.
     /// `custom` : son personnel pas encore enregistré (48 kHz mono 16 bits, en base64).
     pub fn preview_sound(&self, kind: &str, sounds: SoundSettings, device: Option<String>, custom: Option<&str>) -> Result<(), String> {
@@ -626,7 +671,8 @@ impl Engine {
     /// Image d'un avatar (empreinte en hexadécimal) sous forme d'URL « data: », si elle est déjà en cache.
     pub fn avatar_data(&self, hash_hex: &str) -> Option<String> {
         let hash = crate::avatars::hex_to_hash(hash_hex)?;
-        let data = crate::avatars::load_cached(&self.shared.cfg.config_dir, &hash)?;
+        let dir = &self.shared.cfg.config_dir;
+        let data = crate::avatars::load_cached(dir, &hash).or_else(|| crate::servers::load(dir, &hash))?;
         let mime = riftcom_protocol::sniff_image(&data)?;
         Some(format!("data:{mime};base64,{}", crate::b64::encode(&data)))
     }
@@ -1322,6 +1368,10 @@ fn build_state(shared: &Shared, session: &Session) -> StateDto {
         server: lock(&shared.server_label).clone(),
         server_fingerprint: session.server_fingerprint().to_string(),
         server_version: st.server_version.clone(),
+        server_profile: st.server_profile.as_ref().map(|p| {
+            let hex = |h: &riftcom_protocol::AvatarHash| if *h == riftcom_protocol::NO_AVATAR { String::new() } else { crate::avatars::hash_to_hex(h) };
+            ServerProfileDto { name: p.name.clone(), icon: hex(&p.icon), banner: hex(&p.banner), link: p.link.clone(), slots: p.slots, reserved: p.reserved }
+        }),
         me: st.me,
         current_channel: st.current_channel(),
         channels,
@@ -1619,6 +1669,15 @@ fn restore_after_reconnect(shared: &Shared, r: &mut Running) {
     system(shared, "Connexion rétablie.".to_string(), channel_for_log);
 }
 
+/// Retient le nom et les images du serveur, et lui demande celles qui manquent.
+fn remember_server(shared: &Shared, r: &Running) {
+    if let Some(p) = r.session.snapshot().server_profile {
+        for hash in crate::servers::remember(&shared.cfg.config_dir, &r.req.address, &p, unix_now()) {
+            r.session.request_avatar(hash);
+        }
+    }
+}
+
 /// Traite les événements du serveur. Renvoie un message si le serveur a exclu cet utilisateur.
 fn pump(shared: &Shared, r: &mut Running) -> Option<String> {
     let mut kicked = None;
@@ -1632,6 +1691,10 @@ fn pump(shared: &Shared, r: &mut Running) -> Option<String> {
         let me = st.me;
         match ev {
             Event::BansChanged | Event::WelcomeChanged => changed = true,
+            Event::ServerProfileChanged => {
+                changed = true;
+                remember_server(shared, r);
+            }
             Event::TokenCreated { group, token } => (shared.emit)(UiEvent::TokenCreated { group, token }),
             Event::ChannelsExported { json } => (shared.emit)(UiEvent::ChannelsExported { json }),
             Event::ChannelsImported { ok, text } => (shared.emit)(UiEvent::ChannelsImported { ok, text }),
@@ -1647,11 +1710,16 @@ fn pump(shared: &Shared, r: &mut Running) -> Option<String> {
                 let _ = session;
             }
             Event::AvatarReceived { hash, data } => {
-                crate::avatars::store_cached(&shared.cfg.config_dir, &hash, &data);
+                if st.server_profile.as_ref().is_some_and(|p| p.icon == hash || p.banner == hash) {
+                    crate::servers::store(&shared.cfg.config_dir, &hash, &data);
+                } else {
+                    crate::avatars::store_cached(&shared.cfg.config_dir, &hash, &data);
+                }
                 (shared.emit)(UiEvent::Avatar(crate::avatars::hash_to_hex(&hash)));
             }
             Event::Synced => {
                 changed = true;
+                remember_server(shared, r);
                 // Mon avatar est renvoyé à chaque connexion (le serveur ne garde rien).
                 if let Some(data) = crate::avatars::load_own(&shared.cfg.config_dir) {
                     r.session.set_avatar(&data);

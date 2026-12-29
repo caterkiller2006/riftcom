@@ -3,6 +3,16 @@
 Numerazione: `0.<tappa>.<correzione>`. Il numero di **protocollo** di rete è indipendente: un client e un server si capiscono solo se coincide.
 Quando il protocollo cambia, **aggiorna il server prima dei client**. La guida completa è nel `README`.
 
+## 0.33.0 — personalizzazione e più server (protocollo 10, invariato)
+
+- **Personalizzazione**: dai al tuo server un nome, un'icona e un banner, nella nuova scheda *Server* dell'Admin Node. Tutti li vedono subito, al posto dell'indirizzo.
+- **Il client ricorda** l'icona e il nome di ogni server: il Server Hub li mostra anche offline. Quando un server cambia icona, la nuova sostituisce la vecchia.
+- **Numero di posti** regolabile da 2 a 512, con posti riservati se vuoi.
+- **Nuovi permessi** `edit_server` (personalizzare) e `reserved_slot` (usare i posti riservati). I ruoli con tutti i permessi li hanno già.
+- **Più server** nella stessa applicazione, ognuno con la propria porta, password, canali, ruoli e bannati. Il tuo server attuale non cambia: diventa il primo dell'elenco.
+- **Server pieno**: una chiave di privilegio non va più persa se tutti i posti sono occupati.
+- Aggiorna il **server** e poi i client. Le versioni precedenti si connettono ancora, senza vedere la personalizzazione.
+
 ## 0.32.0 — schede, più server insieme (protocollo 10, invariato)
 
 - **Schede**: apri altre connessioni con il pulsante **+**, fino a otto, verso altri server o verso lo stesso. Ogni scheda ha il suo canale e la sua chat.

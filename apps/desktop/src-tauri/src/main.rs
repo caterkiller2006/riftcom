@@ -61,13 +61,29 @@ fn open_url(url: String) -> Result<(), String> {
     if !url.starts_with("https://github.com/") || url.chars().any(|c| c.is_control() || c == ' ' || c == '"' || c == '^' || c == '&' || c == '|' || c == '<' || c == '>') {
         return Err("Adresse refusée.".into());
     }
+    browse(&url)
+}
+
+/// Adresse déjà vérifiée par l'appelant.
+fn browse(url: &str) -> Result<(), String> {
     #[cfg(windows)]
-    let r = std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", &url]).spawn();
+    let r = std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", url]).spawn();
     #[cfg(target_os = "macos")]
-    let r = std::process::Command::new("open").arg(&url).spawn();
+    let r = std::process::Command::new("open").arg(url).spawn();
     #[cfg(all(unix, not(target_os = "macos")))]
-    let r = std::process::Command::new("xdg-open").arg(&url).spawn();
+    let r = std::process::Command::new("xdg-open").arg(url).spawn();
     r.map(|_| ()).map_err(|e| format!("Impossible d'ouvrir le navigateur : {e}"))
+}
+
+/// Ouvre le lien de la bannière du serveur affiché. L'interface ne fournit pas l'adresse : c'est celle que le serveur a annoncée,
+/// vérifiée (page web seulement). Elle a été montrée en entier et confirmée avant.
+#[tauri::command]
+fn open_server_link(app: State<'_, AppState>, shown: String) -> Result<(), String> {
+    let url = app.engine.server_link();
+    if url.is_empty() || url != shown {
+        return Err("Ce lien n'est plus valable.".into());
+    }
+    browse(&url)
 }
 
 /// Ouvre le dossier des thèmes de l'utilisateur dans l'explorateur de fichiers (il est créé au besoin).
@@ -120,6 +136,21 @@ fn unban(app: State<'_, AppState>, uid: String) -> Result<(), String> {
 #[tauri::command]
 fn set_welcome(app: State<'_, AppState>, popup: bool, text: String) -> Result<(), String> {
     app.engine.set_welcome(popup, &text)
+}
+
+#[tauri::command]
+fn set_server_profile(app: State<'_, AppState>, name: String, link: String, slots: u16, reserved: u16) -> Result<(), String> {
+    app.engine.set_server_profile(&name, &link, slots, reserved)
+}
+
+#[tauri::command]
+fn set_server_image(app: State<'_, AppState>, kind: String, data: String) -> Result<(), String> {
+    app.engine.set_server_image(&kind, &data)
+}
+
+#[tauri::command]
+fn known_servers(app: State<'_, AppState>) -> riftcom_app::servers::Known {
+    app.engine.known_servers()
 }
 
 #[tauri::command]
@@ -473,6 +504,10 @@ fn main() {
             unban,
             create_token,
             set_welcome,
+            set_server_profile,
+            set_server_image,
+            known_servers,
+            open_server_link,
             preview_sound,
             set_sound_file,
             get_board,

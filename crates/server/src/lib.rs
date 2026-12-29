@@ -14,11 +14,13 @@ macro_rules! slog {
 }
 
 mod admin;
+pub mod branding;
 mod api;
 mod moderation;
 mod profile;
 pub use riftcom_protocol::frame::VERSION as PROTOCOL_VERSION;
 pub mod channels;
+pub mod fleet;
 pub mod host;
 pub mod groups;
 pub mod logfile;
@@ -57,6 +59,26 @@ static LOG_SINK: std::sync::OnceLock<std::sync::Mutex<Option<LogSink>>> = std::s
 pub fn set_log_sink(sink: impl Fn(&str) + Send + Sync + 'static) {
     let cell = LOG_SINK.get_or_init(|| std::sync::Mutex::new(None));
     *cell.lock().unwrap_or_else(|e| e.into_inner()) = Some(Box::new(sink));
+}
+
+tokio::task_local! {
+    /// Numéro du serveur dont on exécute le code, quand l'application en fait tourner plusieurs.
+    static LOG_SERVER: u32;
+}
+
+/// Serveur auquel appartient la ligne de journal en cours (1 : le premier, ou le seul).
+pub fn log_server() -> u32 {
+    LOG_SERVER.try_with(|n| *n).unwrap_or(1)
+}
+
+/// Exécute `f` en rangeant ses lignes de journal chez ce serveur.
+pub async fn logging_as<F: std::future::Future>(server: u32, f: F) -> F::Output {
+    LOG_SERVER.scope(server, f).await
+}
+
+/// Comme `logging_as`, pour du code bloquant.
+pub fn logging_as_sync<R>(server: u32, f: impl FnOnce() -> R) -> R {
+    LOG_SERVER.sync_scope(server, f)
 }
 
 pub fn log_line(msg: &str) {
@@ -106,6 +128,8 @@ pub struct Config {
     pub groups_path: Option<PathBuf>,
     /// Fichier du message d'arrivée.
     pub welcome_path: Option<PathBuf>,
+    /// Fichier de la présentation du serveur (nom, places…) ; l'icône et la bannière sont à côté.
+    pub profile_path: Option<PathBuf>,
     /// Prochain numéro de salon à attribuer (voir `ChannelsConfig::next_id`) ; sinon : dernier numéro + 1.
     pub next_channel_id: Option<u32>,
 }
@@ -128,6 +152,7 @@ impl Default for Config {
             channels_path: None,
             groups_path: None,
             welcome_path: None,
+            profile_path: None,
             next_channel_id: None,
         }
     }
@@ -154,6 +179,8 @@ struct ActiveUser {
     /// Avatar actuel (l'image est dans `Server::avatars`), envoi en cours, et limites de débit (voir `profile`).
     avatar: Option<AvatarHash>,
     avatar_upload: Option<(usize, Vec<u8>)>,
+    /// Icône ou bannière du serveur en cours d'envoi : (laquelle, taille annoncée, octets reçus).
+    server_image: Option<(u8, usize, Vec<u8>)>,
     /// Document (liste de salons à importer) en cours de réception.
     doc_in: Option<api::DocIn>,
     last_avatar: Option<Instant>,
@@ -199,6 +226,7 @@ impl Peer {
 
 pub struct Server {
     welcome: welcome::Welcome,
+    branding: branding::Branding,
     socket: UdpSocket,
     identity: ServerIdentity,
     cfg: Config,
@@ -269,9 +297,11 @@ impl Server {
         let order: Vec<u32> = cfg.channels.iter().map(|c| c.id).collect();
         let next_channel_id = cfg.next_channel_id.unwrap_or(0).max(order.iter().copied().max().unwrap_or(0).saturating_add(1));
         let welcome = cfg.welcome_path.as_deref().map(welcome::Welcome::load).unwrap_or_default();
+        let branding = cfg.profile_path.as_deref().map(branding::Branding::load).unwrap_or_default();
         Ok(Self {
             socket: UdpSocket::bind(addr).await?,
             welcome,
+            branding,
             identity,
             cfg,
             channels,
@@ -542,7 +572,15 @@ impl Server {
             self.refuse(session, ip, DenyReason::Banned, false, &format!("[{from}] identité {short} bannie ({}) : connexion refusée", ban.reason)).await;
             return;
         }
-        // 4. Clé de privilège éventuelle.
+        // 4. Place disponible ? Vérifié avant d'user la clé de privilège, qui ne sert qu'une fois. Les connexions de la même personne
+        // ne comptent pas encore : après une coupure, elle reprend la sienne.
+        let slots = self.cfg.max_clients.min(self.branding.file.slots as usize);
+        let taken = self.peers.values().filter(|p| p.active().is_some_and(|u| u.identity != req.identity)).count();
+        if taken >= slots {
+            self.refuse(session, ip, DenyReason::ServerFull, false, &format!("[{from}] serveur plein")).await;
+            return;
+        }
+        // 5. Clé de privilège éventuelle.
         let mut granted = None;
         if !req.token.is_empty() {
             match self.tokens.redeem(&req.token) {
@@ -552,12 +590,6 @@ impl Server {
                     return;
                 }
             }
-        }
-        // 5. Place disponible ?
-        let active = self.peers.values().filter(|p| p.active().is_some()).count();
-        if active >= self.cfg.max_clients {
-            self.refuse(session, ip, DenyReason::ServerFull, false, &format!("[{from}] serveur plein")).await;
-            return;
         }
         // 6. Registre de l'identité : dernier pseudo demandé, groupes (+ éventuelle clé de privilège).
         {
@@ -592,6 +624,13 @@ impl Server {
             .collect();
         others.sort_by_key(|(_, seen)| std::cmp::Reverse(*seen));
         let keep = perms.contains(perm::DOUBLE_CONNECTION) && others.first().is_some_and(|(_, seen)| seen.elapsed() < self.cfg.ghost_after);
+        // Une deuxième connexion occupe une place de plus ; les dernières sont réservées à ceux qui en ont le droit.
+        let free_for_me = if perms.contains(perm::RESERVED_SLOT) { slots } else { slots.saturating_sub(self.branding.file.reserved as usize) };
+        let returning = others.len() > keep as usize; // elle reprend une place déjà à elle, réservée ou non
+        if !returning && taken + keep as usize >= free_for_me {
+            self.refuse(session, ip, DenyReason::ServerFull, false, &format!("[{from}] {nick} : plus de place libre (il ne reste que des places réservées, ou aucune)")).await;
+            return;
+        }
         for (old, _) in others.into_iter().skip(keep as usize) {
             self.kick_peer(old, "Tu t'es connecté depuis un autre endroit.", false).await;
         }
@@ -617,6 +656,7 @@ impl Server {
                 silenced: self.silenced.contains(&req.identity),
                 avatar: None,
                 avatar_upload: None,
+                server_image: None,
                 doc_in: None,
                 last_avatar: None,
                 avatar_requests: VecDeque::new(),
@@ -655,6 +695,7 @@ impl Server {
                 initial.push(Control::UserAvatar { session: *s, hash: h });
             }
         }
+        initial.push(self.branding.control());
         initial.push(self.welcome.control());
         initial.push(Control::Synced { session });
         if let Some(p) = self.peers.get_mut(&session) {
@@ -772,6 +813,8 @@ impl Server {
                 self.admin_group_save(session, is_new, &name, &display, &color, priority, permissions).await
             }
             Control::GroupDelete { name } => self.admin_group_delete(session, &name).await,
+            Control::SetServerProfile { name, link, slots, reserved } => self.set_server_profile(session, &name, &link, slots, reserved).await,
+            Control::ServerImageUpload { kind, size } => self.server_image_upload(session, kind, size).await,
             Control::SetWelcome { popup, text } => self.set_welcome(session, popup, &text).await,
             Control::TokenCreate { group } => self.token_create(session, &group).await,
             Control::ChannelsExportRequest { passwords } => self.channels_export(session, passwords).await,

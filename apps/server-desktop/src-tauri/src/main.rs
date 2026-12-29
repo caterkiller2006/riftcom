@@ -2,62 +2,92 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 //! Application serveur Riftcom : le serveur tourne dans ce processus, sans console ; une icône de la zone de
-//! notifications le représente. Toute la logique (réglages, démarrage, changement de port, pare-feu) est dans
-//! `riftcom_server::host` (testée) ; ce fichier ne fait que relier la fenêtre, l'icône et ces fonctions.
+//! notifications le représente. Il peut y en avoir plusieurs, chacun avec son dossier et son port. Toute la logique (réglages, démarrage,
+//! changement de port, pare-feu) est dans `riftcom_server::host` et `riftcom_server::fleet` (testés) ; ce fichier ne fait que relier la fenêtre, l'icône et ces fonctions.
 
 /// Mise à jour en un clic : le même module que le client (une seule vérification de signature à maintenir).
 #[path = "../../../desktop/src-tauri/src/update.rs"]
 mod update;
+#[path = "../../../../crates/app/src/b64.rs"]
+#[allow(dead_code)]
+mod b64;
 
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, Mutex as StdMutex};
 
 use riftcom_api::host::{ApiHost, ApiSettings, ApiStatus};
 
-use riftcom_server::host::{self, Change, Controller, Status};
+use riftcom_server::fleet::{Fleet, NewServer};
+use riftcom_server::host::{self, Change, Status};
+use riftcom_server::logfile::RotatingLog;
 use tauri::async_runtime::Mutex;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 
 const MAX_LOG_LINES: usize = 400;
-static LOGS: StdMutex<VecDeque<String>> = StdMutex::new(VecDeque::new());
-/// Journal sur disque (`<données>\logs\riftcom_server.log`), avec rotation : 6 fichiers de 5 Mo au plus.
-static LOG_FILE: StdMutex<Option<riftcom_server::logfile::RotatingLog>> = StdMutex::new(None);
 
-fn logs_dir() -> std::path::PathBuf {
-    host::default_data_dir().join("logs")
+/// Journal d'un serveur : dernières lignes (affichées dans la fenêtre) et fichiers `<données du serveur>\logs\riftcom_server.log`,
+/// avec rotation : 6 fichiers de 5 Mo au plus.
+struct ServerLog {
+    lines: VecDeque<String>,
+    file: RotatingLog,
+}
+static LOGS: StdMutex<BTreeMap<u32, ServerLog>> = StdMutex::new(BTreeMap::new());
+
+/// Dossier des données d'un serveur (le même calcul que `Fleet`, sans attendre son verrou : le journal peut écrire n'importe quand).
+fn server_dir(id: u32) -> std::path::PathBuf {
+    let base = host::default_data_dir();
+    if id == 1 { base } else { base.join("servers").join(id.to_string()) }
 }
 
 struct AppState {
-    ctl: Mutex<Controller>,
-    /// L'API REST hébergée (connexion au serveur et service HTTPS : opérations bloquantes, donc verrou standard et fil dédié).
-    api: Arc<StdMutex<ApiHost>>,
+    fleet: Mutex<Fleet>,
+    /// L'API REST de chaque serveur (connexion au serveur et service HTTPS : opérations bloquantes, donc verrou standard et fil dédié).
+    apis: StdMutex<BTreeMap<u32, Arc<StdMutex<ApiHost>>>>,
 }
 
-/// Le serveur qui tourne dans l'application : (port, mot de passe, empreinte), s'il est démarré.
-async fn running_server(app: &AppHandle) -> Option<(u16, Option<String>, String)> {
+fn unpoisoned<T>(m: &StdMutex<T>) -> std::sync::MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+impl AppState {
+    fn api(&self, id: u32) -> Arc<StdMutex<ApiHost>> {
+        unpoisoned(&self.apis).entry(id).or_insert_with(|| Arc::new(StdMutex::new(ApiHost::new(server_dir(id))))).clone()
+    }
+}
+
+/// Un serveur qui tourne dans l'application : (port, mot de passe, empreinte), s'il est démarré.
+async fn running_server(app: &AppHandle, id: u32) -> Option<(u16, Option<String>, String)> {
     let state = app.state::<AppState>();
-    let ctl = state.ctl.lock().await;
+    let fleet = state.fleet.lock().await;
+    let ctl = fleet.get(id).ok()?;
     let st = ctl.status();
     st.running.then(|| (ctl.settings.port, ctl.settings.password.clone(), st.fingerprint.unwrap_or_default()))
 }
 
-/// Aligne l'API sur l'état du serveur (démarrage, changement de port ou de mot de passe, arrêt).
-async fn sync_api(app: &AppHandle) {
-    let server = running_server(app).await;
-    let api = app.state::<AppState>().api.clone();
-    let _ = tauri::async_runtime::spawn_blocking(move || api.lock().unwrap_or_else(|e| e.into_inner()).sync(server)).await;
+/// Opération bloquante sur l'API d'un serveur, dans un fil dédié.
+async fn with_api<R: Send + 'static>(app: &AppHandle, id: u32, f: impl FnOnce(&mut ApiHost) -> R + Send + 'static) -> Result<R, String> {
+    let api = app.state::<AppState>().api(id);
+    tauri::async_runtime::spawn_blocking(move || riftcom_server::logging_as_sync(id, || f(&mut unpoisoned(&api)))).await.map_err(|e| e.to_string())
 }
 
-/// Arrête l'API puis le serveur (port libéré, clients déconnectés). Dans un fil à part : la mise à jour appelle cette
+/// Aligne l'API sur l'état du serveur (démarrage, changement de port ou de mot de passe, arrêt).
+async fn sync_api(app: &AppHandle, id: u32) {
+    let server = running_server(app, id).await;
+    let _ = with_api(app, id, move |api| api.sync(server)).await;
+}
+
+/// Arrête les API puis les serveurs (ports libérés, clients déconnectés). Dans un fil à part : la mise à jour appelle cette
 /// fonction depuis une tâche asynchrone, où attendre directement ferait planter l'application.
-fn stop_server(app: &AppHandle) {
+fn stop_servers(app: &AppHandle) {
     let app = app.clone();
     let _ = std::thread::spawn(move || {
         let state = app.state::<AppState>();
-        state.api.lock().unwrap_or_else(|e| e.into_inner()).stop();
-        tauri::async_runtime::block_on(async { state.ctl.lock().await.shutdown().await });
+        for api in unpoisoned(&state.apis).values() {
+            unpoisoned(api).stop();
+        }
+        tauri::async_runtime::block_on(async { state.fleet.lock().await.shutdown().await });
     })
     .join();
 }
@@ -70,7 +100,7 @@ fn updated_marker() -> std::path::PathBuf {
 
 fn before_update(app: &AppHandle) {
     let _ = std::fs::write(updated_marker(), "");
-    stop_server(app);
+    stop_servers(app);
 }
 
 /// Entrées du menu de l'icône (leur texte change avec la langue).
@@ -82,11 +112,11 @@ struct TrayItems {
 
 fn tray_labels(lang: &str) -> [&'static str; 3] {
     match lang {
-        "en" => ["Open Riftcom Server", "Change port…", "Quit (stops the server)"],
-        "es" => ["Abrir Riftcom Server", "Cambiar el puerto…", "Salir (detiene el servidor)"],
-        "it" => ["Apri Riftcom Server", "Cambia porta…", "Esci (arresta il server)"],
-        "de" => ["Riftcom Server öffnen", "Port ändern …", "Beenden (stoppt den Server)"],
-        _ => ["Ouvrir Riftcom Server", "Changer le port…", "Quitter (arrête le serveur)"],
+        "en" => ["Open Riftcom Server", "Change port…", "Quit (stops the servers)"],
+        "es" => ["Abrir Riftcom Server", "Cambiar el puerto…", "Salir (detiene los servidores)"],
+        "it" => ["Apri Riftcom Server", "Cambia porta…", "Esci (arresta i server)"],
+        "de" => ["Riftcom Server öffnen", "Port ändern …", "Beenden (stoppt die Server)"],
+        _ => ["Ouvrir Riftcom Server", "Changer le port…", "Quitter (arrête les serveurs)"],
     }
 }
 
@@ -99,69 +129,155 @@ fn show_main(app: &AppHandle) {
 }
 
 #[tauri::command]
-async fn get_status(state: State<'_, AppState>) -> Result<Status, String> {
-    Ok(state.ctl.lock().await.status())
+async fn get_status(state: State<'_, AppState>) -> Result<Vec<Status>, String> {
+    Ok(state.fleet.lock().await.status())
 }
 
-/// Applique les réglages (assistant du premier lancement ou changement de port) : pare-feu, redémarrage.
+/// Icône d'un serveur (choisie dans l'Admin Node), en URL « data: » ; vide s'il n'en a pas.
 #[tauri::command]
-async fn apply_settings(app: AppHandle, state: State<'_, AppState>, change: Change) -> Result<String, String> {
-    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let mut ctl = state.ctl.lock().await;
-    let result = ctl.apply(change, host::open_firewall, move |on| host::set_autostart(&exe, on)).await;
-    drop(ctl);
-    sync_api(&app).await; // le serveur a pu redémarrer (port, mot de passe) : l'API se reconnecte
+fn server_icon(id: u32) -> String {
+    let icon = riftcom_server::branding::Branding::load(&server_dir(id).join(riftcom_server::branding::PROFILE_FILE)).icon;
+    icon.and_then(|d| Some(format!("data:{};base64,{}", riftcom_server::branding::image_kind(&d)?, b64::encode(&d)))).unwrap_or_default()
+}
+
+/// Bouton « Nouveau serveur ». Renvoie son numéro et une remarque éventuelle.
+#[tauri::command]
+async fn server_create(app: AppHandle, new: NewServer) -> Result<(u32, String), String> {
+    let (id, note) = app.state::<AppState>().fleet.lock().await.create(new, host::open_firewall).await?;
+    // Port d'API libre d'avance : deux serveurs ne peuvent pas partager le même.
+    let _ = ApiSettings { port: free_api_port(&app), ..ApiSettings::default() }.save(&server_dir(id));
+    Ok((id, note))
+}
+
+/// Retire un serveur de l'application ; son dossier est gardé de côté. Renvoie ce dossier.
+#[tauri::command]
+async fn server_remove(app: AppHandle, id: u32) -> Result<String, String> {
+    if id == 1 {
+        return Err("Le premier serveur ne peut pas être retiré : il porte les réglages de l'application. Tu peux l'arrêter.".into());
+    }
+    with_api(&app, id, |api| api.stop()).await?;
+    let state = app.state::<AppState>();
+    let mut fleet = state.fleet.lock().await;
+    fleet.get_mut(id)?.shutdown().await;
+    unpoisoned(&LOGS).remove(&id); // ferme son fichier journal, sinon Windows refuserait de déplacer le dossier
+    let kept = fleet.remove(id).await?;
+    unpoisoned(&state.apis).remove(&id);
+    Ok(kept.display().to_string())
+}
+
+/// Boutons « Démarrer » et « Arrêter ».
+#[tauri::command]
+async fn server_power(app: AppHandle, id: u32, on: bool) -> Result<(), String> {
+    if !on {
+        with_api(&app, id, |api| api.stop()).await?;
+    }
+    let result = {
+        let state = app.state::<AppState>();
+        let mut fleet = state.fleet.lock().await;
+        let ctl = fleet.get_mut(id)?;
+        if on {
+            ctl.start_now().await
+        } else {
+            ctl.shutdown().await;
+            Ok(())
+        }
+    };
+    sync_api(&app, id).await;
     result
 }
 
 #[tauri::command]
-fn api_status(state: State<'_, AppState>) -> ApiStatus {
-    state.api.lock().unwrap_or_else(|e| e.into_inner()).status()
+async fn set_start_with_app(state: State<'_, AppState>, id: u32, on: bool) -> Result<(), String> {
+    state.fleet.lock().await.get_mut(id)?.set_start_with_app(on);
+    Ok(())
+}
+
+/// Lancer l'application avec Windows.
+#[tauri::command]
+async fn set_app_autostart(state: State<'_, AppState>, on: bool) -> Result<(), String> {
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    host::set_autostart(&exe, on)?;
+    state.fleet.lock().await.first().set_autostart_pref(on);
+    Ok(())
+}
+
+/// Port d'API qu'aucun serveur n'a dans ses réglages.
+fn free_api_port(app: &AppHandle) -> u16 {
+    let state = app.state::<AppState>();
+    let used: Vec<u16> = unpoisoned(&state.apis).values().map(|a| unpoisoned(a).settings.port).collect();
+    (riftcom_api::host::DEFAULT_API_PORT..).find(|p| !used.contains(p)).unwrap_or(riftcom_api::host::DEFAULT_API_PORT)
+}
+
+/// Applique les réglages (assistant du premier lancement ou changement de port) : pare-feu, redémarrage.
+#[tauri::command]
+async fn apply_settings(app: AppHandle, state: State<'_, AppState>, id: u32, change: Change) -> Result<String, String> {
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let mut fleet = state.fleet.lock().await;
+    let result = fleet.apply(id, change, host::open_firewall, move |on| host::set_autostart(&exe, on)).await;
+    drop(fleet);
+    sync_api(&app, id).await; // le serveur a pu redémarrer (port, mot de passe) : l'API se reconnecte
+    result
 }
 
 #[tauri::command]
-async fn api_apply(app: AppHandle, enabled: bool, port: u16, expose_network: bool) -> Result<(), String> {
-    let server = running_server(&app).await;
-    let api = app.state::<AppState>().api.clone();
-    tauri::async_runtime::spawn_blocking(move || api.lock().unwrap_or_else(|e| e.into_inner()).apply(ApiSettings { enabled, port, expose_network }, server))
-        .await
-        .map_err(|e| e.to_string())?
+async fn api_status(app: AppHandle, id: u32) -> Result<ApiStatus, String> {
+    with_api(&app, id, |api| api.status()).await
+}
+
+/// Nombre de programmes reliés par l'API, tous serveurs confondus (à ne pas compter parmi les personnes).
+#[tauri::command]
+async fn api_programs(app: AppHandle) -> Result<usize, String> {
+    let ids = app.state::<AppState>().fleet.lock().await.ids();
+    let mut n = 0;
+    for id in ids {
+        n += with_api(&app, id, |api| api.status().keys.iter().filter(|k| k.connected).count()).await?;
+    }
+    Ok(n)
+}
+
+#[tauri::command]
+async fn api_apply(app: AppHandle, id: u32, enabled: bool, port: u16, expose_network: bool) -> Result<(), String> {
+    // Vérifié ici : Windows laisse parfois deux programmes écouter sur le même port, et l'un des deux ne répondrait jamais.
+    let others: Vec<_> = unpoisoned(&app.state::<AppState>().apis).iter().filter(|(n, _)| **n != id).map(|(_, a)| a.clone()).collect();
+    if enabled && others.iter().any(|a| { let a = unpoisoned(a); a.settings.enabled && a.settings.port == port }) {
+        return Err(format!("Le port TCP {port} est déjà celui de l'API d'un autre de tes serveurs."));
+    }
+    let server = running_server(&app, id).await;
+    with_api(&app, id, move |api| api.apply(ApiSettings { enabled, port, expose_network }, server)).await?
 }
 
 /// Crée une clé d'API : renvoyée une seule fois.
 #[tauri::command]
-async fn api_key_new(app: AppHandle, name: String, role: String) -> Result<String, String> {
-    let server = running_server(&app).await;
-    let api = app.state::<AppState>().api.clone();
-    tauri::async_runtime::spawn_blocking(move || api.lock().unwrap_or_else(|e| e.into_inner()).key_new(&name, &role, server)).await.map_err(|e| e.to_string())?
+async fn api_key_new(app: AppHandle, id: u32, name: String, role: String) -> Result<String, String> {
+    let server = running_server(&app, id).await;
+    with_api(&app, id, move |api| api.key_new(&name, &role, server)).await?
 }
 
 #[tauri::command]
-async fn api_key_remove(app: AppHandle, name: String) -> Result<(), String> {
-    let server = running_server(&app).await;
-    let api = app.state::<AppState>().api.clone();
-    tauri::async_runtime::spawn_blocking(move || api.lock().unwrap_or_else(|e| e.into_inner()).key_remove(&name, server)).await.map_err(|e| e.to_string())?
+async fn api_key_remove(app: AppHandle, id: u32, name: String) -> Result<(), String> {
+    let server = running_server(&app, id).await;
+    with_api(&app, id, move |api| api.key_remove(&name, server)).await?
 }
 
 #[tauri::command]
-async fn firewall_status(state: State<'_, AppState>) -> Result<bool, String> {
-    let port = state.ctl.lock().await.settings.port;
-    Ok(host::firewall_is_open(port))
+async fn firewall_status(state: State<'_, AppState>, id: u32) -> Result<bool, String> {
+    let port = state.fleet.lock().await.get(id)?.settings.port;
+    Ok(riftcom_server::logging_as_sync(id, || host::firewall_is_open(id, port)))
 }
 
 /// Bouton « Ouvrir le port » : refait la règle pour le port actuel.
 #[tauri::command]
-async fn open_firewall(state: State<'_, AppState>) -> Result<(), String> {
-    let port = state.ctl.lock().await.settings.port;
-    host::open_firewall(port)?;
-    state.ctl.lock().await.firewall_done(port);
+async fn open_firewall(state: State<'_, AppState>, id: u32) -> Result<(), String> {
+    let port = state.fleet.lock().await.get(id)?.settings.port;
+    host::open_firewall(id, port)?;
+    state.fleet.lock().await.get_mut(id)?.firewall_done(port);
     Ok(())
 }
 
 /// L'interface annonce le choix de langue (`pref` : auto, fr, en…) et la langue effectivement utilisée (`lang`).
 #[tauri::command]
 async fn set_language(app: AppHandle, state: State<'_, AppState>, pref: String, lang: String) -> Result<(), String> {
-    state.ctl.lock().await.set_language(&pref);
+    state.fleet.lock().await.first().set_language(&pref);
     if let Some(items) = app.try_state::<TrayItems>() {
         let [open, port, quit] = tray_labels(&lang);
         let _ = items.open.set_text(open);
@@ -172,29 +288,29 @@ async fn set_language(app: AppHandle, state: State<'_, AppState>, pref: String, 
 }
 
 #[tauri::command]
-fn list_roles() -> Vec<(String, String)> {
-    host::role_names(&host::default_data_dir())
+fn list_roles(id: u32) -> Vec<(String, String)> {
+    host::role_names(&server_dir(id))
 }
 
 #[tauri::command]
-fn create_token(group: String) -> Result<String, String> {
-    host::create_token(&host::default_data_dir(), &group).map_err(|e| e.to_string())
+fn create_token(id: u32, group: String) -> Result<String, String> {
+    host::create_token(&server_dir(id), &group).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-fn get_logs() -> Vec<String> {
-    LOGS.lock().map(|l| l.iter().cloned().collect()).unwrap_or_default()
+fn get_logs(id: u32) -> Vec<String> {
+    unpoisoned(&LOGS).get(&id).map(|l| l.lines.iter().cloned().collect()).unwrap_or_default()
 }
 
 #[tauri::command]
-fn open_data_dir() {
-    let _ = std::process::Command::new("explorer").arg(host::default_data_dir()).spawn();
+fn open_data_dir(id: u32) {
+    let _ = std::process::Command::new("explorer").arg(server_dir(id)).spawn();
 }
 
 /// Bouton « Ouvrir le dossier des journaux » (créé s'il n'existe pas encore).
 #[tauri::command]
-fn open_logs_dir() {
-    let dir = logs_dir();
+fn open_logs_dir(id: u32) {
+    let dir = server_dir(id).join("logs");
     let _ = std::fs::create_dir_all(&dir);
     let _ = std::process::Command::new("explorer").arg(dir).spawn();
 }
@@ -255,21 +371,15 @@ fn app_info(app: AppHandle) -> serde_json::Value {
 
 fn main() {
     // Le journal du serveur va dans une petite mémoire (affichée dans la fenêtre), pas dans une console.
-    if let Ok(mut f) = LOG_FILE.lock() {
-        *f = Some(riftcom_server::logfile::RotatingLog::with_defaults(logs_dir()));
-    }
     riftcom_server::set_log_sink(|line| {
-        if let Ok(mut f) = LOG_FILE.lock() {
-            if let Some(log) = f.as_mut() {
-                log.write_line(riftcom_server::unix_now(), line);
-            }
+        let id = riftcom_server::log_server();
+        let mut logs = unpoisoned(&LOGS);
+        let log = logs.entry(id).or_insert_with(|| ServerLog { lines: VecDeque::new(), file: RotatingLog::with_defaults(server_dir(id).join("logs")) });
+        log.file.write_line(riftcom_server::unix_now(), line);
+        if log.lines.len() >= MAX_LOG_LINES {
+            log.lines.pop_front();
         }
-        if let Ok(mut l) = LOGS.lock() {
-            if l.len() >= MAX_LOG_LINES {
-                l.pop_front();
-            }
-            l.push_back(line.to_string());
-        }
+        log.lines.push_back(line.to_string());
     });
     let just_updated = std::fs::remove_file(updated_marker()).is_ok(); // toujours retiré, même sans `--hidden`
     let hidden = !just_updated && std::env::args().any(|a| a == "--hidden");
@@ -286,7 +396,8 @@ fn main() {
             }
         })
         .setup(move |app| {
-            let ctl = Controller::new(host::default_data_dir());
+            let mut fleet = Fleet::new(host::default_data_dir());
+            let ctl = fleet.first();
             let setup_done = ctl.settings.setup_done;
             let language = ctl.settings.language.clone();
             // Remet à jour le démarrage avec Windows (chemin après une mise à jour ; remplace aussi la valeur laissée par OpenVox Server).
@@ -295,13 +406,17 @@ fn main() {
                     let _ = host::set_autostart(&exe, ctl.settings.autostart);
                 }
             }
-            app.manage(AppState { ctl: Mutex::new(ctl), api: Arc::new(StdMutex::new(ApiHost::new(host::default_data_dir()))) });
+            let apis = fleet.ids().into_iter().map(|id| (id, Arc::new(StdMutex::new(ApiHost::new(server_dir(id)))))).collect();
+            app.manage(AppState { fleet: Mutex::new(fleet), apis: StdMutex::new(apis) });
 
-            // Démarrage du serveur en arrière-plan (s'il y a déjà une configuration).
+            // Démarrage des serveurs en arrière-plan (s'il y a déjà une configuration).
             let handle = app.handle().clone();
             tauri::async_runtime::spawn(async move {
-                handle.state::<AppState>().ctl.lock().await.boot().await;
-                sync_api(&handle).await;
+                handle.state::<AppState>().fleet.lock().await.boot().await;
+                let ids = handle.state::<AppState>().fleet.lock().await.ids();
+                for id in ids {
+                    sync_api(&handle, id).await;
+                }
             });
 
             // Fenêtre : cachée au démarrage avec Windows ; toujours visible tant que l'assistant n'est pas terminé.
@@ -340,6 +455,13 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             get_status,
+            server_icon,
+            server_create,
+            server_remove,
+            server_power,
+            set_start_with_app,
+            set_app_autostart,
+            api_programs,
             apply_settings,
             firewall_status,
             open_firewall,
@@ -367,7 +489,7 @@ fn main() {
 
     app.run(|handle, event| {
         if let tauri::RunEvent::Exit = event {
-            stop_server(handle);
+            stop_servers(handle);
         }
     });
 }

@@ -91,6 +91,17 @@ pub struct WhisperStatusDto {
     pub active: bool,
 }
 
+/// Présentation du serveur (images : empreintes en hexadécimal, vides s'il n'y en a pas).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct ServerProfileDto {
+    pub name: String,
+    pub icon: String,
+    pub banner: String,
+    pub link: String,
+    pub slots: u16,
+    pub reserved: u16,
+}
+
 #[derive(Debug, Clone, Serialize, PartialEq, Default)]
 pub struct StateDto {
     pub connected: bool,
@@ -98,6 +109,8 @@ pub struct StateDto {
     pub server_fingerprint: String,
     /// Version du logiciel du serveur (vide si le serveur ne l'annonce pas).
     pub server_version: String,
+    /// Présentation du serveur ; `None` : serveur antérieur à la 0.33.0.
+    pub server_profile: Option<ServerProfileDto>,
     pub me: u32,
     pub current_channel: Option<u32>,
     pub channels: Vec<ChannelDto>,

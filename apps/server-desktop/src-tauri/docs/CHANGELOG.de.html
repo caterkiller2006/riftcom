@@ -20,10 +20,20 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.32.0</strong> &nbsp;·&nbsp; <a href="README.de.html">Anleitung (README)</a><a href="CHANGELOG.de.html">Änderungsprotokoll</a></header>
+<header class="top"><strong>Riftcom 0.33.0</strong> &nbsp;·&nbsp; <a href="README.de.html">Anleitung (README)</a><a href="CHANGELOG.de.html">Änderungsprotokoll</a></header>
 <h1 id="änderungsprotokoll">Änderungsprotokoll</h1>
 <p>Nummerierung: <code>0.&lt;Meilenstein&gt;.&lt;Korrektur&gt;</code>. Die Nummer des Netzwerk-<strong>Protokolls</strong> ist unabhängig: Ein Client und ein Server verstehen sich nur, wenn sie übereinstimmt.
 Ändert sich das Protokoll, <strong>aktualisiere zuerst den Server, dann die Clients</strong>. Die vollständige Anleitung steht in der <code>README</code>.</p>
+<h2 id="0330--anpassung-und-mehrere-server-protokoll-10-unverändert">0.33.0 — Anpassung und mehrere Server (Protokoll 10, unverändert)</h2>
+<ul>
+<li><strong>Anpassung</strong>: Gib deinem Server Namen, Symbol und Banner, im neuen Reiter <em>Server</em> des Admin Node. Alle sehen sie sofort, anstelle der Adresse.</li>
+<li><strong>Der Client merkt sich</strong> Symbol und Namen jedes Servers: Der Server Hub zeigt sie auch ohne Verbindung. Ändert ein Server sein Symbol, ersetzt das neue das alte.</li>
+<li><strong>Anzahl der Plätze</strong> von 2 bis 512 einstellbar, auf Wunsch mit reservierten Plätzen.</li>
+<li><strong>Neue Rechte</strong> <code>edit_server</code> (anpassen) und <code>reserved_slot</code> (reservierte Plätze nutzen). Rollen mit allen Rechten haben sie bereits.</li>
+<li><strong>Mehrere Server</strong> in derselben Anwendung, jeder mit eigenem Port, Passwort, eigenen Kanälen, Rollen und Sperren. Dein bisheriger Server ändert sich nicht: Er wird der erste in der Liste.</li>
+<li><strong>Voller Server</strong>: Ein Privilegschlüssel geht nicht mehr verloren, wenn alle Plätze belegt sind.</li>
+<li>Aktualisiere zuerst den <strong>Server</strong>, dann die Clients. Ältere Versionen verbinden sich weiterhin, ohne die Anpassung zu sehen.</li>
+</ul>
 <h2 id="0320--tabs-mehrere-server-gleichzeitig-protokoll-10-unverändert">0.32.0 — Tabs, mehrere Server gleichzeitig (Protokoll 10, unverändert)</h2>
 <ul>
 <li><strong>Tabs</strong>: Öffne mit der Schaltfläche <strong>+</strong> weitere Verbindungen, bis zu acht, zu anderen Servern oder zum selben. Jeder Tab hat seinen eigenen Kanal und Chat.</li>

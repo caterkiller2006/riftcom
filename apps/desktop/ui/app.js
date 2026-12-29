@@ -147,7 +147,7 @@
     if (v) return v;
     if (v === undefined) {
       S.avatars.set(hash, null);
-      invoke('avatar_data', { hash }).then((url) => { if (url) { S.avatars.set(hash, url); S.avatarVer++; render(); } }).catch(() => {});
+      invoke('avatar_data', { hash }).then((url) => { if (url) { S.avatars.set(hash, url); S.avatarVer++; render(); renderServerTabs(); } }).catch(() => {});
     }
     return '';
   }
@@ -158,6 +158,9 @@
     if (url) return `<div${style} class="${cls} overflow-hidden bg-bg-base shrink-0"><img src="${url}" alt="" draggable="false" class="w-full h-full object-cover"></div>`;
     return `<div${style} class="${cls} bg-gradient-to-br ${colorOf(nick)} flex items-center justify-center ${textCls} text-on-accent shrink-0">${esc(initial(nick))}</div>`;
   }
+  // Icône d'un serveur : son image, sinon l'initiale de son nom.
+  const iconUrl = (st) => (st.server_profile ? avatarUrl(st.server_profile.icon) : '');
+  const serverPic = (name, hash) => avatarBox(name, hash, 'srv-pic-box', 'text-sm');
   const avatarOf = (session) => { const u = S.state.users.find((x) => x.session === session); return u ? u.avatar : ''; };
 
   const roleBadge = (g, extra = '') => `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded ${extra}" style="color:${readableColor(g.color)};background:${safeColor(g.color)}22;border:1px solid ${readableColor(g.color)}66" translate="no">${esc(g.display)}</span>`;
@@ -216,8 +219,23 @@
   function tabName(i) {
     const t = slot(i);
     if (!isLive(t)) return t.status.phase === 'connecting' ? OVi18n.t('Connexion…') : OVi18n.t('Nouvel onglet');
-    const saved = (S.settings.servers || []).find((v) => v.address.toLowerCase() === t.state.server.toLowerCase());
-    return saved ? saved.name : t.state.server;
+    return serverName(t.state.server, t.state.server_profile);
+  }
+
+  // Nom affiché : celui que la personne a choisi dans le Server Hub, sinon celui du serveur, sinon l'adresse.
+  S.known = {}; // serveurs déjà visités : adresse en minuscules -> { name, icon }
+  function serverName(address, profile) {
+    const key = (address || '').toLowerCase();
+    const saved = (S.settings.servers || []).find((v) => v.address.toLowerCase() === key);
+    if (saved && saved.name.toLowerCase() !== key) return saved.name;
+    return (profile || S.known[key] || {}).name || address;
+  }
+  async function loadKnown() {
+    const known = (await invoke('known_servers').catch(() => null)) || {};
+    if (JSON.stringify(known) === JSON.stringify(S.known)) return;
+    S.known = known;
+    renderServerTabs();
+    renderHub();
   }
 
   /** `byEngine` : c'est le raccourci clavier, le micro est déjà passé à cet onglet. */
@@ -241,6 +259,7 @@
     S.treeSig = S.chatSig = S.rolesSig = S.adminSig = S.whisperSig = S.hubSig = S.welcomeKey = '';
     S.welcomeDirty = false;
     S.welcomeSaving = null;
+    resetServerDraft();
     S.dragVol = false;
     S.levels = [];
     S.mic = { level: 0, speaking: false };
@@ -335,7 +354,7 @@
       const dot = t.status.phase === 'reconnecting' || t.status.phase === 'connecting' ? 'bg-amber-400 animate-pulse' : st.connected ? 'bg-emerald-400' : 'bg-slate-500';
       return `<div class="srv-tab ${on ? 'on bg-bg-elevated' : 'hover:bg-bg-elevated'}">
         <button type="button" role="tab" aria-selected="${on}" data-action="srv-tab" data-i="${i}" class="srv-tab-main text-xs font-medium ${on ? 'text-ink' : 'text-slate-400'}">
-          <span class="w-1.5 h-1.5 rounded-full shrink-0 ${dot}"></span>${mic}
+          <span class="w-1.5 h-1.5 rounded-full shrink-0 ${dot}"></span>${iconUrl(st) ? `<img src="${iconUrl(st)}" alt="" draggable="false" class="srv-pic">` : ''}${mic}
           <span class="truncate" translate="no" title="${esc(label)}">${esc(label)}</span>${sign}
           ${unread ? '<span class="w-2 h-2 rounded-full bg-sky-400 shrink-0" title="Nouveau message dans cet onglet"></span>' : ''}
         </button>
@@ -386,9 +405,16 @@
   function onEvent(ev) {
     const tab = ev.tab ?? S.cur;
     if (ev.type === 'tab_switched') { S.active = ev.data; showTab(ev.data, true); renderServerTabs(); return; }
-    if (tab !== S.cur && onBackTab(tab, ev)) return;
+    if (tab !== S.cur && onBackTab(tab, ev)) { if (ev.type === 'state') noteProfiles(); return; }
     onFrontEvent(ev, tab);
     if (ev.type === 'state' || ev.type === 'status') renderServerTabs();
+    if (ev.type === 'state') noteProfiles();
+  }
+
+  /** Un serveur s'est présenté ou a changé : relire ce que l'application en retient. */
+  function noteProfiles() {
+    const sig = JSON.stringify(S.order.map((i) => slot(i).state.server_profile || null));
+    if (sig !== S.profileSig) { S.profileSig = sig; loadKnown(); }
   }
 
   function onFrontEvent(ev, tab) {
@@ -409,7 +435,7 @@
       case 'mic': return onMic(ev.data);
       case 'key_captured': return onKeyCaptured(ev.data);
       case 'private': return onPrivate(ev.data);
-      case 'avatar': S.avatars.delete(ev.data); S.avatarVer++; avatarUrl(ev.data); return;
+      case 'avatar': S.avatars.delete(ev.data); S.avatarVer++; S.hubSig = ''; avatarUrl(ev.data); return;
       case 'settings_changed':
         // Le moteur a reconnu des destinataires ou mis à jour des noms : on relit les réglages (sauf si une modification est en cours).
         return S.saveChain.then(() => invoke('get_settings')).then((cfg) => { S.settings = cfg; S.whisperSig = ''; renderWhisper(); if (document.activeElement !== $('in-nick')) $('in-nick').value = cfg.nick || ''; }).catch(() => {});
@@ -606,7 +632,7 @@
   }
 
   function showWelcome(text, server) {
-    $('welcome-server').textContent = server;
+    $('welcome-server').textContent = server === S.state.server ? serverName(server, S.state.server_profile) : server;
     $('welcome-body').textContent = text;
     show('modal-welcome');
     $('welcome-close').focus();
@@ -642,7 +668,7 @@
     renderBottom();
   }
 
-  const canAdmin = () => S.state.connected && (can('manage_channels') || can('manage_groups') || can('ban') || can('edit_welcome'));
+  const canAdmin = () => S.state.connected && (can('manage_channels') || can('manage_groups') || can('ban') || can('edit_welcome') || can('edit_server'));
 
   const canBoard = () => S.state.connected && can('soundboard');
 
@@ -693,16 +719,43 @@
 
   function renderHeader() {
     const st = S.state;
-    $('server-title').textContent = `Connecté : ${st.server}`;
+    const name = serverName(st.server, st.server_profile);
+    $('server-title').textContent = `Connecté : ${name}`;
+    renderServerCard(name);
     $('server-meta').textContent = `${st.channels.length} salons • ${st.rtt_ms} ms • Opus 48 kHz${st.server_version ? ` • serveur v${st.server_version}` : ''}`;
-    $('server-tab').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span translate="no">${esc(st.server)}</span>`;
-    $('server-tab').title = $('server-meta').textContent; // quand la place manque, le bloc de gauche est masqué
+    $('server-tab').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span translate="no">${esc(name)}</span>`;
+    $('server-tab').title = `${st.server} • ${$('server-meta').textContent}`; // quand la place manque, le bloc de gauche est masqué
     $('top-users').textContent = String(st.users.length);
     $('top-ping').textContent = `${st.rtt_ms} ms`;
     $('top-loss').textContent = `${st.avg_loss_percent.toFixed(1)}%`;
     $('foot-ping').textContent = `${st.rtt_ms} ms`;
     $('srv-fp').textContent = st.server_fingerprint.split('-').slice(0, 3).join('-') + '…';
     $('srv-fp').title = st.server_fingerprint;
+  }
+
+  /** En-tête des salons (icône, nom, places) et bannière au-dessus du chat. */
+  function renderServerCard(name) {
+    const p = S.state.server_profile;
+    const shown = !!p && !!(p.name || p.icon);
+    const url = p && S.settings.show_banner !== false ? avatarUrl(p.banner) : '';
+    const sig = JSON.stringify([shown, name, p && p.icon, shown && !!avatarUrl(p.icon), url.length, p && p.banner, p && p.link, S.state.users.length, p && p.slots]);
+    if (sig === S.cardSig) return;
+    S.cardSig = sig;
+    $('srv-card').classList.toggle('hidden', !shown);
+    if (shown) {
+      $('srv-card-pic').innerHTML = serverPic(name, p.icon);
+      $('srv-card-name').textContent = $('srv-card-name').title = name;
+      $('srv-card-count').textContent = `${S.state.users.length} / ${p.slots} connectés`;
+    }
+    $('srv-banner').classList.toggle('hidden', !url);
+    const img = url ? `<img src="${url}" alt="" draggable="false">` : '';
+    $('srv-banner').innerHTML = img && p.link ? `<button type="button" data-action="srv-link" translate="no" title="${esc(p.link)}">${img}</button>` : img;
+  }
+
+  function openServerLink() {
+    const url = S.state.server_profile && S.state.server_profile.link;
+    if (!url) return;
+    openPrompt({ title: 'Ouvrir cette page web ?', intro: `Ce serveur propose d'ouvrir cette adresse dans ton navigateur : ${url}`, ok: 'Ouvrir', confirmOnly: true, run: () => invoke('open_server_link', { shown: url }) });
   }
 
   // ---- arborescence des salons
@@ -1122,6 +1175,7 @@
     updateGainLabel();
     $('set-close-tray').checked = !!S.settings.close_to_tray;
     $('set-check-updates').checked = S.settings.check_updates !== false;
+    $('set-show-banner').checked = S.settings.show_banner !== false;
     $('set-update-result').textContent = '';
     fillLanguages();
     fillSounds();
@@ -2092,21 +2146,34 @@
   async function compressAvatar(file) {
     const bmp = await createImageBitmap(file);
     const side = Math.min(bmp.width, bmp.height);
-    for (const size of [256, 192, 128, 96]) {
+    return compress(bmp, [(bmp.width - side) / 2, (bmp.height - side) / 2, side, side], [256, 192, 128, 96].map((s) => [s, s]), AVATAR_MAX);
+  }
+  /** Bannière d'un serveur : jamais recadrée, 1200 × 300 au plus, 96 Ko au plus. */
+  async function compressBanner(file) {
+    const bmp = await createImageBitmap(file);
+    const sizes = [1200, 1000, 800, 600, 400].map((w) => {
+      const k = Math.min(1, w / bmp.width, w / 4 / bmp.height);
+      return [Math.max(1, Math.round(bmp.width * k)), Math.max(1, Math.round(bmp.height * k))];
+    });
+    return compress(bmp, [0, 0, bmp.width, bmp.height], sizes, 96 * 1024);
+  }
+  /** Dessine cette partie de l'image dans la plus grande des tailles proposées qui passe sous `max` octets. */
+  async function compress(bmp, from, sizes, max) {
+    for (const [w, h] of sizes) {
       const c = document.createElement('canvas');
-      c.width = c.height = size;
-      c.getContext('2d').drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, size, size);
+      c.width = w; c.height = h;
+      c.getContext('2d').drawImage(bmp, ...from, 0, 0, w, h);
       for (const type of ['image/webp', 'image/jpeg']) {
         for (const q of [0.92, 0.85, 0.75, 0.65, 0.55, 0.45, 0.35]) {
           const blob = await new Promise((r) => c.toBlob(r, type, q));
           if (!blob || blob.type !== type) break; // format non géré par ce navigateur : on passe au suivant
-          if (blob.size <= AVATAR_MAX) {
+          if (blob.size <= max) {
             return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(blob); });
           }
         }
       }
     }
-    throw new Error('Impossible de réduire cette image sous 48 Ko.');
+    throw new Error(`Impossible de réduire cette image sous ${max / 1024} Ko.`);
   }
 
   function pickAvatar() { const f = $('avatar-file'); f.value = ''; f.click(); }
@@ -2236,6 +2303,10 @@
       case 'sound-play': playSound(el.dataset.kind); break;
       case 'sound-pick': S.soundPick = el.dataset.kind; $('sound-file').click(); break;
       case 'sound-reset': S.draftSounds[el.dataset.kind].file = ''; delete S.draftSoundData[el.dataset.kind]; renderSounds(); break;
+      case 'srv-link': openServerLink(); break;
+      case 'sp-pick': S.spKind = el.dataset.kind; $('sp-file').value = ''; $('sp-file').click(); break;
+      case 'sp-clear': S.srvImg[el.dataset.kind] = ''; S.srvDirty = true; renderServerImages(); break;
+      case 'sp-save': saveServerProfile(); break;
       case 'welcome-close': hide('modal-welcome'); break;
       case 'welcome-preview': previewWelcome(); break;
       case 'welcome-save': saveWelcome(); break;
@@ -2467,6 +2538,7 @@
       tab_key: S.draftTab,
       close_to_tray: $('set-close-tray').checked,
       check_updates: $('set-check-updates').checked,
+      show_banner: $('set-show-banner').checked,
       language: $('set-lang').value,
       theme: $('set-theme').value || DEFAULT_THEME,
     };
@@ -2518,6 +2590,19 @@
   });
   $('pad-file').addEventListener('change', (e) => { const file = e.target.files[0]; e.target.value = ''; if (file) setPadFile(file); });
   $('board-import').addEventListener('change', (e) => { const file = e.target.files[0]; e.target.value = ''; if (file) importBoard(file); });
+
+  $('admin-server-tab').addEventListener('input', () => { S.srvDirty = true; });
+  $('sp-file').addEventListener('change', async (e) => {
+    const file = e.target.files[0], kind = S.spKind, fp = S.state.server_fingerprint;
+    if (!file) return;
+    try {
+      const data = await (window.__riftcomCompress || (kind === 'icon' ? compressAvatar : compressBanner))(file);
+      if (fp !== S.state.server_fingerprint) return; // onglet changé entre-temps
+      S.srvImg[kind] = data;
+      S.srvDirty = true;
+      renderServerImages();
+    } catch (err) { errToast(err && err.message ? err.message : err); }
+  });
 
   $('admin-welcome').addEventListener('change', () => { S.welcomeDirty = true; });
   $('welcome-text').addEventListener('input', () => { S.welcomeDirty = true; renderWelcomeCount(); });
@@ -2627,9 +2712,11 @@
     edit_welcome: ['Message d\'arrivée', 'Modifier le message montré à la connexion.'],
     soundboard: ['Soundboard', 'Afficher le menu Soundboard et envoyer des sons.'],
     double_connection: ['Connexion en double', 'Ouvrir une deuxième connexion à ce serveur, dans un autre onglet.'],
+    edit_server: ['Personnaliser le serveur', 'Modifier son nom, son icône, sa bannière et son nombre de places.'],
+    reserved_slot: ['Places réservées', 'Entrer quand il ne reste que des places réservées.'],
   };
   // Un serveur plus ancien ne connaît pas les droits récents : ne pas les proposer, ni les exiger pour « Tous les droits ».
-  const PERM_SINCE = { edit_welcome: '0.30.0', soundboard: '0.31.0', double_connection: '0.32.0' };
+  const PERM_SINCE = { edit_welcome: '0.30.0', soundboard: '0.31.0', double_connection: '0.32.0', edit_server: '0.33.0', reserved_slot: '0.33.0' };
   const permOrder = () => Object.keys(PERM_LABELS).filter((p) => !PERM_SINCE[p] || !isNewerVersion(PERM_SINCE[p], S.state.server_version || '0'));
   const ALL_PERMS = '*';
 
@@ -2654,13 +2741,14 @@
     const showBans = can('ban');
     const showTools = showChan || showRoles;
     const showWelcome = can('edit_welcome');
-    const avail = [showChan && 'channels', showRoles && 'roles', showBans && 'bans', showTools && 'tools', showWelcome && 'welcome'].filter(Boolean);
+    const showServer = can('edit_server') && !!st.server_profile;
+    const avail = [showChan && 'channels', showRoles && 'roles', showBans && 'bans', showTools && 'tools', showWelcome && 'welcome', showServer && 'server'].filter(Boolean);
     if (!avail.includes(S.adminTab)) S.adminTab = avail[0];
-    const sig = JSON.stringify([S.adminTab, st.channels, st.groups, st.permissions, st.my_priority, st.server, st.bans, st.welcome]);
+    const sig = JSON.stringify([S.adminTab, st.channels, st.groups, st.permissions, st.my_priority, st.server, st.bans, st.welcome, st.server_profile, S.avatarVer]);
     if (sig === S.adminSig) return;
     S.adminSig = sig;
 
-    $('admin-server').textContent = `Serveur : ${st.server} — tu administres avec la priorité ${st.my_priority}.`;
+    $('admin-server').textContent = `Serveur : ${serverName(st.server, st.server_profile)} — tu administres avec la priorité ${st.my_priority}.`;
     const TAB_ON = 'bg-bg-surface text-amber-300 border-border-strong';
     const TAB_OFF = 'text-slate-400 hover:text-slate-100 border-transparent';
     $('admin-tab-channels').className = `px-4 py-2 text-xs font-medium border border-b-0 rounded-t-lg ${S.adminTab === 'channels' ? TAB_ON : TAB_OFF}`;
@@ -2674,6 +2762,9 @@
     $('admin-tab-welcome').className = `px-4 py-2 text-xs font-medium border border-b-0 rounded-t-lg ${S.adminTab === 'welcome' ? TAB_ON : TAB_OFF}`;
     $('admin-tab-welcome').classList.toggle('hidden', !showWelcome);
     $('admin-welcome').classList.toggle('hidden', S.adminTab !== 'welcome');
+    $('admin-tab-server').className = `px-4 py-2 text-xs font-medium border border-b-0 rounded-t-lg ${S.adminTab === 'server' ? TAB_ON : TAB_OFF}`;
+    $('admin-tab-server').classList.toggle('hidden', !showServer);
+    $('admin-server-tab').classList.toggle('hidden', S.adminTab !== 'server');
     $('admin-tools').classList.toggle('hidden', S.adminTab !== 'tools');
     $('tools-keys').classList.toggle('hidden', !showRoles);
     $('tools-channels').classList.toggle('hidden', !showChan);
@@ -2684,7 +2775,55 @@
     else if (S.adminTab === 'roles') renderAdminRoles();
     else if (S.adminTab === 'tools') renderAdminTools();
     else if (S.adminTab === 'welcome') renderAdminWelcome();
+    else if (S.adminTab === 'server') renderAdminServer();
     else renderAdminBans();
+  }
+
+  // ---- présentation du serveur
+  // Les champs gardent la saisie en cours ; `srvImg` les images choisies mais pas encore envoyées ('' : à retirer).
+  function resetServerDraft() { S.srvImg = {}; S.srvDirty = S.srvSent = false; S.srvKey = ''; }
+  resetServerDraft();
+
+  function renderAdminServer() {
+    const p = S.state.server_profile;
+    const key = JSON.stringify([S.state.server_fingerprint, p]);
+    if (key !== S.srvKey && (!S.srvDirty || S.srvSent)) { // ne jamais écraser une saisie en cours
+      resetServerDraft();
+      S.srvKey = key;
+      $('sp-name').value = p.name; $('sp-link').value = p.link; $('sp-slots').value = p.slots; $('sp-reserved').value = p.reserved;
+    }
+    renderServerImages();
+  }
+
+  function renderServerImages() {
+    const p = S.state.server_profile || {};
+    const url = (kind) => (S.srvImg[kind] === undefined ? avatarUrl(p[kind]) : S.srvImg[kind] && `data:image/*;base64,${S.srvImg[kind]}`);
+    const icon = url('icon'), banner = url('banner');
+    $('sp-icon').innerHTML = icon ? `<div class="srv-pic-box overflow-hidden"><img src="${icon}" alt="" class="w-full h-full object-cover"></div>` : serverPic($('sp-name').value || S.state.server, '');
+    $('sp-banner').innerHTML = banner ? `<img src="${banner}" alt="">` : '<div class="text-xs text-slate-500 p-4">Aucune bannière</div>';
+    $('sp-icon-clear').classList.toggle('hidden', !icon);
+    $('sp-banner-clear').classList.toggle('hidden', !banner);
+  }
+
+  async function saveServerProfile() {
+    const p = S.state.server_profile;
+    if (!p) return;
+    const name = $('sp-name').value.trim(), link = $('sp-link').value.trim();
+    const slots = Number($('sp-slots').value), reserved = Number($('sp-reserved').value);
+    if (!Number.isInteger(slots) || slots < 2 || slots > 512) { toast('Serveur', 'Le nombre de places doit être compris entre 2 et 512.', 'error'); return; }
+    if (!Number.isInteger(reserved) || reserved < 0 || reserved >= slots) { toast('Serveur', 'Il doit y avoir moins de places réservées que de places.', 'error'); return; }
+    const text = name !== p.name || link !== p.link || slots !== p.slots || reserved !== p.reserved;
+    const images = ['icon', 'banner'].filter((k) => S.srvImg[k] !== undefined && (S.srvImg[k] || p[k]));
+    if (!text && !images.length) { S.srvDirty = false; toast('Serveur', 'Rien n\'a changé.', 'info'); return; }
+    const img = S.srvImg;
+    try {
+      if (text) await invoke('set_server_profile', { name, link, slots, reserved });
+      for (const kind of images) await invoke('set_server_image', { kind, data: img[kind] });
+      S.srvSent = true; // l'affichage reprendra les valeurs du serveur dès qu'il les annonce…
+      S.adminSig = '';
+      renderAdminNode(); // … ou tout de suite si c'est déjà fait
+      toast('Serveur', 'Présentation envoyée au serveur.', 'success');
+    } catch (e) { errToast(e); }
   }
 
   // ---- message d'arrivée
@@ -2847,7 +2986,7 @@
       const i = S.order.find((x) => slot(x).state.connected && slot(x).state.server.toLowerCase() === v.address.toLowerCase());
       return i === undefined ? null : { i, twin: free && mayTwin(i), two: onServer(slot(i).state.server_fingerprint).length > 1 };
     });
-    const sig = JSON.stringify([hubServers(), cur, at, free, S.status.phase, S.settings.favorite_server, S.settings.auto_connect]);
+    const sig = JSON.stringify([hubServers(), cur, at, free, S.status.phase, S.settings.favorite_server, S.settings.auto_connect, S.known, S.avatarVer]);
     if (!force && sig === S.hubSig) return;
     S.hubSig = sig;
     $('hub-save-current').classList.toggle('hidden', !(cur && !hubServers().some((v) => v.address.toLowerCase() === cur.toLowerCase())));
@@ -2865,8 +3004,9 @@
       return `<div class="flex items-center justify-between gap-3 bg-bg-surface border ${here ? 'border-emerald-500/40' : 'border-border-subtle'} rounded-xl px-4 py-3">
         <div class="min-w-0 flex items-center gap-2.5">
           <button type="button" data-action="hub-fav" data-i="${i}" title="${isFav ? 'Serveur préféré : cliquer pour retirer' : 'Définir comme serveur préféré'}" class="shrink-0 ${isFav ? 'text-amber-300' : 'text-slate-500 hover:text-amber-300'}">${isFav ? STAR_ON : STAR_OFF}</button>
+          ${serverPic(serverName(v.address), (S.known[v.address.toLowerCase()] || {}).icon)}
           <div class="min-w-0">
-          <div class="text-sm font-semibold text-ink truncate"><span translate="no">${esc(v.name)}</span>${here ? ' <span class="text-[10px] font-semibold text-emerald-400 ml-1">CONNECTÉ</span>' : ''}</div>
+          <div class="text-sm font-semibold text-ink truncate"><span translate="no">${esc(serverName(v.address))}</span>${here ? ' <span class="text-[10px] font-semibold text-emerald-400 ml-1">CONNECTÉ</span>' : ''}</div>
           <div class="text-[11px] font-mono text-slate-400 truncate">${esc(v.address)}${v.nick ? ` • pseudo : ${esc(v.nick)}` : ''}${v.remembered ? ' • mot de passe retenu' : ''}</div>
           </div>
         </div>
@@ -3534,6 +3674,7 @@
     await loadUserThemes();
     applyTheme(S.settings.theme);
     S.state = await invoke('get_state');
+    await loadKnown();
     renderServerTabs();
     try {
       const info = await invoke('app_info');

@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.32.0</strong> &nbsp;·&nbsp; <a href="README.it.html">Guida (README)</a><a href="CHANGELOG.it.html">Registro delle modifiche</a></header>
+<header class="top"><strong>Riftcom 0.33.0</strong> &nbsp;·&nbsp; <a href="README.it.html">Guida (README)</a><a href="CHANGELOG.it.html">Registro delle modifiche</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom è un'alternativa <strong>gratuita, leggera e self-hosted</strong> a TeamSpeak 3: canali vocali, chat, messaggi privati, sussurri, annunci,
 ruoli e permessi, tutto cifrato. È scritto in Rust e rilasciato con licenza MPL-2.0.</p>
@@ -88,6 +88,9 @@ ruoli e permessi, tutto cifrato. È scritto in Rust e rilasciato con licenza MPL
 <p>Nell'uso quotidiano: icona vicino all'orologio, clic sinistro = finestra, clic destro = Apri / Cambia porta… / Esci. Il pulsante di chiusura della finestra <strong>non arresta</strong> il server
 («Esci» sì: gli utenti vengono disconnessi). Porta e password si cambiano dal pannello di controllo (Impostazioni, Applica): il server
 si riavvia, i client si riconnettono da soli e, se la nuova porta non può avviarsi, viene mantenuta l'impostazione precedente.</p>
+<h3 id="più-server-sullo-stesso-computer">Più server sullo stesso computer</h3>
+<p>Nell'applicazione server, <em>Nuovo server</em> ne aggiunge uno, con il suo nome e la sua porta UDP. Ognuno ha la propria password, i propri posti, canali, ruoli, bannati, registro e chiave di privilegio: essere amministratore o bannato su uno non cambia nulla sull'altro. Puoi partire dai canali e dai ruoli di un server esistente; le persone e i loro ruoli non vengono copiati.</p>
+<p>Ogni server si imposta, si arresta e si avvia separatamente. Ricorda di inoltrare <strong>ogni porta UDP</strong> sul tuo router. <em>Rimuovi questo server…</em> lo fa sparire dall'applicazione, ma conserva la sua cartella. L'aggiornamento riguarda tutti i server insieme.</p>
 <h3 id="connettersi-con-il-client">Connettersi con il client</h3>
 <ol>
 <li>Installa <strong>Riftcom</strong>, avvialo e consenti l'accesso al microfono se Windows lo chiede (Impostazioni &gt; Privacy &gt; Microfono &gt; «Consenti alle app desktop di accedere al microfono»).</li>
@@ -149,6 +152,7 @@ Un <strong>server preferito</strong> (stella) può essere raggiunto automaticame
 <li><strong>Aggiungere un server dalla schermata di connessione diretta</strong>: il pulsante <em>Salva questo server nel Server Hub…</em> apre l'Hub con il modulo già compilato (indirizzo, nickname, password digitata).
   Non viene salvato nulla finché non confermi; la password, se la conservi, va nel Gestore credenziali di Windows.</li>
 <li><strong>Cambiare server dall'Hub</strong>: «Connetti» è disponibile anche quando sei connesso altrove. Riftcom ti avvisa che ti disconnetterà dal server attuale, poi cambia in un solo passaggio.</li>
+<li><strong>Nome e icona</strong>: l'Hub, le schede e l'elenco dei canali mostrano quelli del server, anche offline per l'Hub. Se dai tu un nome a un server, viene mostrato il tuo. Il banner si nasconde nelle Impostazioni.</li>
 </ul>
 <h3 id="area-di-notifica">Area di notifica</h3>
 <p>«Riduci nell'area di notifica» (o, se lo imposti così, il pulsante di chiusura della finestra) nasconde la finestra <strong>senza disconnetterti</strong>: voce, push-to-talk e sussurri continuano a funzionare. Clic destro sull'icona: Apri / Esci.</p>
@@ -208,6 +212,14 @@ permessi che possiedi tu stesso. Il server decide tutto: l'interfaccia gli invia
 <td>aprire una seconda connessione allo stesso server, in un'altra scheda</td>
 </tr>
 <tr>
+<td><code>edit_server</code></td>
+<td>personalizzare il server: nome, icona, banner, numero di posti</td>
+</tr>
+<tr>
+<td><code>reserved_slot</code></td>
+<td>entrare quando restano solo posti riservati</td>
+</tr>
+<tr>
 <td><code>*</code></td>
 <td>tutti i permessi, compresi quelli aggiunti in seguito</td>
 </tr>
@@ -223,14 +235,15 @@ permessi che possiedi tu stesso. Il server decide tutto: l'interfaccia gli invia
 <li>Esiste sempre almeno un ruolo con tutti i diritti. Eliminare un ruolo lo toglie subito a chi lo aveva, e un ruolo ancora riservato a un canale non può essere eliminato.</li>
 </ul>
 <h3 id="admin-node-nel-client">Admin Node (nel client)</h3>
-<p>La voce <strong>Admin Node</strong> appare solo per chi ha <code>manage_channels</code> (scheda <em>Canali</em>), <code>manage_groups</code> (scheda <em>Ruoli e permessi</em>), <code>ban</code> (scheda <em>Bannati</em>), <code>edit_welcome</code> (scheda <em>Messaggio di benvenuto</em>). Per aggiungere un canale senza aprirlo: <strong>clic destro</strong> nell'elenco dei canali → «Nuovo canale…», oppure su un canale → «Aggiungi un sottocanale…» (<code>manage_channels</code>).
+<p>La voce <strong>Admin Node</strong> appare solo per chi ha <code>manage_channels</code> (scheda <em>Canali</em>), <code>manage_groups</code> (scheda <em>Ruoli e permessi</em>), <code>ban</code> (scheda <em>Bannati</em>), <code>edit_welcome</code> (scheda <em>Messaggio di benvenuto</em>), <code>edit_server</code> (scheda <em>Server</em>). Per aggiungere un canale senza aprirlo: <strong>clic destro</strong> nell'elenco dei canali → «Nuovo canale…», oppure su un canale → «Aggiungi un sottocanale…» (<code>manage_channels</code>).
 - <strong>Canali</strong>: creare (alla radice o sotto un altro canale, fino a 8 livelli), rinominare, impostare posti e bitrate, spostare su / giù, annidare sotto un canale o estrarre, eliminare, scegliere il <strong>canale di arrivo</strong>,
   riservare a dei ruoli, impostare o rimuovere una password. Le password dei canali sono <strong>memorizzate sotto forma di hash</strong>: nessuno può rileggerle, nemmeno un amministratore. Il numero di un canale eliminato non viene mai riutilizzato.
   Non si può eliminare il canale di arrivo né un canale che ha sottocanali; eliminando un canale, i suoi occupanti vengono mandati nel canale di arrivo.
 - <strong>Ruoli</strong>: creare, modificare (nome visualizzato, colore, priorità, permessi), eliminare. Pulsanti «Silenzia / Restituisci la parola» per silenziare i membri di un ruolo.
 - <strong>Ban</strong>: elenco (nickname, motivo, autore, data) e «Revoca il ban».
 - <strong>Chiavi e importazione/esportazione</strong>: creare una chiave di privilegio per un ruolo; esportare o importare l'elenco dei canali in JSON (vedi sotto).
-- <strong>Messaggio di benvenuto</strong> (<code>edit_welcome</code>): testo mostrato a ogni persona alla connessione, nella chat o in una finestra da chiudere. <code>{pseudo}</code> viene sostituito dal nickname della persona; un testo vuoto rimuove il messaggio. 880 byte al massimo. Non viene mostrato di nuovo dopo una riconnessione automatica.</p>
+- <strong>Messaggio di benvenuto</strong> (<code>edit_welcome</code>): testo mostrato a ogni persona alla connessione, nella chat o in una finestra da chiudere. <code>{pseudo}</code> viene sostituito dal nickname della persona; un testo vuoto rimuove il messaggio. 880 byte al massimo. Non viene mostrato di nuovo dopo una riconnessione automatica.
+- <strong>Server</strong> (<code>edit_server</code>): il <strong>nome</strong>, l'<strong>icona</strong> e il <strong>banner</strong> che vedono le persone connesse, e il numero di <strong>posti</strong> (da 2 a 512). Alcuni posti possono essere <strong>riservati</strong>: quando restano solo quelli, entrano solo i ruoli con <code>reserved_slot</code>. Una doppia connessione e una chiave API occupano un posto ciascuna; ridurre il numero di posti non espelle nessuno. Le immagini vengono ridotte prima dell'invio. Il banner può aprire una pagina web: il suo indirizzo viene mostrato per intero e confermato prima.</p>
 <h3 id="moderazione-spostare-e-silenziare">Moderazione: spostare e silenziare</h3>
 <ul>
 <li><strong>Spostare</strong> (<code>move_users</code>): seleziona una o più persone (Ctrl / Maiusc + clic), poi «Sposta…», oppure trascinale su un canale, oppure clic destro su un canale → «Sposta qui» / «Sposta un ruolo qui».
@@ -246,11 +259,13 @@ permessi che possiedi tu stesso. Il server decide tutto: l'interfaccia gli invia
   Ogni campo sconosciuto viene rifiutato per individuare i refusi; una password scritta in chiaro a mano viene comunque accettata e sottoposta a hash al primo salvataggio dell'applicazione.
 - <code>riftcom_groups.json</code> — ruoli, priorità, permessi (modificabili dall'Admin Node).
 - <code>riftcom_welcome.json</code> — messaggio di benvenuto (modificabile dall'Admin Node).
+- <code>riftcom_profile.json</code>, <code>riftcom_icon.img</code>, <code>riftcom_banner.img</code> — nome, posti, link e immagini del server (modificabili dall'Admin Node).
 - <code>riftcom_identities.json</code> — chi ha quali ruoli, nickname imposti, ban. Può essere modificato <strong>mentre il server è in esecuzione</strong>: viene riletto a ogni modifica, le persone connesse vengono aggiornate subito
   e un JSON non valido lascia lo stato precedente (il registro lo segnala).
 - <code>riftcom_tokens.json</code> — chiavi di privilegio in sospeso (mai memorizzate in chiaro).
 - <code>server_settings.json</code> — porta, password del server (<strong>in chiaro</strong>: non condividerla).
-- <code>logs\riftcom_server.log</code> — il registro del server dell'applicazione, con la data (UTC) su ogni riga. Vedi «Registri» più sotto.</p>
+- <code>logs\riftcom_server.log</code> — il registro del server dell'applicazione, con la data (UTC) su ogni riga. Vedi «Registri» più sotto.
+- <code>servers\2</code>, <code>servers\3</code>… — gli altri server dell'applicazione, con gli stessi file in ogni cartella. Un server rimosso è conservato in <code>servers\removed-…</code>.</p>
 <h3 id="registri">Registri</h3>
 <p>L'applicazione server scrive il proprio registro in <code>logs\</code> (nella cartella dei dati). Il pulsante <strong>Apri la cartella dei registri</strong> del pannello di controllo porta direttamente lì.
 <strong>La rotazione è automatica</strong>: quando <code>riftcom_server.log</code> raggiunge 5 MB diventa <code>riftcom_server.log.1</code> (i precedenti scalano); si conservano al massimo 5 archivi e i più vecchi vengono eliminati.
@@ -443,9 +458,9 @@ I colori di stato (verde connesso, ambra avviso, rosso errore) mantengono il lor
 <td>l'identità del server: senza di essa, ogni client vede un'<strong>impronta digitale diversa</strong> e le identità (ruoli, ban) non vengono più riconosciute. <strong>Fanne una copia, non condividerla mai.</strong></td>
 </tr>
 <tr>
-<td><code>riftcom_channels.json</code>, <code>riftcom_groups.json</code>, <code>riftcom_identities.json</code>, <code>riftcom_welcome.json</code></td>
+<td><code>riftcom_channels.json</code>, <code>riftcom_groups.json</code>, <code>riftcom_identities.json</code>, <code>riftcom_welcome.json</code>, <code>riftcom_profile.json</code>, <code>riftcom_icon.img</code>, <code>riftcom_banner.img</code></td>
 <td>cartella dei dati del server</td>
-<td>canali, ruoli, chi ha cosa, ban, messaggio di benvenuto.</td>
+<td>canali, ruoli, chi ha cosa, ban, messaggio di benvenuto, nome e immagini del server.</td>
 </tr>
 <tr>
 <td><code>riftcom_api_&lt;nome&gt;_&lt;…&gt;.key</code></td>

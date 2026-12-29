@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.32.0</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
+<header class="top"><strong>Riftcom 0.33.0</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom is a <strong>free, lightweight, self-hostable</strong> alternative to TeamSpeak 3: voice channels, chat, private messages, whispers, announcements,
 roles and permissions, all encrypted. It is written in Rust and released under the MPL-2.0 licence.</p>
@@ -88,6 +88,9 @@ roles and permissions, all encrypted. It is written in Rust and released under t
 <p>Day to day: icon next to the clock, left click = window, right click = Open / Change port… / Quit. The window's close button <strong>does not stop</strong> the server
 ("Quit" does: users are then disconnected). Changing the port or password is done on the dashboard (Settings, Apply): the server
 restarts, clients reconnect by themselves, and if the new port cannot start the previous setting is kept.</p>
+<h3 id="several-servers-on-the-same-computer">Several servers on the same computer</h3>
+<p>In the server application, <em>New server</em> adds one, with its own name and UDP port. Each has its own password, slots, channels, roles, bans, log and privilege key: being an administrator or banned on one changes nothing on the other. You can start from the channels and roles of an existing server; people and their roles are not copied.</p>
+<p>Each server is configured, stopped and started separately. Remember to forward <strong>each UDP port</strong> on your router. <em>Remove this server…</em> makes it disappear from the application but keeps its folder. Updates apply to all servers at once.</p>
 <h3 id="connect-with-the-client">Connect with the client</h3>
 <ol>
 <li>Install <strong>Riftcom</strong>, start it, and allow microphone access if Windows asks (Settings &gt; Privacy &gt; Microphone &gt; "Let desktop apps access your microphone").</li>
@@ -149,6 +152,7 @@ A <strong>favourite server</strong> (star) can be joined automatically at launch
 <li><strong>Adding a server from the direct connection screen</strong>: the <em>Save this server in the Server Hub…</em> button opens the Hub with the form already filled in (address, nickname, typed password).
   Nothing is saved until you confirm; the password, if you keep it, goes to the Windows vault.</li>
 <li><strong>Switching server from the Hub</strong>: "Connect" is available even when you are connected elsewhere. Riftcom warns you that it will disconnect you from the current server, then switches in one step.</li>
+<li><strong>Name and icon</strong>: the Hub, the tabs and the channel list show those of the server, even offline for the Hub. If you give a server your own name, yours is shown. The banner can be hidden in the Settings.</li>
 </ul>
 <h3 id="notification-area">Notification area</h3>
 <p>"Minimize to the notification area" (or, if you set it so, the window's close button) hides the window <strong>without disconnecting you</strong>: voice, push-to-talk and whispers keep working. Right-click the icon: Open / Quit.</p>
@@ -208,6 +212,14 @@ permissions you hold yourself. The server decides everything: the interface only
 <td>open a second connection to the same server, in another tab</td>
 </tr>
 <tr>
+<td><code>edit_server</code></td>
+<td>customize the server: name, icon, banner, number of slots</td>
+</tr>
+<tr>
+<td><code>reserved_slot</code></td>
+<td>enter when only reserved slots are left</td>
+</tr>
+<tr>
 <td><code>*</code></td>
 <td>all permissions, including those added later</td>
 </tr>
@@ -223,14 +235,15 @@ permissions you hold yourself. The server decides everything: the interface only
 <li>There is always at least one role with all rights. Deleting a role removes it immediately from those who had it, and a role still reserved by a channel cannot be deleted.</li>
 </ul>
 <h3 id="admin-node-in-the-client">Admin Node (in the client)</h3>
-<p>The <strong>Admin Node</strong> entry only appears for anyone with <code>manage_channels</code> (<em>Channels</em> tab), <code>manage_groups</code> (<em>Roles and permissions</em> tab), <code>ban</code> (<em>Bans</em> tab), <code>edit_welcome</code> (<em>Welcome message</em> tab). To add a channel without opening it: <strong>right-click</strong> in the channel list → "New channel…", or on a channel → "Add a sub-channel…" (<code>manage_channels</code>).
+<p>The <strong>Admin Node</strong> entry only appears for anyone with <code>manage_channels</code> (<em>Channels</em> tab), <code>manage_groups</code> (<em>Roles and permissions</em> tab), <code>ban</code> (<em>Bans</em> tab), <code>edit_welcome</code> (<em>Welcome message</em> tab), <code>edit_server</code> (<em>Server</em> tab). To add a channel without opening it: <strong>right-click</strong> in the channel list → "New channel…", or on a channel → "Add a sub-channel…" (<code>manage_channels</code>).
 - <strong>Channels</strong>: create (at the root or under another channel, up to 8 levels), rename, set slots and bitrate, move up / down, nest under a channel or take out, delete, choose the <strong>arrival channel</strong>,
   reserve for roles, set or remove a password. Channel passwords are <strong>stored hashed</strong>: nobody can read them back, not even an administrator. A deleted channel number is never reused.
   You cannot delete the arrival channel, nor a channel that has sub-channels; deleting a channel sends its occupants to the arrival channel.
 - <strong>Roles</strong>: create, edit (display name, colour, priority, permissions), delete. "Silence / Allow speaking" buttons to silence the members of a role.
 - <strong>Bans</strong>: list (nickname, reason, author, date) and "Lift ban".
 - <strong>Keys and import/export</strong>: create a privilege key for a role; export or import the channel list as JSON (see below).
-- <strong>Welcome message</strong> (<code>edit_welcome</code>): text shown to everyone when they connect, in the chat or in a window to close. <code>{pseudo}</code> is replaced by the person's nickname; an empty text removes the message. 880 bytes at most. It is not shown again after an automatic reconnection.</p>
+- <strong>Welcome message</strong> (<code>edit_welcome</code>): text shown to everyone when they connect, in the chat or in a window to close. <code>{pseudo}</code> is replaced by the person's nickname; an empty text removes the message. 880 bytes at most. It is not shown again after an automatic reconnection.
+- <strong>Server</strong> (<code>edit_server</code>): the <strong>name</strong>, <strong>icon</strong> and <strong>banner</strong> that connected people see, and the number of <strong>slots</strong> (2 to 512). Some slots can be <strong>reserved</strong>: when only those are left, only roles with <code>reserved_slot</code> can enter. A double connection and an API key each take one slot; lowering the number of slots does not kick anyone. Images are reduced before sending. The banner can open a web page: its address is shown in full and confirmed first.</p>
 <h3 id="moderation-moving-and-silencing">Moderation: moving and silencing</h3>
 <ul>
 <li><strong>Move</strong> (<code>move_users</code>): select one or more people (Ctrl / Shift + click) then "Move…", or drag them onto a channel, or right-click a channel → "Move here" / "Move a role here".
@@ -246,11 +259,13 @@ permissions you hold yourself. The server decides everything: the interface only
   Any unknown field is refused to catch typos; a password written in clear by hand is still accepted and hashed at the application's first save.
 - <code>riftcom_groups.json</code> — roles, priorities, permissions (editable from the Admin Node).
 - <code>riftcom_welcome.json</code> — welcome message (editable from the Admin Node).
+- <code>riftcom_profile.json</code>, <code>riftcom_icon.img</code>, <code>riftcom_banner.img</code> — the server's name, slots, link and images (editable from the Admin Node).
 - <code>riftcom_identities.json</code> — who has which roles, imposed nicknames, bans. It can be edited <strong>while the server is running</strong>: it is re-read on every change, connected people are updated immediately,
   and invalid JSON leaves the previous state in place (the log reports it).
 - <code>riftcom_tokens.json</code> — pending privilege keys (never stored in clear).
 - <code>server_settings.json</code> — port, server password (<strong>in clear</strong>: do not share it).
-- <code>logs\riftcom_server.log</code> — the application server's log, with the date (UTC) on each line. See "Logs" below.</p>
+- <code>logs\riftcom_server.log</code> — the application server's log, with the date (UTC) on each line. See "Logs" below.
+- <code>servers\2</code>, <code>servers\3</code>… — the application's other servers, with the same files in each folder. A removed server is kept in <code>servers\removed-…</code>.</p>
 <h3 id="logs">Logs</h3>
 <p>The server application writes its log to <code>logs\</code> (in the data folder). The dashboard's <strong>Open the logs folder</strong> button goes straight there.
 <strong>Rotation is automatic</strong>: when <code>riftcom_server.log</code> reaches 5 MB it becomes <code>riftcom_server.log.1</code> (earlier ones shift up); at most 5 archives are kept and the oldest are deleted.
@@ -443,9 +458,9 @@ The status colours (green connected, amber warning, red error) keep their meanin
 <td>the server's identity: without it, every client sees a <strong>different fingerprint</strong> and identities (roles, bans) are no longer recognised. <strong>Back it up, never share it.</strong></td>
 </tr>
 <tr>
-<td><code>riftcom_channels.json</code>, <code>riftcom_groups.json</code>, <code>riftcom_identities.json</code>, <code>riftcom_welcome.json</code></td>
+<td><code>riftcom_channels.json</code>, <code>riftcom_groups.json</code>, <code>riftcom_identities.json</code>, <code>riftcom_welcome.json</code>, <code>riftcom_profile.json</code>, <code>riftcom_icon.img</code>, <code>riftcom_banner.img</code></td>
 <td>server data folder</td>
-<td>channels, roles, who has what, bans, welcome message.</td>
+<td>channels, roles, who has what, bans, welcome message, server name and images.</td>
 </tr>
 <tr>
 <td><code>riftcom_api_&lt;name&gt;_&lt;…&gt;.key</code></td>

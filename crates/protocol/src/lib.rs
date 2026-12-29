@@ -17,7 +17,7 @@ pub use crypto::{
     fingerprint, Channel, ClientHandshake, HandshakeError, OpenError, Opener, Sealer, ServerHelloInfo,
     ServerIdentity, SessionKeys,
 };
-pub use control::{sanitize_welcome, MAX_WELCOME, DOC_CHANNELS, DOC_CHUNK, MAX_DOC, MAX_IMPORT_TEXT, BanEntry, MAX_BAN_LIST, avatar_hash, sniff_image, AvatarHash, AVATAR_CHUNK, MAX_AVATAR, NO_AVATAR, perm, ChannelInfo, Control, GroupInfo, PasswordChange, SilenceTarget, MAX_CHANNELS, MAX_GROUPS, MAX_MOVE_USERS, UserInfo, WhisperTarget, MAX_WHISPER_SLOTS, MAX_WHISPER_TARGETS, MAX_CHANNEL_NAME, MAX_CHAT, MAX_GROUP_NAME, MAX_REASON, NO_PARENT};
+pub use control::{sanitize_server_link, sanitize_server_name, ServerProfile, IMAGE_BANNER, IMAGE_ICON, MAX_BANNER, MAX_SERVER_NAME, MAX_SLOTS, MIN_SLOTS, sanitize_welcome, MAX_WELCOME, DOC_CHANNELS, DOC_CHUNK, MAX_DOC, MAX_IMPORT_TEXT, BanEntry, MAX_BAN_LIST, avatar_hash, sniff_image, AvatarHash, AVATAR_CHUNK, MAX_AVATAR, NO_AVATAR, perm, ChannelInfo, Control, GroupInfo, PasswordChange, SilenceTarget, MAX_CHANNELS, MAX_GROUPS, MAX_MOVE_USERS, UserInfo, WhisperTarget, MAX_WHISPER_SLOTS, MAX_WHISPER_TARGETS, MAX_CHANNEL_NAME, MAX_CHAT, MAX_GROUP_NAME, MAX_REASON, NO_PARENT};
 pub use identity::{verify_join, Identity};
 pub use message::{validate_nick, DecodeError, DenyReason, Message, Secret, MAX_NICK, MAX_PASSWORD, MAX_TOKEN};
 

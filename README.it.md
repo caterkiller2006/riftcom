@@ -79,6 +79,12 @@ Nell'uso quotidiano: icona vicino all'orologio, clic sinistro = finestra, clic d
 («Esci» sì: gli utenti vengono disconnessi). Porta e password si cambiano dal pannello di controllo (Impostazioni, Applica): il server
 si riavvia, i client si riconnettono da soli e, se la nuova porta non può avviarsi, viene mantenuta l'impostazione precedente.
 
+### Più server sullo stesso computer
+
+Nell'applicazione server, *Nuovo server* ne aggiunge uno, con il suo nome e la sua porta UDP. Ognuno ha la propria password, i propri posti, canali, ruoli, bannati, registro e chiave di privilegio: essere amministratore o bannato su uno non cambia nulla sull'altro. Puoi partire dai canali e dai ruoli di un server esistente; le persone e i loro ruoli non vengono copiati.
+
+Ogni server si imposta, si arresta e si avvia separatamente. Ricorda di inoltrare **ogni porta UDP** sul tuo router. *Rimuovi questo server…* lo fa sparire dall'applicazione, ma conserva la sua cartella. L'aggiornamento riguarda tutti i server insieme.
+
 ### Connettersi con il client
 
 1. Installa **Riftcom**, avvialo e consenti l'accesso al microfono se Windows lo chiede (Impostazioni > Privacy > Microfono > «Consenti alle app desktop di accedere al microfono»).
@@ -157,6 +163,7 @@ Un **server preferito** (stella) può essere raggiunto automaticamente all'avvio
 - **Aggiungere un server dalla schermata di connessione diretta**: il pulsante *Salva questo server nel Server Hub…* apre l'Hub con il modulo già compilato (indirizzo, nickname, password digitata).
   Non viene salvato nulla finché non confermi; la password, se la conservi, va nel Gestore credenziali di Windows.
 - **Cambiare server dall'Hub**: «Connetti» è disponibile anche quando sei connesso altrove. Riftcom ti avvisa che ti disconnetterà dal server attuale, poi cambia in un solo passaggio.
+- **Nome e icona**: l'Hub, le schede e l'elenco dei canali mostrano quelli del server, anche offline per l'Hub. Se dai tu un nome a un server, viene mostrato il tuo. Il banner si nasconde nelle Impostazioni.
 
 ### Area di notifica
 
@@ -186,6 +193,8 @@ permessi che possiedi tu stesso. Il server decide tutto: l'interfaccia gli invia
 | `edit_welcome` | modificare il messaggio di benvenuto |
 | `soundboard` | usare il soundboard: mostrare il suo menu e inviare suoni |
 | `double_connection` | aprire una seconda connessione allo stesso server, in un'altra scheda |
+| `edit_server` | personalizzare il server: nome, icona, banner, numero di posti |
+| `reserved_slot` | entrare quando restano solo posti riservati |
 | `*` | tutti i permessi, compresi quelli aggiunti in seguito |
 
 - **Diventare amministratore**: la chiave di privilegio del primo avvio. Per dare un ruolo a un'altra persona: Admin Node → *Chiavi e importazione/esportazione*, oppure `riftcom-server token <ruolo>`,
@@ -198,7 +207,7 @@ permessi che possiedi tu stesso. Il server decide tutto: l'interfaccia gli invia
 
 ### Admin Node (nel client)
 
-La voce **Admin Node** appare solo per chi ha `manage_channels` (scheda *Canali*), `manage_groups` (scheda *Ruoli e permessi*), `ban` (scheda *Bannati*), `edit_welcome` (scheda *Messaggio di benvenuto*). Per aggiungere un canale senza aprirlo: **clic destro** nell'elenco dei canali → «Nuovo canale…», oppure su un canale → «Aggiungi un sottocanale…» (`manage_channels`).
+La voce **Admin Node** appare solo per chi ha `manage_channels` (scheda *Canali*), `manage_groups` (scheda *Ruoli e permessi*), `ban` (scheda *Bannati*), `edit_welcome` (scheda *Messaggio di benvenuto*), `edit_server` (scheda *Server*). Per aggiungere un canale senza aprirlo: **clic destro** nell'elenco dei canali → «Nuovo canale…», oppure su un canale → «Aggiungi un sottocanale…» (`manage_channels`).
 - **Canali**: creare (alla radice o sotto un altro canale, fino a 8 livelli), rinominare, impostare posti e bitrate, spostare su / giù, annidare sotto un canale o estrarre, eliminare, scegliere il **canale di arrivo**,
   riservare a dei ruoli, impostare o rimuovere una password. Le password dei canali sono **memorizzate sotto forma di hash**: nessuno può rileggerle, nemmeno un amministratore. Il numero di un canale eliminato non viene mai riutilizzato.
   Non si può eliminare il canale di arrivo né un canale che ha sottocanali; eliminando un canale, i suoi occupanti vengono mandati nel canale di arrivo.
@@ -206,6 +215,7 @@ La voce **Admin Node** appare solo per chi ha `manage_channels` (scheda *Canali*
 - **Ban**: elenco (nickname, motivo, autore, data) e «Revoca il ban».
 - **Chiavi e importazione/esportazione**: creare una chiave di privilegio per un ruolo; esportare o importare l'elenco dei canali in JSON (vedi sotto).
 - **Messaggio di benvenuto** (`edit_welcome`): testo mostrato a ogni persona alla connessione, nella chat o in una finestra da chiudere. `{pseudo}` viene sostituito dal nickname della persona; un testo vuoto rimuove il messaggio. 880 byte al massimo. Non viene mostrato di nuovo dopo una riconnessione automatica.
+- **Server** (`edit_server`): il **nome**, l'**icona** e il **banner** che vedono le persone connesse, e il numero di **posti** (da 2 a 512). Alcuni posti possono essere **riservati**: quando restano solo quelli, entrano solo i ruoli con `reserved_slot`. Una doppia connessione e una chiave API occupano un posto ciascuna; ridurre il numero di posti non espelle nessuno. Le immagini vengono ridotte prima dell'invio. Il banner può aprire una pagina web: il suo indirizzo viene mostrato per intero e confermato prima.
 
 ### Moderazione: spostare e silenziare
 
@@ -223,11 +233,13 @@ Cartella dei dati: `%APPDATA%\Riftcom Server` (installazione dell'applicazione) 
   Ogni campo sconosciuto viene rifiutato per individuare i refusi; una password scritta in chiaro a mano viene comunque accettata e sottoposta a hash al primo salvataggio dell'applicazione.
 - `riftcom_groups.json` — ruoli, priorità, permessi (modificabili dall'Admin Node).
 - `riftcom_welcome.json` — messaggio di benvenuto (modificabile dall'Admin Node).
+- `riftcom_profile.json`, `riftcom_icon.img`, `riftcom_banner.img` — nome, posti, link e immagini del server (modificabili dall'Admin Node).
 - `riftcom_identities.json` — chi ha quali ruoli, nickname imposti, ban. Può essere modificato **mentre il server è in esecuzione**: viene riletto a ogni modifica, le persone connesse vengono aggiornate subito
   e un JSON non valido lascia lo stato precedente (il registro lo segnala).
 - `riftcom_tokens.json` — chiavi di privilegio in sospeso (mai memorizzate in chiaro).
 - `server_settings.json` — porta, password del server (**in chiaro**: non condividerla).
 - `logs\riftcom_server.log` — il registro del server dell'applicazione, con la data (UTC) su ogni riga. Vedi «Registri» più sotto.
+- `servers\2`, `servers\3`… — gli altri server dell'applicazione, con gli stessi file in ogni cartella. Un server rimosso è conservato in `servers\removed-…`.
 
 ### Registri
 
@@ -356,7 +368,7 @@ I colori di stato (verde connesso, ambra avviso, rosso errore) mantengono il lor
 |---|---|---|
 | `identity.key` | `%APPDATA%\Riftcom` (client) | la tua identità e i tuoi ruoli. **Non condividerla mai.** Per cambiare PC, copiala. |
 | `riftcom_server.key` | cartella dei dati del server | l'identità del server: senza di essa, ogni client vede un'**impronta digitale diversa** e le identità (ruoli, ban) non vengono più riconosciute. **Fanne una copia, non condividerla mai.** |
-| `riftcom_channels.json`, `riftcom_groups.json`, `riftcom_identities.json`, `riftcom_welcome.json` | cartella dei dati del server | canali, ruoli, chi ha cosa, ban, messaggio di benvenuto. |
+| `riftcom_channels.json`, `riftcom_groups.json`, `riftcom_identities.json`, `riftcom_welcome.json`, `riftcom_profile.json`, `riftcom_icon.img`, `riftcom_banner.img` | cartella dei dati del server | canali, ruoli, chi ha cosa, ban, messaggio di benvenuto, nome e immagini del server. |
 | `riftcom_api_<nome>_<…>.key` | cartella dei dati del server | identità di ogni chiave API dell'applicazione server (porta con sé il suo ruolo: è segreta; viene eliminata quando la chiave viene rimossa). `riftcom_api.key` è quella usata da `riftcom-ctl` / `riftcom-api` autonomo. |
 | `settings.json`, `known_servers.txt`, `volumes.json`, `sounds\`, `soundboard.json`, `soundboard\` | `%APPDATA%\Riftcom` (client) | impostazioni, impronte digitali attendibili e volume scelto per ogni persona; suoni personali; griglia e suoni del soundboard. Nessuna password vi è memorizzata. |
 

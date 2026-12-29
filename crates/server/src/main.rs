@@ -134,6 +134,7 @@ fn main() -> std::io::Result<()> {
             tokens_path: Some(files.tokens.clone()),
             channels_path: Some(files.channels.clone()),
             welcome_path: Some(files.groups.with_file_name("riftcom_welcome.json")), // à côté du fichier des rôles
+            profile_path: Some(files.groups.with_file_name(riftcom_server::branding::PROFILE_FILE)),
             groups_path: Some(files.groups.clone()),
             next_channel_id: Some(chans_cfg.next_id),
             ..Config::default()

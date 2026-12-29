@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
-use riftcom_protocol::{avatar_hash, BanEntry, sniff_image, AvatarHash, ChannelInfo, Control, GroupInfo, UserInfo, NO_PARENT};
+use riftcom_protocol::{avatar_hash, ServerProfile, BanEntry, sniff_image, AvatarHash, ChannelInfo, Control, GroupInfo, UserInfo, NO_PARENT};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChatMessage {
@@ -59,6 +59,8 @@ pub enum Event {
     BansChanged,
     /// Quelqu'un a modifié le message d'arrivée (reçu seulement si j'ai « edit_welcome »).
     WelcomeChanged,
+    /// Le serveur a changé de nom, d'icône, de bannière ou de nombre de places.
+    ServerProfileChanged,
     /// Le serveur t'a exclu ; `banned` : définitivement. La session est terminée.
     Kicked { reason: String, banned: bool },
 }
@@ -79,6 +81,8 @@ pub struct ServerState {
     pub server_version: String,
     /// Message d'arrivée : (dans une fenêtre ?, texte). `None` : serveur qui ne connaît pas cette fonction (avant 0.30.0).
     pub welcome: Option<(bool, String)>,
+    /// Présentation du serveur ; `None` : serveur antérieur à la 0.33.0.
+    pub server_profile: Option<ServerProfile>,
     /// Permissions de chaque rôle (reçues seulement si j'ai « manage_groups »).
     pub group_perms: BTreeMap<String, Vec<String>>,
     /// Rôles autorisés dans chaque salon réservé (reçus seulement si j'ai « manage_channels »).
@@ -224,6 +228,13 @@ impl ServerState {
                 self.welcome = Some((popup, text));
                 self.synced.then_some(Event::WelcomeChanged)
             }
+            Control::ServerProfile(mut p) => {
+                // Texte venu du serveur : revérifié avant d'être affiché ou ouvert.
+                p.name = riftcom_protocol::sanitize_server_name(&p.name).unwrap_or_default();
+                p.link = riftcom_protocol::sanitize_server_link(&p.link).unwrap_or_default();
+                self.server_profile = Some(p);
+                self.synced.then_some(Event::ServerProfileChanged)
+            }
             Control::ServerInfo { version } => {
                 self.server_version = version;
                 None
@@ -288,7 +299,7 @@ impl ServerState {
             }
             Control::AvatarData { hash, size } => {
                 let size = size as usize;
-                self.incoming_avatar = (size > 0 && size <= riftcom_protocol::MAX_AVATAR).then(|| (hash, size, Vec::with_capacity(size)));
+                self.incoming_avatar = (size > 0 && size <= riftcom_protocol::MAX_BANNER).then(|| (hash, size, Vec::with_capacity(size)));
                 None
             }
             Control::AvatarChunk { data } => {
@@ -314,6 +325,8 @@ impl ServerState {
             // Messages réservés au sens client -> serveur.
             Control::TokenCreate { .. }
             | Control::SetWelcome { .. }
+            | Control::SetServerProfile { .. }
+            | Control::ServerImageUpload { .. }
             | Control::ChannelsExportRequest { .. }
             | Control::ChannelsImportBegin { .. }
             | Control::SetChannel { .. }

@@ -79,6 +79,12 @@ Au quotidien : icône près de l'horloge, clic gauche = fenêtre, clic droit = O
 (« Quitter » le fait : les utilisateurs sont alors déconnectés). Changer le port ou le mot de passe se fait dans le tableau de bord (Réglages, Appliquer) : le serveur
 redémarre, les clients se reconnectent tout seuls, et si le nouveau port ne peut pas démarrer l'ancien réglage est conservé.
 
+### Plusieurs serveurs sur le même ordinateur
+
+Dans l'application serveur, *Nouveau serveur* en ajoute un, avec son nom et son port UDP. Chacun a son mot de passe, ses places, ses salons, ses rôles, ses bannis, son journal et sa clé de privilège : être administrateur ou banni sur l'un ne change rien sur l'autre. Tu peux partir des salons et des rôles d'un serveur existant ; les personnes et leurs rôles ne sont pas copiés.
+
+Chaque serveur se règle, s'arrête et démarre séparément. Pense à rediriger **chaque port UDP** sur ta box. *Retirer ce serveur…* le fait disparaître de l'application, mais garde son dossier. La mise à jour concerne tous les serveurs à la fois.
+
 ### Se connecter avec le client
 
 1. Installe **Riftcom**, lance-le, et autorise l'accès au micro si Windows le demande (Paramètres > Confidentialité > Microphone > « Autoriser les applications de bureau »).
@@ -157,6 +163,7 @@ Un **serveur préféré** (étoile) peut être rejoint automatiquement au lancem
 - **Ajouter un serveur depuis la connexion directe** : sur l'écran de connexion, le bouton *Enregistrer ce serveur dans le Server Hub…* ouvre le Hub avec le formulaire déjà rempli (adresse, pseudo, mot de passe saisi).
   Rien n'est enregistré tant que tu ne valides pas ; le mot de passe, si tu le gardes, va dans le coffre de Windows.
 - **Changer de serveur depuis le Hub** : « Se connecter » est disponible même si tu es déjà connecté ailleurs. Riftcom te prévient que cela te déconnectera du serveur actuel, puis change en un geste.
+- **Nom et icône** : le Hub, les onglets et la liste des salons montrent ceux du serveur, même hors connexion pour le Hub. Si tu donnes toi-même un nom à un serveur, c'est le tien qui s'affiche. La bannière se masque dans les Réglages.
 
 ### Zone de notifications
 
@@ -186,6 +193,8 @@ des permissions que l'on possède soi-même. Le serveur décide de tout : l'inte
 | `edit_welcome` | modifier le message d'arrivée |
 | `soundboard` | utiliser le soundboard : afficher son menu et envoyer des sons |
 | `double_connection` | ouvrir une deuxième connexion au même serveur, dans un autre onglet |
+| `edit_server` | personnaliser le serveur : nom, icône, bannière, nombre de places |
+| `reserved_slot` | entrer quand il ne reste que des places réservées |
 | `*` | toutes les permissions, y compris celles qui seront ajoutées plus tard |
 
 - **Devenir administrateur** : la clé de privilège du premier démarrage. Pour donner un rôle à quelqu'un d'autre : Admin Node → *Clés et import/export*, ou `riftcom-server token <rôle>`,
@@ -198,7 +207,7 @@ des permissions que l'on possède soi-même. Le serveur décide de tout : l'inte
 
 ### Admin Node (dans le client)
 
-L'entrée **Admin Node** n'apparaît que pour qui possède `manage_channels` (onglet *Salons*), `manage_groups` (onglet *Rôles et permissions*), `ban` (onglet *Bannis*), `edit_welcome` (onglet *Message d'arrivée*). Pour ajouter un salon sans l'ouvrir : **clic droit** dans la liste des salons → « Nouveau salon… », ou sur un salon → « Ajouter un sous-salon… » (`manage_channels`).
+L'entrée **Admin Node** n'apparaît que pour qui possède `manage_channels` (onglet *Salons*), `manage_groups` (onglet *Rôles et permissions*), `ban` (onglet *Bannis*), `edit_welcome` (onglet *Message d'arrivée*), `edit_server` (onglet *Serveur*). Pour ajouter un salon sans l'ouvrir : **clic droit** dans la liste des salons → « Nouveau salon… », ou sur un salon → « Ajouter un sous-salon… » (`manage_channels`).
 - **Salons** : créer (à la racine ou sous un autre salon, jusqu'à 8 niveaux), renommer, régler places et débit, monter / descendre, ranger sous un salon ou en sortir, supprimer, choisir le **salon d'arrivée**,
   réserver à des rôles, définir ou retirer un mot de passe. Les mots de passe de salon sont **enregistrés hachés** : personne ne peut les relire, pas même un administrateur. Un numéro de salon supprimé n'est jamais réutilisé.
   On ne supprime pas le salon d'arrivée, ni un salon qui a des sous-salons ; supprimer un salon renvoie ses occupants au salon d'arrivée.
@@ -206,6 +215,7 @@ L'entrée **Admin Node** n'apparaît que pour qui possède `manage_channels` (on
 - **Bannis** : liste (pseudo, motif, auteur, date) et « Lever le ban ».
 - **Clés et import/export** : créer une clé de privilège pour un rôle ; exporter ou importer la liste des salons au format JSON (voir plus bas).
 - **Message d'arrivée** (`edit_welcome`) : texte montré à chaque personne à sa connexion, dans le chat ou dans une fenêtre à fermer. `{pseudo}` y est remplacé par le pseudo de la personne ; un texte vide retire le message. 880 octets au plus. Il n'est pas remontré après une reconnexion automatique.
+- **Serveur** (`edit_server`) : le **nom**, l'**icône** et la **bannière** que voient les personnes connectées, et le nombre de **places** (2 à 512). Des places peuvent être **réservées** : quand il ne reste qu'elles, seuls les rôles qui ont `reserved_slot` entrent. Une connexion en double et une clé d'API occupent chacune une place ; baisser le nombre de places n'exclut personne. Les images sont réduites avant l'envoi. La bannière peut ouvrir une page web : son adresse est montrée en entier et confirmée avant.
 
 ### Modération : déplacer et réduire au silence
 
@@ -223,11 +233,13 @@ Dossier de données : `%APPDATA%\Riftcom Server` (installation par application) 
   Tout champ inconnu est refusé pour signaler les fautes de frappe ; un mot de passe écrit en clair à la main reste accepté et est haché au premier enregistrement fait par l'application.
 - `riftcom_groups.json` — rôles, priorités, permissions (modifiables depuis l'Admin Node).
 - `riftcom_welcome.json` — message d'arrivée (modifiable depuis l'Admin Node).
+- `riftcom_profile.json`, `riftcom_icon.img`, `riftcom_banner.img` — nom, places, lien et images du serveur (modifiables depuis l'Admin Node).
 - `riftcom_identities.json` — qui a quels rôles, pseudos imposés, bans. Il peut être édité **pendant que le serveur tourne** : il est relu à chaque modification, les personnes connectées sont mises à jour tout de suite,
   et un JSON invalide laisse l'ancien état en place (le journal le signale).
 - `riftcom_tokens.json` — clés de privilège en attente (jamais stockées en clair).
 - `server_settings.json` — port, mot de passe du serveur (**en clair** : ne le partage pas).
 - `logs\riftcom_server.log` — le journal du serveur de l'application, avec la date (UTC) de chaque ligne. Voir « Journaux » ci-dessous.
+- `servers\2`, `servers\3`… — les autres serveurs de l'application, avec les mêmes fichiers dans chaque dossier. Un serveur retiré est gardé dans `servers\removed-…`.
 
 ### Journaux
 
@@ -356,7 +368,7 @@ Les couleurs d'état (vert connecté, ambre attention, rouge erreur) gardent leu
 |---|---|---|
 | `identity.key` | `%APPDATA%\Riftcom` (client) | ton identité et tes rôles. **Ne la partage jamais.** Pour changer de PC, copie-la. |
 | `riftcom_server.key` | dossier de données du serveur | l'identité du serveur : sans elle, tous les clients voient une **empreinte différente** et les identités (rôles, bans) ne sont plus reconnues. **À sauvegarder, à ne jamais partager.** |
-| `riftcom_channels.json`, `riftcom_groups.json`, `riftcom_identities.json`, `riftcom_welcome.json` | dossier de données du serveur | salons, rôles, qui a quoi, bans, message d'arrivée. |
+| `riftcom_channels.json`, `riftcom_groups.json`, `riftcom_identities.json`, `riftcom_welcome.json`, `riftcom_profile.json`, `riftcom_icon.img`, `riftcom_banner.img` | dossier de données du serveur | salons, rôles, qui a quoi, bans, message d'arrivée, nom et images du serveur. |
 | `riftcom_api_<nom>_<…>.key` | dossier de données du serveur | identité de chaque clé d'API de l'application serveur (porte son rôle : secrète ; supprimée quand la clé est retirée). `riftcom_api.key` est celle de `riftcom-ctl` / `riftcom-api` autonome. |
 | `settings.json`, `known_servers.txt`, `volumes.json`, `sounds\`, `soundboard.json`, `soundboard\` | `%APPDATA%\Riftcom` (client) | réglages, empreintes de confiance et volume choisi pour chaque personne ; sons personnels ; grille et sons du soundboard. Aucun mot de passe n'y figure. |
 

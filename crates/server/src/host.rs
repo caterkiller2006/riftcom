@@ -18,6 +18,10 @@ pub const DEFAULT_PORT: u16 = 9987;
 pub const MIN_PORT: u16 = 1024;
 /// Nom de la règle de pare-feu gérée par l'application.
 pub const FIREWALL_RULE: &str = "Riftcom Server (UDP)";
+/// Nom de la règle de pare-feu d'un serveur : chacun a la sienne, le premier garde celle d'avant.
+pub fn firewall_rule(id: u32) -> String {
+    if id == 1 { FIREWALL_RULE.into() } else { format!("Riftcom Server {id} (UDP)") }
+}
 /// Nom de la règle créée par OpenVox, l'ancien nom du projet : retirée quand la nouvelle est créée.
 pub const LEGACY_FIREWALL_RULE: &str = "OpenVox Server (UDP)";
 const SETTINGS_FILE: &str = "server_settings.json";
@@ -38,11 +42,13 @@ pub struct HostSettings {
     pub firewall_port: Option<u16>,
     /// Langue de l'interface : « auto » (langue du système) ou un code (« fr », « en »…).
     pub language: String,
+    /// Démarrer ce serveur en même temps que l'application.
+    pub start_with_app: bool,
 }
 
 impl Default for HostSettings {
     fn default() -> Self {
-        Self { setup_done: false, port: DEFAULT_PORT, password: None, log_chat: false, autostart: true, firewall_port: None, language: "auto".into() }
+        Self { setup_done: false, port: DEFAULT_PORT, password: None, log_chat: false, autostart: true, firewall_port: None, language: "auto".into(), start_with_app: true }
     }
 }
 
@@ -85,7 +91,7 @@ pub fn validate_port(port: u16) -> Result<(), String> {
     Ok(())
 }
 
-/// Dossier des fichiers du serveur : `%APPDATA%\Riftcom Server` sous Windows, `~/.config/riftcom-server` ailleurs.
+/// Dossier des fichiers du premier serveur (les suivants sont dans son sous-dossier `servers`) : `%APPDATA%\Riftcom Server` sous Windows, `~/.config/riftcom-server` ailleurs.
 pub fn default_data_dir() -> PathBuf {
     if let Some(a) = std::env::var_os("APPDATA") {
         return PathBuf::from(a).join("Riftcom Server");
@@ -195,6 +201,7 @@ pub async fn start(dir: &Path, s: &HostSettings) -> io::Result<Running> {
         channels_path: Some(channels_path),
         groups_path: Some(groups_path),
         welcome_path: Some(dir.join("riftcom_welcome.json")),
+        profile_path: Some(dir.join(crate::branding::PROFILE_FILE)),
         next_channel_id: Some(chans.next_id),
         ..Config::default()
     };
@@ -211,13 +218,13 @@ pub async fn start(dir: &Path, s: &HostSettings) -> io::Result<Running> {
     let connected = server.connected_counter();
     crate::log_line(&format!("Riftcom {} (protocole {}) écoute sur {addr}", env!("CARGO_PKG_VERSION"), riftcom_protocol::frame::VERSION));
     crate::log_line(&format!("Empreinte du serveur : {fingerprint}"));
-    let task = tokio::spawn(async move {
+    let task = tokio::spawn(crate::logging_as(crate::log_server(), async move {
         let r = server.run().await;
         if let Err(e) = &r {
             crate::log_line(&format!("ERREUR : le serveur s'est arrêté : {e}"));
         }
         r
-    });
+    }));
     Ok(Running { addr, fingerprint, admin_token, started_at: crate::unix_now(), connected, task })
 }
 
@@ -239,12 +246,12 @@ pub fn role_names(dir: &Path) -> Vec<(String, String)> {
 
 /// Arguments de `netsh` pour créer la règle de pare-feu (entrée UDP sur ce port), ou la déplacer si elle existe déjà.
 /// Aucune commande intermédiaire (ni PowerShell, ni script encodé) : un seul programme de Windows, avec des arguments lisibles.
-pub fn firewall_netsh_args(port: u16, rule_exists: bool) -> Vec<String> {
+pub fn firewall_netsh_args(rule: &str, port: u16, rule_exists: bool) -> Vec<String> {
     let mut a: Vec<String> = vec!["advfirewall".into(), "firewall".into()];
     if rule_exists {
-        a.extend(["set".into(), "rule".into(), format!("name={FIREWALL_RULE}"), "new".into(), format!("localport={port}"), "protocol=UDP".into(), "enable=yes".into()]);
+        a.extend(["set".into(), "rule".into(), format!("name={rule}"), "new".into(), format!("localport={port}"), "protocol=UDP".into(), "enable=yes".into()]);
     } else {
-        a.extend(["add".into(), "rule".into(), format!("name={FIREWALL_RULE}"), "dir=in".into(), "action=allow".into(), "protocol=UDP".into(), format!("localport={port}"), "profile=any".into()]);
+        a.extend(["add".into(), "rule".into(), format!("name={rule}"), "dir=in".into(), "action=allow".into(), "protocol=UDP".into(), format!("localport={port}"), "profile=any".into()]);
     }
     a
 }
@@ -261,12 +268,12 @@ pub fn legacy_firewall_remove_args() -> Vec<String> {
 
 /// Programme et paramètres de l'unique commande élevée qui crée la règle et, s'il en reste une, retire celle d'OpenVox
 /// (une seule demande d'autorisation à l'utilisateur).
-pub fn firewall_elevated_command(port: u16, rule_exists: bool, legacy_present: bool) -> (&'static str, String) {
-    let add = format!("netsh {}", command_line(&firewall_netsh_args(port, rule_exists)));
+pub fn firewall_elevated_command(rule: &str, port: u16, rule_exists: bool, legacy_present: bool) -> (&'static str, String) {
+    let add = format!("netsh {}", command_line(&firewall_netsh_args(rule, port, rule_exists)));
     if legacy_present {
         ("cmd", format!("/c {add} & netsh {}", command_line(&legacy_firewall_remove_args())))
     } else {
-        ("netsh", command_line(&firewall_netsh_args(port, rule_exists)))
+        ("netsh", command_line(&firewall_netsh_args(rule, port, rule_exists)))
     }
 }
 
@@ -362,10 +369,6 @@ mod win {
     }
 }
 
-fn firewall_show() -> (bool, String) {
-    firewall_show_rule(FIREWALL_RULE)
-}
-
 fn firewall_show_rule(rule: &str) -> (bool, String) {
     let mut cmd = std::process::Command::new("netsh");
     cmd.args(["advfirewall", "firewall", "show", "rule"]);
@@ -385,11 +388,11 @@ fn firewall_show_rule(rule: &str) -> (bool, String) {
 }
 
 /// Le pare-feu laisse-t-il déjà entrer l'UDP sur ce port ? (lecture seule : ne demande aucun droit)
-pub fn firewall_is_open(port: u16) -> bool {
+pub fn firewall_is_open(id: u32, port: u16) -> bool {
     if !cfg!(windows) {
         return false;
     }
-    let (ok, out) = firewall_show();
+    let (ok, out) = firewall_show_rule(&firewall_rule(id));
     let open = firewall_rule_matches(&out, port);
     if !open {
         // Une seule fois par lancement : de quoi comprendre dans le journal ce que netsh a répondu.
@@ -403,22 +406,23 @@ pub fn firewall_is_open(port: u16) -> bool {
 }
 
 /// Crée (ou déplace) la règle de pare-feu : Windows demande une fois l'autorisation d'administrateur.
-pub fn open_firewall(port: u16) -> Result<(), String> {
+pub fn open_firewall(id: u32, port: u16) -> Result<(), String> {
     #[cfg(not(windows))]
     {
-        let _ = port;
+        let _ = (id, port);
         Err("Le pare-feu Windows n'est géré que sous Windows.".into())
     }
     #[cfg(windows)]
     {
-        let exists = firewall_show().0;
+        let rule = firewall_rule(id);
+        let exists = firewall_show_rule(&rule).0;
         let legacy = firewall_show_rule(LEGACY_FIREWALL_RULE).0; // règle d'OpenVox : retirée au passage
-        let (program, params) = firewall_elevated_command(port, exists, legacy);
+        let (program, params) = firewall_elevated_command(&rule, port, exists, legacy);
         win::run_elevated(program, &params)
             .map_err(|e| format!("La règle de pare-feu n'a pas pu être créée ({e}). Ouvre à la main le port UDP {port} dans le pare-feu Windows."))?;
         // L'élévation passe par un autre processus : on relit la règle (le temps que l'utilisateur réponde à Windows).
         for _ in 0..60 {
-            if firewall_is_open(port) {
+            if firewall_is_open(id, port) {
                 return Ok(());
             }
             std::thread::sleep(std::time::Duration::from_millis(500));
@@ -459,6 +463,14 @@ pub fn set_autostart(exe: &Path, on: bool) -> Result<(), String> {
 /// Ce que l'application affiche.
 #[derive(Debug, Clone, Serialize)]
 pub struct Status {
+    /// 1 : le premier serveur ; les suivants ont été ajoutés dans l'application.
+    pub id: u32,
+    /// Nom donné dans l'Admin Node (peut être vide).
+    pub name: String,
+    /// Empreinte de l'icône, ou vide : l'interface ne la redemande que si elle change.
+    pub icon: String,
+    pub slots: u16,
+    pub start_with_app: bool,
     pub setup_done: bool,
     pub running: bool,
     pub port: u16,
@@ -483,10 +495,15 @@ pub struct Change {
     pub port: u16,
     pub password: Option<String>,
     pub log_chat: bool,
-    pub autostart: bool,
+    /// Lancer l'application avec Windows ; absent : ne pas y toucher.
+    #[serde(default)]
+    pub autostart: Option<bool>,
+    #[serde(default)]
+    pub start_with_app: Option<bool>,
 }
 
 pub struct Controller {
+    pub id: u32,
     pub dir: PathBuf,
     pub settings: HostSettings,
     running: Option<Running>,
@@ -498,22 +515,33 @@ pub struct Controller {
 impl Controller {
     pub fn new(dir: PathBuf) -> Self {
         let imported = import_legacy_any(&dir);
+        Self { imported, ..Self::with_id(1, dir) }
+    }
+
+    /// Un serveur ajouté dans l'application : rien d'ancien à reprendre.
+    pub fn with_id(id: u32, dir: PathBuf) -> Self {
         let settings = HostSettings::load(&dir);
-        Self { dir, settings, running: None, admin_token: None, error: None, imported }
+        Self { id, dir, settings, running: None, admin_token: None, error: None, imported: 0 }
     }
 
     /// Démarre le serveur si l'assistant a déjà été terminé (sinon il attend l'assistant).
     pub async fn boot(&mut self) {
-        if self.settings.setup_done {
+        if self.settings.setup_done && self.settings.start_with_app {
             self.restart_current().await;
         }
+    }
+
+    /// Bouton « Démarrer ».
+    pub async fn start_now(&mut self) -> Result<(), String> {
+        self.restart_current().await;
+        self.error.clone().map_or(Ok(()), Err)
     }
 
     async fn restart_current(&mut self) {
         if let Some(r) = self.running.take() {
             r.stop().await;
         }
-        match start(&self.dir, &self.settings).await {
+        match crate::logging_as(self.id, start(&self.dir, &self.settings)).await {
             Ok(r) => {
                 if r.admin_token.is_some() {
                     self.admin_token = r.admin_token.clone();
@@ -531,10 +559,12 @@ impl Controller {
     /// `firewall` : crée la règle pour ce port (injectée pour les tests).
     pub async fn apply(&mut self, change: Change, firewall: impl Fn(u16) -> Result<(), String>, autostart: impl Fn(bool) -> Result<(), String>) -> Result<String, String> {
         let old = self.settings.clone();
+        let was_running = self.running.is_some();
         let mut new = old.clone();
         new.port = change.port;
         new.log_chat = change.log_chat;
-        new.autostart = change.autostart;
+        new.autostart = change.autostart.unwrap_or(old.autostart);
+        new.start_with_app = change.start_with_app.unwrap_or(old.start_with_app);
         match change.password {
             None => {}
             Some(p) if p.is_empty() => new.password = None,
@@ -559,13 +589,13 @@ impl Controller {
         if let Some(err) = self.error.clone() {
             // Retour en arrière : l'ancien réglage (s'il y en avait un) reprend la main.
             self.settings = old;
-            if self.settings.setup_done {
+            if self.settings.setup_done && was_running {
                 self.restart_current().await;
                 self.error = Some(format!("{err} L'ancien réglage a été conservé."));
             }
             return Err(self.error.clone().unwrap_or(err));
         }
-        if let Err(e) = autostart(self.settings.autostart) {
+        if let Some(Err(e)) = change.autostart.map(autostart) {
             notes.push(e);
         }
         self.settings.save(&self.dir).map_err(|e| format!("Réglages non enregistrés : {e}"))?;
@@ -584,8 +614,25 @@ impl Controller {
         let _ = self.settings.save(&self.dir);
     }
 
+    pub fn set_autostart_pref(&mut self, on: bool) {
+        self.settings.autostart = on;
+        let _ = self.settings.save(&self.dir);
+    }
+
+    /// Démarrer (ou non) ce serveur avec l'application : pris en compte sans redémarrage.
+    pub fn set_start_with_app(&mut self, on: bool) {
+        self.settings.start_with_app = on;
+        let _ = self.settings.save(&self.dir);
+    }
+
     pub fn status(&self) -> Status {
+        let look = crate::branding::Branding::load(&self.dir.join(crate::branding::PROFILE_FILE));
         Status {
+            id: self.id,
+            icon: look.icon.as_deref().map(|d| riftcom_protocol::avatar_hash(d).iter().map(|b| format!("{b:02x}")).collect()).unwrap_or_default(),
+            name: look.file.name,
+            slots: look.file.slots,
+            start_with_app: self.settings.start_with_app,
             setup_done: self.settings.setup_done,
             running: self.running.as_ref().is_some_and(|r| !r.has_stopped()),
             port: self.settings.port,
@@ -608,6 +655,7 @@ impl Controller {
         if let Some(r) = self.running.take() {
             r.stop().await;
         }
+        self.error = None;
     }
 }
 
@@ -641,10 +689,10 @@ mod tests {
 
     #[test]
     fn system_commands_are_plain_netsh_arguments() {
-        let add = command_line(&firewall_netsh_args(9999, false));
+        let add = command_line(&firewall_netsh_args(FIREWALL_RULE, 9999, false));
         assert!(add.starts_with("advfirewall firewall add rule") && add.contains("localport=9999") && add.contains("protocol=UDP") && add.contains("dir=in"), "{add}");
         assert!(add.contains(&format!("name=\"{FIREWALL_RULE}\"")), "le nom de la règle contient une espace : valeur entre guillemets ({add})");
-        let mv = command_line(&firewall_netsh_args(9988, true));
+        let mv = command_line(&firewall_netsh_args(FIREWALL_RULE, 9988, true));
         assert!(mv.contains(" set rule ") && mv.contains("new localport=9988"), "{mv}");
         assert!(command_line(&firewall_remove_args()).contains("delete rule"));
         for c in [&add, &mv] {
@@ -655,10 +703,10 @@ mod tests {
 
     #[test]
     fn the_elevated_firewall_command_also_removes_the_old_openvox_rule_in_one_prompt() {
-        let (prog, params) = firewall_elevated_command(9999, false, false);
+        let (prog, params) = firewall_elevated_command(FIREWALL_RULE, 9999, false, false);
         assert_eq!(prog, "netsh");
         assert!(params.starts_with("advfirewall firewall add rule") && !params.contains("OpenVox"));
-        let (prog, params) = firewall_elevated_command(9999, true, true);
+        let (prog, params) = firewall_elevated_command(FIREWALL_RULE, 9999, true, true);
         assert_eq!(prog, "cmd");
         assert!(params.starts_with("/c netsh advfirewall firewall set rule name=\"Riftcom Server (UDP)\""), "{params}");
         assert!(params.ends_with("& netsh advfirewall firewall delete rule name=\"OpenVox Server (UDP)\""), "{params}");
@@ -740,34 +788,34 @@ mod tests {
         };
         let ok_auto = |_: bool| Ok(());
         // Assistant : port + mot de passe ; mot de passe trop court refusé.
-        let bad = Change { port: 40_200, password: Some("ab".into()), log_chat: false, autostart: true };
+        let bad = Change { port: 40_200, password: Some("ab".into()), log_chat: false, autostart: Some(true), start_with_app: None };
         assert!(c.apply(bad, fw, ok_auto).await.is_err());
         assert!(!c.status().setup_done, "un assistant refusé ne change rien");
-        let first = Change { port: 40_200, password: Some("secret1".into()), log_chat: false, autostart: true };
+        let first = Change { port: 40_200, password: Some("secret1".into()), log_chat: false, autostart: Some(true), start_with_app: None };
         c.apply(first, fw, ok_auto).await.unwrap();
         let st = c.status();
         assert!(st.setup_done && st.running && st.port == 40_200 && st.has_password && st.admin_token.is_some());
         assert_eq!(asked.load(Ordering::SeqCst), 40_200, "le pare-feu est demandé au premier lancement");
         assert_eq!(HostSettings::load(&d).port, 40_200);
         // Changement de port : redémarrage sur le nouveau, pare-feu redemandé, mot de passe conservé.
-        let r = Change { port: 40_201, password: None, log_chat: false, autostart: true };
+        let r = Change { port: 40_201, password: None, log_chat: false, autostart: Some(true), start_with_app: None };
         c.apply(r, fw, ok_auto).await.unwrap();
         assert!(c.status().running && c.status().port == 40_201 && c.status().has_password);
         assert_eq!(asked.load(Ordering::SeqCst), 40_201);
         // Pare-feu refusé : le serveur démarre quand même, l'utilisateur est prévenu.
         let denied = |_: u16| Err("refusé".to_string());
-        let note = c.apply(Change { port: 40_202, password: None, log_chat: false, autostart: true }, denied, ok_auto).await.unwrap();
+        let note = c.apply(Change { port: 40_202, password: None, log_chat: false, autostart: Some(true), start_with_app: None }, denied, ok_auto).await.unwrap();
         assert!(note.contains("refusé") && c.status().running && c.settings.firewall_port.is_none());
         // Port déjà pris : retour en arrière, l'ancien serveur tourne toujours.
         let blocker = tokio::net::UdpSocket::bind("0.0.0.0:40203").await.unwrap();
-        let err = c.apply(Change { port: 40_203, password: None, log_chat: false, autostart: true }, fw, ok_auto).await.unwrap_err();
+        let err = c.apply(Change { port: 40_203, password: None, log_chat: false, autostart: Some(true), start_with_app: None }, fw, ok_auto).await.unwrap_err();
         assert!(err.contains("40203") && err.contains("conservé"), "{err}");
         assert!(c.status().running && c.status().port == 40_202, "retour sur l'ancien port");
         drop(blocker);
         // Serveur ouvert (mot de passe vide) ; port bas refusé.
-        c.apply(Change { port: 40_202, password: Some(String::new()), log_chat: true, autostart: false }, fw, ok_auto).await.unwrap();
+        c.apply(Change { port: 40_202, password: Some(String::new()), log_chat: true, autostart: Some(false), start_with_app: None }, fw, ok_auto).await.unwrap();
         assert!(!c.status().has_password && c.status().log_chat);
-        assert!(c.apply(Change { port: 80, password: None, log_chat: false, autostart: true }, fw, ok_auto).await.is_err());
+        assert!(c.apply(Change { port: 80, password: None, log_chat: false, autostart: Some(true), start_with_app: None }, fw, ok_auto).await.is_err());
         c.shutdown().await;
         // Au prochain lancement, le serveur redémarre tout seul avec ces réglages.
         let mut c2 = Controller::new(d);

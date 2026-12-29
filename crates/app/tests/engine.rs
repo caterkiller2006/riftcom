@@ -66,6 +66,7 @@ fn start_server_in(secret: Option<[u8; 32]>, bind: &str, password: &str, dir: &s
         identities_path: Some(dir.join("identities.json")),
         tokens_path: Some(dir.join("tokens.json")),
         welcome_path: Some(dir.join("welcome.json")),
+        profile_path: Some(dir.join("profile.json")),
         ..Config::default()
     };
     // Le port peut mettre un instant à se libérer après l'arrêt du serveur précédent.
@@ -993,6 +994,37 @@ fn an_admin_creates_keys_and_exports_then_imports_channels_from_the_engine() {
     admin.engine.import_channels("{pas du json", false).unwrap();
     let Some(UiEvent::ChannelsImported { ok, .. }) = admin.wait(Duration::from_secs(4), |e| matches!(e, UiEvent::ChannelsImported { .. })) else { panic!() };
     assert!(!ok);
+}
+
+#[test]
+fn the_name_and_images_of_the_server_reach_the_interface_and_stay_known_offline() {
+    let srv = start_server();
+    let admin = harness("profile-admin");
+    admin.connect_trusting_with(&srv, "root", &mint(&srv, "admin"));
+    admin.wait_state(|s| s.server_profile.is_some() && s.permissions.contains(&"edit_server".to_string())).expect("modifiable");
+    assert!(admin.engine.set_server_profile("Sprint", "file:///C:/", 10, 0).is_err());
+    assert!(admin.engine.set_server_profile("Sprint", "", 10, 10).is_err());
+    assert!(admin.engine.set_server_image("icon", &riftcom_app::b64::encode(b"<svg></svg>")).is_err());
+    admin.engine.set_server_profile(" Courses sprint ", "https://exemple.org/", 32, 2).unwrap();
+    let image = |seed: u8, n: usize| [&[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A][..], &vec![seed; n]].concat();
+    admin.engine.set_server_image("icon", &riftcom_app::b64::encode(&image(1, 20_000))).unwrap();
+    admin.engine.set_server_image("banner", &riftcom_app::b64::encode(&image(2, 90_000))).unwrap();
+
+    let bob = harness("profile-bob");
+    bob.connect_trusting(&srv, "bob");
+    let st = bob.wait_state(|s| s.server_profile.as_ref().is_some_and(|p| !p.icon.is_empty() && !p.banner.is_empty())).expect("présentation reçue");
+    let p = st.server_profile.unwrap();
+    assert_eq!((p.name.as_str(), p.slots, p.reserved, bob.engine.server_link().as_str()), ("Courses sprint", 32, 2, "https://exemple.org/"));
+    let has = |h: &str| (0..300).any(|_| bob.engine.avatar_data(h).is_some() || { thread::sleep(Duration::from_millis(20)); false });
+    assert!(has(&p.icon) && has(&p.banner), "images téléchargées");
+    let known = bob.engine.known_servers();
+    assert_eq!((known[&srv.addr].name.as_str(), &known[&srv.addr].icon), ("Courses sprint", &p.icon));
+
+    // Nouvelle icône : elle remplace l'ancienne, y compris sur le disque.
+    admin.engine.set_server_image("icon", &riftcom_app::b64::encode(&image(3, 500))).unwrap();
+    let new = bob.wait_state(|s| s.server_profile.as_ref().is_some_and(|q| q.icon != p.icon)).unwrap().server_profile.unwrap();
+    assert!(has(&new.icon));
+    assert!(bob.engine.avatar_data(&p.icon).is_none(), "l'ancienne est supprimée");
 }
 
 #[test]

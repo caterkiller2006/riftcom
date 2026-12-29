@@ -3,6 +3,16 @@
 Nummerierung: `0.<Meilenstein>.<Korrektur>`. Die Nummer des Netzwerk-**Protokolls** ist unabhängig: Ein Client und ein Server verstehen sich nur, wenn sie übereinstimmt.
 Ändert sich das Protokoll, **aktualisiere zuerst den Server, dann die Clients**. Die vollständige Anleitung steht in der `README`.
 
+## 0.33.0 — Anpassung und mehrere Server (Protokoll 10, unverändert)
+
+- **Anpassung**: Gib deinem Server Namen, Symbol und Banner, im neuen Reiter *Server* des Admin Node. Alle sehen sie sofort, anstelle der Adresse.
+- **Der Client merkt sich** Symbol und Namen jedes Servers: Der Server Hub zeigt sie auch ohne Verbindung. Ändert ein Server sein Symbol, ersetzt das neue das alte.
+- **Anzahl der Plätze** von 2 bis 512 einstellbar, auf Wunsch mit reservierten Plätzen.
+- **Neue Rechte** `edit_server` (anpassen) und `reserved_slot` (reservierte Plätze nutzen). Rollen mit allen Rechten haben sie bereits.
+- **Mehrere Server** in derselben Anwendung, jeder mit eigenem Port, Passwort, eigenen Kanälen, Rollen und Sperren. Dein bisheriger Server ändert sich nicht: Er wird der erste in der Liste.
+- **Voller Server**: Ein Privilegschlüssel geht nicht mehr verloren, wenn alle Plätze belegt sind.
+- Aktualisiere zuerst den **Server**, dann die Clients. Ältere Versionen verbinden sich weiterhin, ohne die Anpassung zu sehen.
+
 ## 0.32.0 — Tabs, mehrere Server gleichzeitig (Protokoll 10, unverändert)
 
 - **Tabs**: Öffne mit der Schaltfläche **+** weitere Verbindungen, bis zu acht, zu anderen Servern oder zum selben. Jeder Tab hat seinen eigenen Kanal und Chat.

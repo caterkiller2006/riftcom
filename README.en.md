@@ -79,6 +79,12 @@ Day to day: icon next to the clock, left click = window, right click = Open / Ch
 ("Quit" does: users are then disconnected). Changing the port or password is done on the dashboard (Settings, Apply): the server
 restarts, clients reconnect by themselves, and if the new port cannot start the previous setting is kept.
 
+### Several servers on the same computer
+
+In the server application, *New server* adds one, with its own name and UDP port. Each has its own password, slots, channels, roles, bans, log and privilege key: being an administrator or banned on one changes nothing on the other. You can start from the channels and roles of an existing server; people and their roles are not copied.
+
+Each server is configured, stopped and started separately. Remember to forward **each UDP port** on your router. *Remove this server…* makes it disappear from the application but keeps its folder. Updates apply to all servers at once.
+
 ### Connect with the client
 
 1. Install **Riftcom**, start it, and allow microphone access if Windows asks (Settings > Privacy > Microphone > "Let desktop apps access your microphone").
@@ -157,6 +163,7 @@ A **favourite server** (star) can be joined automatically at launch. If the vaul
 - **Adding a server from the direct connection screen**: the *Save this server in the Server Hub…* button opens the Hub with the form already filled in (address, nickname, typed password).
   Nothing is saved until you confirm; the password, if you keep it, goes to the Windows vault.
 - **Switching server from the Hub**: "Connect" is available even when you are connected elsewhere. Riftcom warns you that it will disconnect you from the current server, then switches in one step.
+- **Name and icon**: the Hub, the tabs and the channel list show those of the server, even offline for the Hub. If you give a server your own name, yours is shown. The banner can be hidden in the Settings.
 
 ### Notification area
 
@@ -186,6 +193,8 @@ permissions you hold yourself. The server decides everything: the interface only
 | `edit_welcome` | edit the welcome message |
 | `soundboard` | use the soundboard: show its menu and send sounds |
 | `double_connection` | open a second connection to the same server, in another tab |
+| `edit_server` | customize the server: name, icon, banner, number of slots |
+| `reserved_slot` | enter when only reserved slots are left |
 | `*` | all permissions, including those added later |
 
 - **Becoming administrator**: the privilege key from the first start. To give someone else a role: Admin Node → *Keys and import/export*, or `riftcom-server token <role>`,
@@ -198,7 +207,7 @@ permissions you hold yourself. The server decides everything: the interface only
 
 ### Admin Node (in the client)
 
-The **Admin Node** entry only appears for anyone with `manage_channels` (*Channels* tab), `manage_groups` (*Roles and permissions* tab), `ban` (*Bans* tab), `edit_welcome` (*Welcome message* tab). To add a channel without opening it: **right-click** in the channel list → "New channel…", or on a channel → "Add a sub-channel…" (`manage_channels`).
+The **Admin Node** entry only appears for anyone with `manage_channels` (*Channels* tab), `manage_groups` (*Roles and permissions* tab), `ban` (*Bans* tab), `edit_welcome` (*Welcome message* tab), `edit_server` (*Server* tab). To add a channel without opening it: **right-click** in the channel list → "New channel…", or on a channel → "Add a sub-channel…" (`manage_channels`).
 - **Channels**: create (at the root or under another channel, up to 8 levels), rename, set slots and bitrate, move up / down, nest under a channel or take out, delete, choose the **arrival channel**,
   reserve for roles, set or remove a password. Channel passwords are **stored hashed**: nobody can read them back, not even an administrator. A deleted channel number is never reused.
   You cannot delete the arrival channel, nor a channel that has sub-channels; deleting a channel sends its occupants to the arrival channel.
@@ -206,6 +215,7 @@ The **Admin Node** entry only appears for anyone with `manage_channels` (*Channe
 - **Bans**: list (nickname, reason, author, date) and "Lift ban".
 - **Keys and import/export**: create a privilege key for a role; export or import the channel list as JSON (see below).
 - **Welcome message** (`edit_welcome`): text shown to everyone when they connect, in the chat or in a window to close. `{pseudo}` is replaced by the person's nickname; an empty text removes the message. 880 bytes at most. It is not shown again after an automatic reconnection.
+- **Server** (`edit_server`): the **name**, **icon** and **banner** that connected people see, and the number of **slots** (2 to 512). Some slots can be **reserved**: when only those are left, only roles with `reserved_slot` can enter. A double connection and an API key each take one slot; lowering the number of slots does not kick anyone. Images are reduced before sending. The banner can open a web page: its address is shown in full and confirmed first.
 
 ### Moderation: moving and silencing
 
@@ -223,11 +233,13 @@ Data folder: `%APPDATA%\Riftcom Server` (application install) or `C:\Riftcom\dat
   Any unknown field is refused to catch typos; a password written in clear by hand is still accepted and hashed at the application's first save.
 - `riftcom_groups.json` — roles, priorities, permissions (editable from the Admin Node).
 - `riftcom_welcome.json` — welcome message (editable from the Admin Node).
+- `riftcom_profile.json`, `riftcom_icon.img`, `riftcom_banner.img` — the server's name, slots, link and images (editable from the Admin Node).
 - `riftcom_identities.json` — who has which roles, imposed nicknames, bans. It can be edited **while the server is running**: it is re-read on every change, connected people are updated immediately,
   and invalid JSON leaves the previous state in place (the log reports it).
 - `riftcom_tokens.json` — pending privilege keys (never stored in clear).
 - `server_settings.json` — port, server password (**in clear**: do not share it).
 - `logs\riftcom_server.log` — the application server's log, with the date (UTC) on each line. See "Logs" below.
+- `servers\2`, `servers\3`… — the application's other servers, with the same files in each folder. A removed server is kept in `servers\removed-…`.
 
 ### Logs
 
@@ -356,7 +368,7 @@ The status colours (green connected, amber warning, red error) keep their meanin
 |---|---|---|
 | `identity.key` | `%APPDATA%\Riftcom` (client) | your identity and roles. **Never share it.** To change PC, copy it. |
 | `riftcom_server.key` | server data folder | the server's identity: without it, every client sees a **different fingerprint** and identities (roles, bans) are no longer recognised. **Back it up, never share it.** |
-| `riftcom_channels.json`, `riftcom_groups.json`, `riftcom_identities.json`, `riftcom_welcome.json` | server data folder | channels, roles, who has what, bans, welcome message. |
+| `riftcom_channels.json`, `riftcom_groups.json`, `riftcom_identities.json`, `riftcom_welcome.json`, `riftcom_profile.json`, `riftcom_icon.img`, `riftcom_banner.img` | server data folder | channels, roles, who has what, bans, welcome message, server name and images. |
 | `riftcom_api_<name>_<…>.key` | server data folder | identity of each API key of the server application (carries its role: secret; deleted when the key is removed). `riftcom_api.key` is the one used by `riftcom-ctl` / standalone `riftcom-api`. |
 | `settings.json`, `known_servers.txt`, `volumes.json`, `sounds\`, `soundboard.json`, `soundboard\` | `%APPDATA%\Riftcom` (client) | settings, trusted fingerprints and the volume chosen for each person; your own sounds; soundboard grid and sounds. No password is stored there. |
 

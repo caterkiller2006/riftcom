@@ -2140,6 +2140,101 @@ async fn the_welcome_message_is_shown_on_arrival_needs_a_permission_and_survives
     assert!(lea.snapshot.iter().any(|c| matches!(c, Control::Welcome { text, .. } if text.is_empty())));
 }
 
+fn profile_of(c: &Client) -> riftcom_protocol::ServerProfile {
+    c.snapshot.iter().find_map(|c| if let Control::ServerProfile(p) = c { Some(p.clone()) } else { None }).expect("présentation envoyée à la connexion")
+}
+
+async fn send_server_image(c: &mut Client, kind: u8, data: &[u8]) {
+    c.send_ctl(Control::ServerImageUpload { kind, size: data.len() as u32 }).await;
+    for chunk in data.chunks(riftcom_protocol::AVATAR_CHUNK) {
+        c.send_ctl(Control::AvatarChunk { data: chunk.to_vec() }).await;
+    }
+}
+
+#[tokio::test]
+async fn the_server_profile_needs_a_permission_reaches_everyone_and_survives_a_restart() {
+    use riftcom_protocol::{avatar_hash, IMAGE_BANNER, IMAGE_ICON, NO_AVATAR};
+    let dir = temp_dir("profile");
+    let mut cfg = config_with_roles();
+    cfg.profile_path = Some(dir.join("profile.json"));
+    let srv = start_with(cfg.clone()).await;
+    let mut bob = join(&srv, "bob", GENERAL).await;
+    let p = profile_of(&bob);
+    assert_eq!((p.name.as_str(), p.icon, p.slots, p.reserved), ("", NO_AVATAR, 512, 0));
+    let set = |name: &str, link: &str, slots, reserved| Control::SetServerProfile { name: name.into(), link: link.into(), slots, reserved };
+    bob.send_ctl(set("Pirate", "", 10, 0)).await;
+    expect_notice(&mut bob, "permission").await;
+    bob.send_ctl(Control::ServerImageUpload { kind: IMAGE_ICON, size: 100 }).await;
+    expect_notice(&mut bob, "permission").await;
+
+    let mut root = join_as(&srv, &id(1), "root", GENERAL, &mint_token(&srv, "admin")).await;
+    for (link, slots, reserved) in [("javascript:alert(1)", 10, 0), ("", 1, 0), ("", 513, 0), ("", 10, 10)] {
+        root.send_ctl(set("Sprint", link, slots, reserved)).await;
+        expect_notice(&mut root, "refusée").await;
+    }
+    root.send_ctl(set("Courses sprint", "https://exemple.org/", 32, 2)).await;
+    bob.expect_ctl(|c| matches!(c, Control::ServerProfile(p) if p.name == "Courses sprint" && p.slots == 32 && p.reserved == 2)).await.expect("diffusée");
+
+    let png = |n: usize| [&[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A][..], &(0..n).map(|i| (i * 7 + n) as u8).collect::<Vec<_>>()].concat();
+    let (icon, banner) = (png(1500), png(4000));
+    send_server_image(&mut root, IMAGE_ICON, &icon).await;
+    bob.expect_ctl(|c| matches!(c, Control::ServerProfile(p) if p.icon == avatar_hash(&icon))).await.expect("icône annoncée");
+    send_server_image(&mut root, IMAGE_BANNER, &banner).await;
+    bob.expect_ctl(|c| matches!(c, Control::ServerProfile(p) if p.banner == avatar_hash(&banner))).await.expect("bannière annoncée");
+    send_server_image(&mut root, IMAGE_ICON, &[b'x'; 200]).await;
+    expect_notice(&mut root, "PNG").await;
+    // Un avatar envoyé juste après n'est pas pris pour une image du serveur.
+    root.send_ctl(Control::AvatarUpload { size: icon.len() as u32 }).await;
+    for chunk in icon.chunks(riftcom_protocol::AVATAR_CHUNK) {
+        root.send_ctl(Control::AvatarChunk { data: chunk.to_vec() }).await;
+    }
+    bob.expect_ctl(|c| matches!(c, Control::UserAvatar { session, .. } if *session == root.session)).await.expect("avatar");
+    // L'image se télécharge comme un avatar.
+    bob.send_ctl(Control::AvatarRequest { hash: avatar_hash(&banner) }).await;
+    let mut got = Vec::new();
+    while got.len() < banner.len() {
+        if let Some(Control::AvatarChunk { data }) = bob.expect_ctl(|c| matches!(c, Control::AvatarChunk { .. })).await {
+            got.extend(data);
+        } else {
+            panic!("bannière incomplète : {} octets", got.len());
+        }
+    }
+    assert_eq!(got, banner);
+
+    // Redémarrage : tout est là. Puis l'icône se retire.
+    let again = start_with(cfg).await;
+    let max = join(&again, "max", GENERAL).await;
+    let p = profile_of(&max);
+    assert_eq!((p.name.as_str(), p.icon, p.banner, p.slots), ("Courses sprint", avatar_hash(&icon), avatar_hash(&banner), 32));
+    root.send_ctl(Control::ServerImageUpload { kind: IMAGE_ICON, size: 0 }).await;
+    bob.expect_ctl(|c| matches!(c, Control::ServerProfile(p) if p.icon == NO_AVATAR)).await.expect("icône retirée");
+}
+
+#[tokio::test]
+async fn slots_and_reserved_slots_are_enforced_without_wasting_a_key() {
+    let dir = temp_dir("slots");
+    std::fs::write(dir.join("profile.json"), r#"{"slots":3,"reserved":1}"#).unwrap();
+    let mut cfg = config_with_roles();
+    cfg.profile_path = Some(dir.join("profile.json"));
+    cfg.groups.groups.push(Group { name: "vip".into(), display: "VIP".into(), color: "#112233".into(), priority: 5, permissions: ["reserved_slot".to_string()].into() });
+    let srv = start_with(cfg).await;
+    let (ana, leo, vip) = (id(21), id(22), id(23));
+    let _a = join_as(&srv, &ana, "ana", LOBBY, "").await;
+    let l = join_as(&srv, &leo, "leo", LOBBY, "").await;
+    let full = |r: JoinResult| matches!(r, JoinResult::Denied(DenyReason::ServerFull));
+    assert!(full(try_join_with(&srv, &id(24), "max", LOBBY, "pw", "").await), "il ne reste que la place réservée");
+    // Une personne déjà là se reconnecte, même si tout est plein.
+    let _a2 = join_as(&srv, &ana, "ana", LOBBY, "").await;
+    let key = mint_token(&srv, "vip");
+    let _v = join_as(&srv, &vip, "vip", LOBBY, &key).await;
+    // Serveur vraiment plein : la clé d'un nouveau venu n'est pas usée.
+    let key = mint_token(&srv, "vip");
+    assert!(full(try_join_with(&srv, &id(25), "zoe", LOBBY, "pw", &key).await));
+    l.send(&Message::Leave).await;
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    let _z = join_as(&srv, &id(25), "zoe", LOBBY, &key).await;
+}
+
 /// Quelqu'un qui a le droit d'être connecté deux fois, ses deux connexions, et un témoin.
 async fn doubled(ghost_after: Duration) -> (Started, Identity, Client, Client, Client) {
     let mut cfg = Config { ghost_after, ..config_with_whisper_roles() };

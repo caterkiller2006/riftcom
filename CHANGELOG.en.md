@@ -3,6 +3,16 @@
 Numbering: `0.<milestone>.<fix>`. The network **protocol** number is independent: a client and a server only understand each other if it is identical.
 When the protocol changes, **update the server before the clients**. The full guide is in `README`.
 
+## 0.33.0 — customization and several servers (protocol 10, unchanged)
+
+- **Customization**: give your server a name, an icon and a banner, in the new *Server* tab of the Admin Node. Everyone sees them immediately, instead of the address.
+- **The client remembers** each server's icon and name: the Server Hub shows them even offline. When a server changes its icon, the new one replaces the old one.
+- **Number of slots** adjustable from 2 to 512, with reserved slots if you want.
+- **New permissions** `edit_server` (customize) and `reserved_slot` (use the reserved slots). Roles with all permissions already have them.
+- **Several servers** in the same application, each with its own port, password, channels, roles and bans. Your current server does not change: it becomes the first in the list.
+- **Full server**: a privilege key is no longer lost when all slots are taken.
+- Update the **server**, then the clients. Older versions can still connect, without seeing the customization.
+
 ## 0.32.0 — tabs, several servers at once (protocol 10, unchanged)
 
 - **Tabs**: open more connections with the **+** button, up to eight, to other servers or to the same one. Each tab has its own channel and chat.

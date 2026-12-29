@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.32.0</strong> &nbsp;·&nbsp; <a href="README.de.html">Anleitung (README)</a><a href="CHANGELOG.de.html">Änderungsprotokoll</a></header>
+<header class="top"><strong>Riftcom 0.33.0</strong> &nbsp;·&nbsp; <a href="README.de.html">Anleitung (README)</a><a href="CHANGELOG.de.html">Änderungsprotokoll</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom ist eine <strong>kostenlose, schlanke, selbst hostbare</strong> Alternative zu TeamSpeak 3: Sprachkanäle, Chat, Privatnachrichten, Flüstern, Durchsagen,
 Rollen und Berechtigungen, alles verschlüsselt. Es ist in Rust geschrieben und steht unter der MPL-2.0-Lizenz.</p>
@@ -88,6 +88,9 @@ Rollen und Berechtigungen, alles verschlüsselt. Es ist in Rust geschrieben und 
 <p>Im Alltag: Symbol neben der Uhr, Linksklick = Fenster, Rechtsklick = Öffnen / Port ändern … / Beenden. Die Schließen-Schaltfläche des Fensters <strong>beendet den Server nicht</strong>
 („Beenden“ schon: Die Benutzer werden dann getrennt). Port oder Passwort änderst du im Dashboard (Einstellungen, Anwenden): Der Server
 startet neu, die Clients verbinden sich von selbst wieder, und wenn der neue Port nicht starten kann, bleibt die bisherige Einstellung erhalten.</p>
+<h3 id="mehrere-server-auf-demselben-computer">Mehrere Server auf demselben Computer</h3>
+<p>In der Server-Anwendung fügt <em>Neuer Server</em> einen hinzu, mit eigenem Namen und UDP-Port. Jeder hat eigenes Passwort, eigene Plätze, Kanäle, Rollen, Sperren, ein eigenes Protokoll und einen eigenen Privilegschlüssel: Administrator oder gesperrt auf dem einen zu sein ändert nichts auf dem anderen. Du kannst von den Kanälen und Rollen eines vorhandenen Servers ausgehen; Personen und ihre Rollen werden nicht kopiert.</p>
+<p>Jeder Server wird einzeln eingestellt, gestoppt und gestartet. Denk daran, <strong>jeden UDP-Port</strong> im Router weiterzuleiten. <em>Diesen Server entfernen …</em> lässt ihn aus der Anwendung verschwinden, behält aber seinen Ordner. Ein Update betrifft alle Server gleichzeitig.</p>
 <h3 id="mit-dem-client-verbinden">Mit dem Client verbinden</h3>
 <ol>
 <li>Installiere <strong>Riftcom</strong>, starte es und erlaube den Mikrofonzugriff, falls Windows danach fragt (Einstellungen &gt; Datenschutz &gt; Mikrofon &gt; „Desktop-Apps den Zugriff auf Ihr Mikrofon erlauben“).</li>
@@ -149,6 +152,7 @@ Ein <strong>Favoritenserver</strong> (Stern) kann beim Start automatisch betrete
 <li><strong>Einen Server vom Bildschirm der Direktverbindung aus hinzufügen</strong>: Die Schaltfläche <em>Diesen Server im Server Hub speichern …</em> öffnet den Hub mit bereits ausgefülltem Formular (Adresse, Spitzname, eingegebenes Passwort).
   Es wird nichts gespeichert, bevor du bestätigst; das Passwort geht, wenn du es behältst, in den Windows-Speicher.</li>
 <li><strong>Den Server über den Hub wechseln</strong>: „Verbinden“ ist auch verfügbar, wenn du anderswo verbunden bist. Riftcom warnt dich, dass es dich vom aktuellen Server trennt, und wechselt dann in einem Schritt.</li>
+<li><strong>Name und Symbol</strong>: Hub, Tabs und Kanalliste zeigen die des Servers, im Hub auch ohne Verbindung. Gibst du einem Server selbst einen Namen, wird deiner angezeigt. Das Banner lässt sich in den Einstellungen ausblenden.</li>
 </ul>
 <h3 id="infobereich">Infobereich</h3>
 <p>„In den Infobereich minimieren“ (oder, wenn du es so einstellst, die Schließen-Schaltfläche des Fensters) blendet das Fenster aus, <strong>ohne dich zu trennen</strong>: Sprache, Push-to-Talk und Flüstern funktionieren weiter. Rechtsklick auf das Symbol: Öffnen / Beenden.</p>
@@ -208,6 +212,14 @@ Berechtigungen vergeben, die du selbst besitzt. Der Server entscheidet alles: Di
 <td>eine zweite Verbindung zum selben Server in einem anderen Tab öffnen</td>
 </tr>
 <tr>
+<td><code>edit_server</code></td>
+<td>Server anpassen: Name, Symbol, Banner, Anzahl der Plätze</td>
+</tr>
+<tr>
+<td><code>reserved_slot</code></td>
+<td>beitreten, wenn nur noch reservierte Plätze frei sind</td>
+</tr>
+<tr>
 <td><code>*</code></td>
 <td>alle Berechtigungen, auch später hinzukommende</td>
 </tr>
@@ -223,14 +235,15 @@ Berechtigungen vergeben, die du selbst besitzt. Der Server entscheidet alles: Di
 <li>Es gibt immer mindestens eine Rolle mit allen Rechten. Das Löschen einer Rolle entzieht sie sofort allen, die sie hatten, und eine Rolle, die noch für einen Kanal reserviert ist, kann nicht gelöscht werden.</li>
 </ul>
 <h3 id="admin-node-im-client">Admin Node (im Client)</h3>
-<p>Der Eintrag <strong>Admin Node</strong> erscheint nur für alle, die <code>manage_channels</code> (Reiter <em>Kanäle</em>), <code>manage_groups</code> (Reiter <em>Rollen und Berechtigungen</em>), <code>ban</code> (Reiter <em>Gesperrt</em>) oder <code>edit_welcome</code> (Reiter <em>Willkommensnachricht</em>) haben. Um einen Kanal hinzuzufügen, ohne ihn zu öffnen: <strong>Rechtsklick</strong> in die Kanalliste → „Neuer Kanal…“, oder auf einen Kanal → „Unterkanal hinzufügen…“ (<code>manage_channels</code>).
+<p>Der Eintrag <strong>Admin Node</strong> erscheint nur für alle, die <code>manage_channels</code> (Reiter <em>Kanäle</em>), <code>manage_groups</code> (Reiter <em>Rollen und Berechtigungen</em>), <code>ban</code> (Reiter <em>Gesperrt</em>) oder <code>edit_welcome</code> (Reiter <em>Willkommensnachricht</em>), <code>edit_server</code> (Reiter <em>Server</em>) haben. Um einen Kanal hinzuzufügen, ohne ihn zu öffnen: <strong>Rechtsklick</strong> in die Kanalliste → „Neuer Kanal…“, oder auf einen Kanal → „Unterkanal hinzufügen…“ (<code>manage_channels</code>).
 - <strong>Kanäle</strong>: erstellen (an der Wurzel oder unter einem anderen Kanal, bis zu 8 Ebenen), umbenennen, Plätze und Bitrate festlegen, nach oben / unten verschieben, unter einem Kanal einordnen oder herausnehmen, löschen, den <strong>Ankunftskanal</strong> wählen,
   für Rollen reservieren, ein Passwort setzen oder entfernen. Kanalpasswörter werden <strong>gehasht gespeichert</strong>: Niemand kann sie wieder auslesen, auch kein Administrator. Die Nummer eines gelöschten Kanals wird nie wiederverwendet.
   Der Ankunftskanal und ein Kanal mit Unterkanälen lassen sich nicht löschen; beim Löschen eines Kanals kommen seine Anwesenden in den Ankunftskanal.
 - <strong>Rollen</strong>: erstellen, bearbeiten (Anzeigename, Farbe, Priorität, Berechtigungen), löschen. Schaltflächen „Zum Schweigen bringen / Sprechen erlauben“, um die Mitglieder einer Rolle stummzuschalten.
 - <strong>Sperren</strong>: Liste (Spitzname, Grund, Urheber, Datum) und „Sperre aufheben“.
 - <strong>Schlüssel und Import/Export</strong>: einen Privilegschlüssel für eine Rolle erstellen; die Kanalliste als JSON exportieren oder importieren (siehe unten).
-- <strong>Willkommensnachricht</strong> (<code>edit_welcome</code>): Text, der jeder Person beim Verbinden gezeigt wird, im Chat oder in einem Fenster zum Schließen. <code>{pseudo}</code> wird durch den Namen der Person ersetzt; ein leerer Text entfernt die Nachricht. Höchstens 880 Byte. Nach einer automatischen Wiederverbindung wird sie nicht erneut gezeigt.</p>
+- <strong>Willkommensnachricht</strong> (<code>edit_welcome</code>): Text, der jeder Person beim Verbinden gezeigt wird, im Chat oder in einem Fenster zum Schließen. <code>{pseudo}</code> wird durch den Namen der Person ersetzt; ein leerer Text entfernt die Nachricht. Höchstens 880 Byte. Nach einer automatischen Wiederverbindung wird sie nicht erneut gezeigt.
+- <strong>Server</strong> (<code>edit_server</code>): <strong>Name</strong>, <strong>Symbol</strong> und <strong>Banner</strong>, die verbundene Personen sehen, sowie die Anzahl der <strong>Plätze</strong> (2 bis 512). Plätze können <strong>reserviert</strong> werden: Sind nur noch diese frei, kommen nur Rollen mit <code>reserved_slot</code> hinein. Eine doppelte Verbindung und ein API-Schlüssel belegen je einen Platz; weniger Plätze einzustellen wirft niemanden hinaus. Bilder werden vor dem Senden verkleinert. Das Banner kann eine Webseite öffnen: Ihre Adresse wird vorher vollständig angezeigt und bestätigt.</p>
 <h3 id="moderation-verschieben-und-zum-schweigen-bringen">Moderation: verschieben und zum Schweigen bringen</h3>
 <ul>
 <li><strong>Verschieben</strong> (<code>move_users</code>): wähle eine oder mehrere Personen (Strg / Umschalt + Klick) und dann „Verschieben …“, oder ziehe sie auf einen Kanal, oder Rechtsklick auf einen Kanal → „Hierher verschieben“ / „Eine Rolle hierher verschieben“.
@@ -246,11 +259,13 @@ Berechtigungen vergeben, die du selbst besitzt. Der Server entscheidet alles: Di
   Jedes unbekannte Feld wird abgelehnt, um Tippfehler zu erkennen; ein von Hand im Klartext geschriebenes Passwort wird weiterhin akzeptiert und beim ersten Speichern der Anwendung gehasht.
 - <code>riftcom_groups.json</code> — Rollen, Prioritäten, Berechtigungen (im Admin Node bearbeitbar).
 - <code>riftcom_welcome.json</code> — Willkommensnachricht (im Admin Node bearbeitbar).
+- <code>riftcom_profile.json</code>, <code>riftcom_icon.img</code>, <code>riftcom_banner.img</code> — Name, Plätze, Link und Bilder des Servers (im Admin Node bearbeitbar).
 - <code>riftcom_identities.json</code> — wer welche Rollen hat, auferlegte Spitznamen, Sperren. Sie kann <strong>bei laufendem Server</strong> bearbeitet werden: Sie wird bei jeder Änderung neu gelesen, verbundene Personen werden sofort aktualisiert,
   und ungültiges JSON lässt den vorherigen Zustand bestehen (das Protokoll meldet es).
 - <code>riftcom_tokens.json</code> — ausstehende Privilegschlüssel (nie im Klartext gespeichert).
 - <code>server_settings.json</code> — Port, Serverpasswort (<strong>im Klartext</strong>: nicht weitergeben).
-- <code>logs\riftcom_server.log</code> — das Protokoll des Anwendungsservers, mit dem Datum (UTC) in jeder Zeile. Siehe „Protokolle“ weiter unten.</p>
+- <code>logs\riftcom_server.log</code> — das Protokoll des Anwendungsservers, mit dem Datum (UTC) in jeder Zeile. Siehe „Protokolle“ weiter unten.
+- <code>servers\2</code>, <code>servers\3</code>… — die weiteren Server der Anwendung, mit denselben Dateien in jedem Ordner. Ein entfernter Server bleibt in <code>servers\removed-…</code> erhalten.</p>
 <h3 id="protokolle">Protokolle</h3>
 <p>Die Server-Anwendung schreibt ihr Protokoll nach <code>logs\</code> (im Datenordner). Die Schaltfläche <strong>Protokollordner öffnen</strong> im Dashboard führt direkt dorthin.
 <strong>Die Rotation erfolgt automatisch</strong>: Erreicht <code>riftcom_server.log</code> 5 MB, wird daraus <code>riftcom_server.log.1</code> (frühere rücken nach); höchstens 5 Archive werden behalten, die ältesten werden gelöscht.
@@ -443,9 +458,9 @@ Die Statusfarben (Grün verbunden, Bernstein Warnung, Rot Fehler) behalten in je
 <td>die Identität des Servers: Ohne sie sieht jeder Client einen <strong>anderen Fingerabdruck</strong>, und Identitäten (Rollen, Sperren) werden nicht mehr erkannt. <strong>Sichere sie, gib sie nie weiter.</strong></td>
 </tr>
 <tr>
-<td><code>riftcom_channels.json</code>, <code>riftcom_groups.json</code>, <code>riftcom_identities.json</code>, <code>riftcom_welcome.json</code></td>
+<td><code>riftcom_channels.json</code>, <code>riftcom_groups.json</code>, <code>riftcom_identities.json</code>, <code>riftcom_welcome.json</code>, <code>riftcom_profile.json</code>, <code>riftcom_icon.img</code>, <code>riftcom_banner.img</code></td>
 <td>Datenordner des Servers</td>
-<td>Kanäle, Rollen, wer was hat, Sperren, Willkommensnachricht.</td>
+<td>Kanäle, Rollen, wer was hat, Sperren, Willkommensnachricht, Name und Bilder des Servers.</td>
 </tr>
 <tr>
 <td><code>riftcom_api_&lt;Name&gt;_&lt;…&gt;.key</code></td>

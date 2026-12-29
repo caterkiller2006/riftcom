@@ -20,10 +20,20 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.32.0</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
+<header class="top"><strong>Riftcom 0.33.0</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
 <h1 id="journal-des-changements">Journal des changements</h1>
 <p>Numérotation : <code>0.&lt;jalon&gt;.&lt;correctif&gt;</code>. Le numéro de <strong>protocole</strong> réseau est indépendant : un client et un serveur ne se comprennent que s'il est identique.
 Quand le protocole change, <strong>mets le serveur à jour avant les clients</strong>. Le guide complet est dans <code>README</code>.</p>
+<h2 id="0330--personnalisation-et-plusieurs-serveurs-protocole-10-inchangé">0.33.0 — personnalisation et plusieurs serveurs (protocole 10, inchangé)</h2>
+<ul>
+<li><strong>Personnalisation</strong> : donne à ton serveur un nom, une icône et une bannière, dans le nouvel onglet <em>Serveur</em> de l'Admin Node. Tout le monde les voit aussitôt, à la place de l'adresse.</li>
+<li><strong>Le client retient</strong> l'icône et le nom de chaque serveur : le Server Hub les montre même hors connexion. Quand un serveur change d'icône, la nouvelle remplace l'ancienne.</li>
+<li><strong>Nombre de places</strong> réglable de 2 à 512, avec des places réservées si tu veux.</li>
+<li><strong>Nouvelles permissions</strong> <code>edit_server</code> (personnaliser) et <code>reserved_slot</code> (utiliser les places réservées). Les rôles qui ont tous les droits les ont déjà.</li>
+<li><strong>Plusieurs serveurs</strong> dans la même application, chacun avec son port, son mot de passe, ses salons, ses rôles et ses bannis. Ton serveur actuel ne change pas : il devient le premier de la liste.</li>
+<li><strong>Serveur plein</strong> : une clé de privilège n'est plus perdue si toutes les places sont prises.</li>
+<li>Mets à jour le <strong>serveur</strong> puis les clients. Les versions plus anciennes se connectent toujours, sans voir la personnalisation.</li>
+</ul>
 <h2 id="0320--onglets-plusieurs-serveurs-à-la-fois-protocole-10-inchangé">0.32.0 — onglets, plusieurs serveurs à la fois (protocole 10, inchangé)</h2>
 <ul>
 <li><strong>Onglets</strong> : ouvre d'autres connexions avec le bouton <strong>+</strong>, jusqu'à huit, vers d'autres serveurs ou vers le même. Chaque onglet a son salon et son chat.</li>

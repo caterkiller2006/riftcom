@@ -11,6 +11,7 @@ pub mod dto;
 pub mod engine;
 pub mod ptt;
 pub mod secrets;
+pub mod servers;
 pub mod settings;
 pub mod soundboard;
 pub mod sounds;

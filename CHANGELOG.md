@@ -3,6 +3,16 @@
 Numérotation : `0.<jalon>.<correctif>`. Le numéro de **protocole** réseau est indépendant : un client et un serveur ne se comprennent que s'il est identique.
 Quand le protocole change, **mets le serveur à jour avant les clients**. Le guide complet est dans `README`.
 
+## 0.33.0 — personnalisation et plusieurs serveurs (protocole 10, inchangé)
+
+- **Personnalisation** : donne à ton serveur un nom, une icône et une bannière, dans le nouvel onglet *Serveur* de l'Admin Node. Tout le monde les voit aussitôt, à la place de l'adresse.
+- **Le client retient** l'icône et le nom de chaque serveur : le Server Hub les montre même hors connexion. Quand un serveur change d'icône, la nouvelle remplace l'ancienne.
+- **Nombre de places** réglable de 2 à 512, avec des places réservées si tu veux.
+- **Nouvelles permissions** `edit_server` (personnaliser) et `reserved_slot` (utiliser les places réservées). Les rôles qui ont tous les droits les ont déjà.
+- **Plusieurs serveurs** dans la même application, chacun avec son port, son mot de passe, ses salons, ses rôles et ses bannis. Ton serveur actuel ne change pas : il devient le premier de la liste.
+- **Serveur plein** : une clé de privilège n'est plus perdue si toutes les places sont prises.
+- Mets à jour le **serveur** puis les clients. Les versions plus anciennes se connectent toujours, sans voir la personnalisation.
+
 ## 0.32.0 — onglets, plusieurs serveurs à la fois (protocole 10, inchangé)
 
 - **Onglets** : ouvre d'autres connexions avec le bouton **+**, jusqu'à huit, vers d'autres serveurs ou vers le même. Chaque onglet a son salon et son chat.

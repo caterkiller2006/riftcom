@@ -21,7 +21,7 @@
           <img src="logo.png" alt="Riftcom" class="w-9 h-9 shrink-0 drop-shadow-[0_0_8px_rgb(var(--accent-soft)/0.35)]">
           <div data-nav-label class="hidden md:block overflow-hidden">
             <div class="font-bold text-sm tracking-tight text-ink leading-none">Riftcom</div>
-            <div id="app-version" class="text-[11px] text-sky-400 font-mono mt-1" title="Version de l'application">v0.32.0</div>
+            <div id="app-version" class="text-[11px] text-sky-400 font-mono mt-1" title="Version de l'application">v0.33.0</div>
           </div>
         </div>
 
@@ -188,6 +188,13 @@
         <div class="flex-1 flex min-h-0 overflow-hidden">
           <!-- Colonne gauche : salons -->
           <section id="list-pane" class="bg-bg-surface/60 border-r border-border-subtle flex flex-col shrink-0 overflow-y-auto p-3">
+            <div id="srv-card" class="hidden srv-card border-b border-border-subtle">
+              <div id="srv-card-pic" class="shrink-0"></div>
+              <div class="min-w-0">
+                <div id="srv-card-name" class="text-sm font-semibold text-ink truncate" translate="no"></div>
+                <div id="srv-card-count" class="text-[11px] text-slate-400"></div>
+              </div>
+            </div>
             <div class="flex items-center justify-between px-1 mb-2">
               <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Salons vocaux</span>
             </div>
@@ -207,6 +214,7 @@
 
           <!-- Colonne centrale : salon actif et chat -->
           <main class="flex-1 flex flex-col min-w-0 bg-bg-base">
+            <div id="srv-banner" class="hidden srv-banner border-b border-border-subtle"></div>
             <div class="h-14 px-5 border-b border-border-subtle flex items-center justify-between shrink-0 bg-bg-surface/30">
               <div class="flex items-center gap-3 min-w-0">
                 <div class="w-8 h-8 rounded-lg bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400 shrink-0">
@@ -341,6 +349,7 @@
             <button id="admin-tab-bans" type="button" data-action="admin-tab" data-tab="bans" class="px-4 py-2 text-xs font-medium border border-b-0 rounded-t-lg">Bannis</button>
             <button id="admin-tab-tools" type="button" data-action="admin-tab" data-tab="tools" class="px-4 py-2 text-xs font-medium border border-b-0 rounded-t-lg">Clés et import/export</button>
             <button id="admin-tab-welcome" type="button" data-action="admin-tab" data-tab="welcome" class="px-4 py-2 text-xs font-medium border border-b-0 rounded-t-lg">Message d'arrivée</button>
+            <button id="admin-tab-server" type="button" data-action="admin-tab" data-tab="server" class="px-4 py-2 text-xs font-medium border border-b-0 rounded-t-lg">Serveur</button>
           </div>
 
           <section id="admin-channels" class="space-y-3">
@@ -373,6 +382,52 @@
             <div class="flex justify-end gap-2">
               <button type="button" data-action="welcome-preview" class="px-3 py-2 rounded-lg bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-xs font-medium text-slate-200">Aperçu</button>
               <button type="button" data-action="welcome-save" class="px-4 py-2 rounded-lg bg-accent-blue hover:brightness-110 text-on-accent text-xs font-semibold">Enregistrer</button>
+            </div>
+          </section>
+
+          <section id="admin-server-tab" class="hidden space-y-5">
+            <p class="text-xs text-slate-400">Ce que voient les personnes connectées à la place de l'adresse. Le port et le mot de passe se règlent dans l'application serveur.</p>
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1.5" for="sp-name">Nom du serveur</label>
+              <input id="sp-name" type="text" maxlength="40" class="w-full bg-bg-base border border-border-strong rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-sky-500/60 select-text">
+              <p class="text-[11px] text-slate-500 mt-1">Si quelqu'un a donné son propre nom à ce serveur dans le Server Hub, c'est le sien qu'il voit.</p>
+            </div>
+            <div class="flex flex-wrap gap-4">
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1.5" for="sp-slots">Places</label>
+                <input id="sp-slots" type="number" min="2" max="512" class="w-full bg-bg-base border border-border-strong rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-sky-500/60 select-text">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1.5" for="sp-reserved">Dont réservées</label>
+                <input id="sp-reserved" type="number" min="0" max="511" class="w-full bg-bg-base border border-border-strong rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-sky-500/60 select-text">
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-500">Quand il ne reste que les places réservées, seuls les rôles qui ont le droit « Places réservées » peuvent entrer. Baisser le nombre de places n'exclut personne.</p>
+            <div>
+              <span class="block text-xs font-medium text-slate-300 mb-1.5">Icône</span>
+              <div class="flex items-center gap-3">
+                <div id="sp-icon"></div>
+                <button type="button" data-action="sp-pick" data-kind="icon" class="px-3 py-2 rounded-lg bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-xs font-medium text-slate-200">Choisir une image…</button>
+                <button type="button" data-action="sp-clear" data-kind="icon" id="sp-icon-clear" class="px-3 py-2 rounded-lg bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-xs font-medium text-slate-200">Retirer</button>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-1">Image carrée de préférence. Elle est réduite toute seule avant l'envoi.</p>
+            </div>
+            <div>
+              <span class="block text-xs font-medium text-slate-300 mb-1.5">Bannière</span>
+              <div id="sp-banner" class="srv-banner rounded-lg border border-border-subtle mb-2"></div>
+              <div class="flex items-center gap-3">
+                <button type="button" data-action="sp-pick" data-kind="banner" class="px-3 py-2 rounded-lg bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-xs font-medium text-slate-200">Choisir une image…</button>
+                <button type="button" data-action="sp-clear" data-kind="banner" id="sp-banner-clear" class="px-3 py-2 rounded-lg bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-xs font-medium text-slate-200">Retirer</button>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-1">Affichée au-dessus du chat. Image large de préférence, par exemple 1200 × 240.</p>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1.5" for="sp-link">Page ouverte au clic sur la bannière <span class="text-slate-500 font-normal">(facultatif)</span></label>
+              <input id="sp-link" type="text" spellcheck="false" maxlength="300" placeholder="https://exemple.org" class="w-full bg-bg-base border border-border-strong rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-sky-500/60 select-text">
+              <p class="text-[11px] text-slate-500 mt-1">L'adresse est toujours montrée en entier avant d'être ouverte.</p>
+            </div>
+            <div class="flex justify-end">
+              <button type="button" data-action="sp-save" id="sp-save" class="px-4 py-2 rounded-lg bg-accent-blue hover:brightness-110 text-on-accent text-xs font-semibold">Enregistrer</button>
             </div>
           </section>
 
@@ -803,6 +858,10 @@
         <input id="set-close-tray" type="checkbox" class="mt-0.5 accent-sky-500">
         <span class="text-xs text-slate-300">La croix de la fenêtre réduit Riftcom dans la zone de notification au lieu de le fermer<span class="block text-[11px] text-slate-500 mt-0.5">Clic droit sur l'icône près de l'horloge : Ouvrir ou Quitter. Tant que l'application tourne, tu restes connecté et le push-to-talk fonctionne.</span></span>
       </label>
+      <label class="flex items-start gap-3 mt-5 cursor-pointer">
+        <input id="set-show-banner" type="checkbox" class="mt-0.5 accent-sky-500">
+        <span class="text-xs text-slate-300">Afficher la bannière des serveurs au-dessus du chat</span>
+      </label>
       <div class="mt-5">
         <label class="flex items-start gap-3 cursor-pointer">
           <input id="set-check-updates" type="checkbox" class="mt-0.5 accent-sky-500">
@@ -872,6 +931,7 @@
   </div>
 
   <input id="sound-file" type="file" accept="audio/*,.wav,.mp3,.ogg,.flac,.m4a" class="hidden" tabindex="-1">
+  <input id="sp-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" tabindex="-1">
   <input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" tabindex="-1">
   <div id="ctx-menu" class="hidden fixed z-50 min-w-[210px] max-w-[280px] bg-bg-surface border border-border-strong rounded-xl shadow-2xl py-1.5 text-xs text-slate-200" role="menu"></div>
 

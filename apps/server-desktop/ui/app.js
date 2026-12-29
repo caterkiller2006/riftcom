@@ -3,7 +3,8 @@ const $ = (id) => document.getElementById(id);
 const invoke = (cmd, args) => window.__TAURI__.core.invoke(cmd, args || {});
 const show = (el, on) => el.classList.toggle('hide', !on);
 const t = (s) => OVi18n.t(s);
-const S = { st: null, view: null, formLoaded: false, busy: false };
+// `list` : tous les serveurs ; `st` : celui qui est choisi (`id`) ; le premier porte les réglages de l'application.
+const S = { list: [], id: 1, icons: {}, st: null, view: null, formLoaded: false, busy: false };
 
 // Le texte français d'origine reste dans `data-src` : au changement de langue, on le retraduit (sinon un message affiché
 // dans l'ancienne langue y resterait).
@@ -45,7 +46,7 @@ $('w2-go').addEventListener('click', async () => {
   if (!(port >= 1024 && port <= 65535)) return msg($('w2-err'), 'Choisis un port entre 1024 et 65535.');
   $('w2-go').disabled = true; $('w2-go').textContent = 'Installation…'; msg($('w2-err'), '');
   try {
-    const note = await invoke('apply_settings', { change: { port, password: W.pass, log_chat: false, autostart: $('w-auto').checked } });
+    const note = await invoke('apply_settings', { id: 1, change: { port, password: W.pass, log_chat: false, autostart: $('w-auto').checked } });
     await refresh();
     renderDone(port, note);
     wizardStep(3);
@@ -77,7 +78,7 @@ function fillForm() {
   const st = S.st;
   $('d-port').value = st.port; $('d-pass').value = ''; $('d-open').checked = !st.has_password;
   $('d-pass').disabled = $('d-open').checked;
-  $('d-auto').checked = st.autostart; $('d-logchat').checked = st.log_chat;
+  $('d-withapp').checked = st.start_with_app; $('d-logchat').checked = st.log_chat;
   S.formLoaded = true;
 }
 function fillLang() {
@@ -98,9 +99,14 @@ document.addEventListener('ov-lang', () => {
   renderUpdate();
   if (S.firewall === false) checkFirewall();
 });
+$('d-auto').addEventListener('change', async () => {
+  const on = $('d-auto').checked;
+  try { await invoke('set_app_autostart', { on }); } catch (e) { $('d-auto').checked = !on; alert(t(String(e))); }
+});
+$('d-withapp').addEventListener('change', () => invoke('set_start_with_app', { id: S.id, on: $('d-withapp').checked }).catch(() => {}));
 $('d-open').addEventListener('change', () => { $('d-pass').disabled = $('d-open').checked; });
 $('d-apply').addEventListener('click', async () => {
-  const st = S.st, out = $('d-apply-msg');
+  const st = S.st, id = S.id, out = $('d-apply-msg');
   const port = parseInt($('d-port').value, 10);
   if (!(port >= 1024 && port <= 65535)) return msg(out, 'Choisis un port entre 1024 et 65535.');
   let password = null;
@@ -109,17 +115,18 @@ $('d-apply').addEventListener('click', async () => {
   else if (!st.has_password) return msg(out, 'Choisis un mot de passe, ou coche « serveur ouvert ».');
   if (password !== null && password !== '' && password.length < 4) return msg(out, 'Le mot de passe doit faire au moins 4 caractères.');
   const portChanged = port !== st.port;
+  const done = () => { $('d-apply').disabled = false; };
   $('d-apply').disabled = true; msg(out, portChanged ? 'Redémarrage sur le nouveau port… (Windows peut demander une autorisation)' : 'Redémarrage…', 'warn');
   try {
-    const note = await invoke('apply_settings', { change: { port, password, log_chat: $('d-logchat').checked, autostart: $('d-auto').checked } });
-    await refresh(); fillForm(); checkFirewall();
+    const note = await invoke('apply_settings', { id, change: { port, password, log_chat: $('d-logchat').checked } });
+    await refresh(); if (id !== S.id) return done(); fillForm(); checkFirewall();
     msg(out, note ? 'Appliqué. ' + note : 'Appliqué : le serveur a redémarré.', note ? 'warn' : 'ok');
-  } catch (e) { msg(out, String(e)); await refresh(); }
-  $('d-apply').disabled = false;
+  } catch (e) { if (id === S.id) msg(out, String(e)); await refresh(); }
+  done();
 });
 $('d-mk').addEventListener('click', async () => {
   try {
-    const t = await invoke('create_token', { group: $('d-role').value });
+    const t = await invoke('create_token', { id: S.id, group: $('d-role').value });
     $('d-newtoken-v').textContent = t; show($('d-newtoken'), true);
   } catch (e) { alert(String(e)); }
 });
@@ -127,17 +134,19 @@ $('d-newtoken-copy').addEventListener('click', (e) => copy($('d-newtoken-v').tex
 $('d-fp-copy').addEventListener('click', (e) => copy($('d-fp').textContent, e.target));
 $('d-token-copy').addEventListener('click', (e) => copy($('d-token').textContent, e.target));
 $('d-hide').addEventListener('click', () => invoke('hide_window'));
-$('d-data').addEventListener('click', () => invoke('open_data_dir'));
-$('d-logs-dir').addEventListener('click', () => invoke('open_logs_dir'));
-$('d-quit').addEventListener('click', () => { if (confirm('Quitter arrête le serveur : tous les utilisateurs seront déconnectés. Continuer ?')) invoke('quit_app'); });
+$('d-data').addEventListener('click', () => invoke('open_data_dir', { id: S.id }));
+$('d-logs-dir').addEventListener('click', () => invoke('open_logs_dir', { id: S.id }));
+$('d-quit').addEventListener('click', () => { if (confirm(t('Quitter arrête tous les serveurs : tous les utilisateurs seront déconnectés. Continuer ?'))) invoke('quit_app'); });
 $('d-fw-open').addEventListener('click', async () => {
-  try { await invoke('open_firewall'); } catch (e) { msg($('d-fw'), String(e), 'warn'); return; }
+  try { await invoke('open_firewall', { id: S.id }); } catch (e) { msg($('d-fw'), String(e), 'warn'); return; }
   checkFirewall();
 });
 
 async function checkFirewall() {
+  const id = S.id;
   let open = false;
-  try { open = await invoke('firewall_status'); } catch (e) { /* ignoré */ }
+  try { open = await invoke('firewall_status', { id }); } catch (e) { /* ignoré */ }
+  if (id !== S.id) return;
   S.firewall = open;
   msg($('d-fw'), open ? '' : `Le pare-feu Windows ne semble pas laisser entrer le port UDP ${S.st.port} : personne ne pourra se connecter de l'extérieur. Clique sur « Réparer la règle de pare-feu » en bas.`, 'warn');
 }
@@ -145,8 +154,10 @@ async function checkFirewall() {
 // Les rôles peuvent être créés pendant que le serveur tourne : on relit la liste régulièrement et dès qu'on ouvre le menu,
 // sans toucher à la sélection en cours.
 async function loadRoles() {
+  const id = S.id;
   try {
-    const roles = await invoke('list_roles');
+    const roles = await invoke('list_roles', { id });
+    if (id !== S.id) return;
     const sig = JSON.stringify(roles);
     // Même liste pour la clé de privilège (d-role) et pour le rôle d'une clé d'API (a-keyrole, « api » d'abord par défaut).
     for (const sel of [$('d-role'), $('a-keyrole')]) {
@@ -167,19 +178,121 @@ $('a-keyrole').addEventListener('focus', loadRoles);
 
 async function refreshLogs() {
   if (!$('d-logs-box').open) return;
+  const id = S.id;
   try {
-    const lines = await invoke('get_logs');
+    const lines = await invoke('get_logs', { id });
+    if (id !== S.id) return;
     const pre = $('d-logs'); const bottom = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 8;
     pre.textContent = lines.join('\n'); if (bottom) pre.scrollTop = pre.scrollHeight;
   } catch (e) { /* ignoré */ }
 }
 
+// ------------------------------------------------------------ liste des serveurs
+const nameOf = (st) => st.name || t(`Serveur du port ${st.port}`);
+function renderList() {
+  for (const st of S.list) { // l'icône n'est relue que si elle a changé
+    const known = S.icons[st.id];
+    if (st.icon && (!known || known.hash !== st.icon)) {
+      S.icons[st.id] = { hash: st.icon, url: '' };
+      invoke('server_icon', { id: st.id }).then((url) => { S.icons[st.id] = { hash: st.icon, url }; renderList(); }).catch(() => {});
+    }
+  }
+  const sig = JSON.stringify([S.id, OVi18n.lang(), S.power, S.list.map((s) => [s.id, s.name, s.port, s.running, s.connected, s.slots, s.icon && (S.icons[s.id] || {}).url.length])]);
+  if (sig === S.listSig) return;
+  S.listSig = sig;
+  const box = $('srv-list');
+  box.innerHTML = '';
+  for (const st of S.list) {
+    const row = document.createElement('div'); row.className = 'srv' + (st.id === S.id ? ' on' : ''); row.dataset.id = st.id;
+    const dot = document.createElement('span'); dot.className = 'dot ' + (st.running ? 'ok' : 'bad');
+    const url = st.icon && (S.icons[st.id] || {}).url;
+    const pic = document.createElement(url ? 'img' : 'span');
+    if (url) { pic.src = url; pic.alt = ''; } else { pic.className = 'noicon'; pic.setAttribute('translate', 'no'); pic.textContent = [...nameOf(st)][0].toUpperCase(); }
+    const mid = document.createElement('div'); mid.className = 'grow';
+    const n = document.createElement('div'); n.className = 'cut'; n.setAttribute('translate', 'no'); n.textContent = nameOf(st);
+    const d = document.createElement('div'); d.setAttribute('translate', 'no');
+    d.textContent = t(`Port UDP ${st.port}`) + ' · ' + (st.running ? t(`${st.connected} / ${st.slots} connectés`) : t('arrêté'));
+    mid.append(n, d);
+    const button = (label, action) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'small'; b.setAttribute('translate', 'no'); b.textContent = t(label); b.disabled = S.power === st.id; b.addEventListener('click', action); return b; };
+    row.append(dot, pic, mid);
+    if (S.list.length > 1) row.append(button('Régler', () => { selectServer(st.id); $('detail').scrollIntoView({ behavior: 'smooth' }); }));
+    row.append(button(st.running ? 'Arrêter' : 'Démarrer', () => power(st)));
+    box.append(row);
+  }
+}
+async function power(st) {
+  if (st.running && st.connected > 0 && !confirm(t(`Arrêter « ${nameOf(st)} » ? Les personnes connectées seront déconnectées.`))) return;
+  S.power = st.id; renderList();
+  try { await invoke('server_power', { id: st.id, on: !st.running }); } catch (e) { /* l'erreur s'affiche avec l'état du serveur */ }
+  S.power = null;
+  selectServer(st.id);
+  await refresh();
+}
+/** Affiche un autre serveur : tout ce qui appartenait au précédent (clés affichées, messages, saisie) disparaît. */
+function selectServer(id) {
+  if (id === S.id || !S.list.some((s) => s.id === id)) return;
+  S.id = id;
+  S.st = S.list.find((s) => s.id === id);
+  for (const x of ['d-newtoken', 'a-newkey', 'a-live']) show($(x), false);
+  for (const x of ['d-apply-msg', 'a-msg', 'd-fw', 'd-note']) msg($(x), '');
+  $('d-newtoken-v').textContent = $('a-newkey-v').textContent = $('a-keyname').value = $('d-logs').textContent = '';
+  S.api = null; S.apiFilled = S.apiErrShown = false;
+  fillForm(); loadRoles(); checkFirewall(); loadApi(true); refreshLogs(); renderDash();
+}
+$('n-open').addEventListener('click', () => {
+  const used = S.list.map((s) => s.port);
+  let port = Math.max(...used) + 1;
+  if (port > 65535) port = 9987;
+  while (used.includes(port)) port++;
+  $('n-port').value = port; $('n-name').value = $('n-pass').value = ''; $('n-isopen').checked = $('n-pass').disabled = false;
+  const sel = $('n-copy'); sel.innerHTML = '';
+  const add = (value, text) => { const o = document.createElement('option'); o.value = value; o.setAttribute('translate', 'no'); o.textContent = text; sel.append(o); };
+  add('', t('Salons et rôles de départ'));
+  S.list.forEach((s) => add(s.id, t(`Copier ceux de « ${nameOf(s)} »`)));
+  msg($('n-msg'), '');
+  show($('n-form'), true); $('n-name').focus();
+});
+$('n-isopen').addEventListener('change', () => { $('n-pass').disabled = $('n-isopen').checked; });
+$('n-cancel').addEventListener('click', () => { $('n-pass').value = ''; show($('n-form'), false); });
+$('n-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const out = $('n-msg'), name = $('n-name').value.trim(), port = parseInt($('n-port').value, 10);
+  const password = $('n-isopen').checked ? '' : $('n-pass').value;
+  if (!name) return msg(out, 'Donne un nom à ce serveur.');
+  if (!(port >= 1024 && port <= 65535)) return msg(out, 'Choisis un port entre 1024 et 65535.');
+  if (!$('n-isopen').checked && password.length < 4) return msg(out, 'Le mot de passe doit faire au moins 4 caractères (ou coche « serveur ouvert »).');
+  $('n-go').disabled = true; msg(out, 'Création du serveur… (Windows peut demander une autorisation)', 'warn');
+  try {
+    const copy = $('n-copy').value;
+    const [id, note] = await invoke('server_create', { new: { name, port, password, copy_from: copy ? Number(copy) : null } });
+    $('n-pass').value = ''; show($('n-form'), false);
+    await refresh();
+    selectServer(id);
+    msg($('d-note'), note || 'Serveur créé. Note sa clé de privilège ci-dessous : elle te rendra administrateur à ta première connexion.', note ? 'warn' : 'ok');
+    $('detail').scrollIntoView({ behavior: 'smooth' });
+  } catch (err) { msg(out, String(err)); }
+  $('n-go').disabled = false;
+});
+$('d-remove').addEventListener('click', async () => {
+  const st = S.st;
+  if (!confirm(t(`Retirer « ${nameOf(st)} » ? Il s'arrête et disparaît de cette application. Son dossier est gardé sur le disque, sous un autre nom : rien n'est effacé.`))) return;
+  try {
+    const kept = await invoke('server_remove', { id: st.id });
+    selectServer(1); await refresh();
+    msg($('d-note'), `Serveur retiré. Ses données sont gardées ici : ${kept}`, 'ok');
+  } catch (e) { msg($('d-error'), String(e)); await refresh(); }
+});
+
 function renderDash() {
   const st = S.st;
+  renderList();
+  if (document.activeElement !== $('d-auto')) $('d-auto').checked = S.list[0].autostart;
+  show($('d-remove'), st.id !== 1);
+  $('d-fw-open').classList.toggle('wide', st.id === 1);
   $('d-dot').className = 'dot ' + (st.running ? 'ok' : 'bad');
-  $('d-title').textContent = t(st.running ? 'Serveur en marche' : 'Serveur arrêté');
-  $('d-sub').textContent = st.running ? t(`Port UDP ${st.port}`) + (st.started_at ? ' ' + t(`· depuis ${uptime(st.started_at)}`) : '') + ' ' + t(st.has_password ? '· protégé par mot de passe' : '· ouvert (sans mot de passe)') : '';
-  msg($('d-error'), st.running ? '' : (st.error || 'Le serveur ne tourne pas.'), 'bad');
+  $('d-title').setAttribute('translate', 'no'); $('d-title').textContent = nameOf(st);
+  $('d-sub').textContent = st.running ? t(`Port UDP ${st.port}`) + (st.started_at ? ' ' + t(`· depuis ${uptime(st.started_at)}`) : '') + ' ' + t(st.has_password ? '· protégé par mot de passe' : '· ouvert (sans mot de passe)') : t('Serveur arrêté');
+  msg($('d-error'), st.running ? '' : (st.error || ''), 'bad');
   $('d-fp').textContent = st.fingerprint || '—';
   show($('d-adminkey'), !!st.admin_token);
   if (st.admin_token) $('d-token').textContent = st.admin_token;
@@ -189,15 +302,17 @@ function renderDash() {
 
 // ------------------------------------------------------------ API REST
 async function loadApi(fill) {
+  const id = S.id;
   let st;
-  try { st = await invoke('api_status'); } catch (e) { return; }
+  try { st = await invoke('api_status', { id }); } catch (e) { return; }
+  if (id !== S.id) return;
   S.api = st;
   if (fill || !S.apiFilled) {
     $('a-enabled').checked = st.enabled; $('a-port').value = st.port; $('a-net').checked = st.expose_network; S.apiFilled = true;
   }
   show($('a-live'), st.running);
   if (st.running) {
-    $('a-url').textContent = t('API en marche : ') + st.url;
+    $('a-url').textContent = t(`API en marche : ${st.url}`);
     $('a-fp').textContent = st.cert_fingerprint || '';
   }
   if (!S.apiBusy) { // une erreur de l'API s'affiche tant qu'elle dure ; les messages d'action (« appliquée »…) ne sont pas effacés par le suivi
@@ -219,7 +334,7 @@ async function loadApi(fill) {
       const b = document.createElement('button'); b.className = 'small'; b.dataset.src = 'Retirer'; b.textContent = t('Retirer'); b.dataset.key = name;
       b.addEventListener('click', async () => {
         if (!confirm(t(`Retirer la clé « ${name} » ? Les programmes qui l'utilisent cesseront de fonctionner.`))) return;
-        try { await invoke('api_key_remove', { name }); } catch (e) { msg($('a-msg'), String(e)); }
+        try { await invoke('api_key_remove', { id: S.id, name }); } catch (e) { msg($('a-msg'), String(e)); }
         loadApi();
       });
       row.appendChild(dot); row.appendChild(n); row.appendChild(r); row.appendChild(b); $('a-keys').appendChild(row);
@@ -228,21 +343,23 @@ async function loadApi(fill) {
   }
 }
 $('a-apply').addEventListener('click', async () => {
-  const port = parseInt($('a-port').value, 10);
+  const id = S.id, port = parseInt($('a-port').value, 10);
   if (!(port >= 1024 && port <= 65535)) return msg($('a-msg'), 'Choisis un port entre 1024 et 65535.');
   S.apiBusy = true; $('a-apply').disabled = true; msg($('a-msg'), 'Démarrage de l\'API…', 'warn');
   try {
-    await invoke('api_apply', { enabled: $('a-enabled').checked, port, exposeNetwork: $('a-net').checked });
-    msg($('a-msg'), $('a-enabled').checked ? 'API appliquée.' : 'API arrêtée.', 'ok');
-  } catch (e) { msg($('a-msg'), String(e)); }
+    await invoke('api_apply', { id, enabled: $('a-enabled').checked, port, exposeNetwork: $('a-net').checked });
+    if (id === S.id) msg($('a-msg'), $('a-enabled').checked ? 'API appliquée.' : 'API arrêtée.', 'ok');
+  } catch (e) { if (id === S.id) msg($('a-msg'), String(e)); }
   S.apiBusy = false; $('a-apply').disabled = false;
   await loadApi(true);
 });
 $('a-keynew').addEventListener('click', async () => {
   const name = $('a-keyname').value.trim();
   if (!name) return msg($('a-msg'), 'Donne un nom à la clé.');
+  const id = S.id;
   try {
-    const key = await invoke('api_key_new', { name, role: $('a-keyrole').value || 'api' });
+    const key = await invoke('api_key_new', { id, name, role: $('a-keyrole').value || 'api' });
+    selectServer(id); // la clé ne s'affiche qu'une fois : au bon endroit
     $('a-newkey-v').textContent = key; show($('a-newkey'), true); $('a-keyname').value = ''; msg($('a-msg'), '');
   } catch (e) { msg($('a-msg'), String(e)); }
   loadApi();
@@ -253,7 +370,7 @@ $('a-fp-copy').addEventListener('click', (e) => copy($('a-fp').textContent, e.ta
 // ------------------------------------------------------------ boucle principale
 function render() {
   const st = S.st; if (!st) return;
-  const view = st.setup_done ? 'dash' : 'wizard';
+  const view = S.list[0].setup_done ? 'dash' : 'wizard';
   if (view !== S.view) {
     S.view = view; show($('wizard'), view === 'wizard'); show($('dash'), view === 'dash');
     if (view === 'wizard') { wizardStep(W.step); show($('w-imported'), !!st.imported); }
@@ -262,10 +379,13 @@ function render() {
   if (view === 'dash') renderDash();
 }
 async function refresh() {
-  S.st = await invoke('get_status');
+  S.list = await invoke('get_status');
+  if (!S.list.some((s) => s.id === S.id)) S.id = 1;
+  S.st = S.list.find((s) => s.id === S.id);
+  if (S.update && S.update.step === 'ready') S.programs = await invoke('api_programs').catch(() => 0);
   if (!S.langSynced) { // la langue enregistrée par le serveur prime sur celle du navigateur
     S.langSynced = true;
-    if (S.st.language && S.st.language !== OVi18n.pref()) OVi18n.set(S.st.language);
+    if (S.list[0].language && S.list[0].language !== OVi18n.pref()) OVi18n.set(S.list[0].language);
     invoke('set_language', { pref: OVi18n.pref(), lang: OVi18n.lang() }).catch(() => {});
   }
   render();
@@ -324,10 +444,9 @@ async function checkUpdates(manual) {
     say('Impossible de vérifier (pas de connexion ?).');
   }
 }
-/** Personnes connectées au serveur, sans compter les programmes reliés par l'API. */
+/** Personnes connectées, tous serveurs confondus, sans compter les programmes reliés par l'API. */
 function peopleConnected() {
-  const api = S.api ? S.api.keys.filter((k) => k.connected).length : 0;
-  return Math.max(0, S.st.connected - api);
+  return Math.max(0, S.list.reduce((n, s) => n + s.connected, 0) - (S.programs || 0));
 }
 /** Bandeau selon l'étape : rien (proposée), « download », « ready » (attend l'accord) ou « install ». */
 function renderUpdate() {
@@ -360,14 +479,14 @@ async function runUpdate() {
       renderUpdate();
       u.version = await invoke('update_download');
       u.step = 'ready';
-      await Promise.all([refresh(), loadApi()]); // compte exact, à la seconde près
+      await refresh(); // compte exact, à la seconde près
       renderUpdate();
       show($('d-update'), true);
       if (peopleConnected() > 0) return;
     }
     u.step = 'install';
     renderUpdate();
-    await invoke('update_install'); // le serveur s'arrête et l'application se ferme ici
+    await invoke('update_install'); // les serveurs s'arrêtent et l'application se ferme ici
   } catch (e) {
     u.step = ''; u.failed = true; // repli : le bouton ouvre la page de téléchargement
     renderUpdate();

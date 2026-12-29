@@ -20,7 +20,7 @@ const AVATAR_REQUESTS: usize = 120;
 const MIN_AVATAR: usize = 64;
 
 impl Server {
-    fn active_mut(&mut self, session: u32) -> Option<&mut crate::ActiveUser> {
+    pub(crate) fn active_mut(&mut self, session: u32) -> Option<&mut crate::ActiveUser> {
         match self.peers.get_mut(&session).map(|p| &mut p.state) {
             Some(State::Active(u)) => Some(u),
             _ => None,
@@ -68,6 +68,9 @@ impl Server {
     /// Début d'un envoi d'avatar (`size` = 0 : retrait).
     pub(crate) async fn avatar_upload(&mut self, session: u32, size: u32) {
         let size = size as usize;
+        if let Some(u) = self.active_mut(session) {
+            u.server_image = None;
+        }
         if size == 0 {
             if let Some(u) = self.active_mut(session) {
                 u.avatar_upload = None;
@@ -91,6 +94,9 @@ impl Server {
     }
 
     pub(crate) async fn avatar_chunk(&mut self, session: u32, data: Vec<u8>) {
+        if self.server_image_chunk(session, &data).await {
+            return;
+        }
         let done = {
             let Some(u) = self.active_mut(session) else { return };
             let Some((size, buf)) = u.avatar_upload.as_mut() else { return };
@@ -156,7 +162,7 @@ impl Server {
             }
             u.avatar_requests.push_back(now);
         }
-        let Some(data) = self.avatars.get(&hash).cloned() else { return };
+        let Some(data) = self.avatars.get(&hash).or_else(|| self.branding.image(&hash)).cloned() else { return };
         if let Some(p) = self.peers.get_mut(&session) {
             p.ctl_tx.push(Control::AvatarData { hash, size: data.len() as u32 }.encode());
             for chunk in data.chunks(AVATAR_CHUNK) {

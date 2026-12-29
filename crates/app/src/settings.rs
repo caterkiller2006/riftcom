@@ -147,6 +147,8 @@ pub struct Settings {
     pub tab_key: Option<String>,
     /// Volume des salons de l'onglet en retrait, 0 à 100.
     pub other_tab_volume: u32,
+    /// Montrer la bannière des serveurs au-dessus du chat.
+    pub show_banner: bool,
     /// Profils de chuchotement (au plus 8) ; le numéro de profil est la position dans la liste.
     pub whisper_profiles: Vec<WhisperProfileCfg>,
     /// La croix de la fenêtre réduit l'application dans la zone de notification au lieu de la fermer.
@@ -186,6 +188,7 @@ impl Default for Settings {
             deafen_key: None,
             tab_key: None,
             other_tab_volume: 60,
+            show_banner: true,
             whisper_profiles: Vec::new(),
             close_to_tray: false,
             servers: Vec::new(),
