@@ -672,7 +672,6 @@ window.OV_LANGS.it = {
   'En cours, ton micro est coupé': 'In corso, il tuo microfono è disattivato',
   'En cours, ton micro reste ouvert': 'In corso, il tuo microfono resta aperto',
   'Clique sur une case pour la régler.': 'Fai clic su una casella per configurarla.',
-  'Les touches fonctionnent aussi quand un jeu est au premier plan.': 'I tasti funzionano anche quando un gioco è in primo piano.',
   'Ta grille est vide : clique sur « Modifier », puis sur une case.': 'La tua griglia è vuota: fai clic su «Modifica», poi su una casella.',
   'Cette case n\'a pas encore de son : clique sur « Modifier » pour lui en donner un.': 'Questa casella non ha ancora un suono: fai clic su «Modifica» per dargliene uno.',
   'Cette touche sert déjà ailleurs : choisis-en une autre.': 'Questo tasto è già usato altrove: scegline un altro.',
@@ -691,4 +690,7 @@ window.OV_LANGS.it = {
   'Aucun destinataire du profil « {0} » n\'est présent sur ce serveur.': 'Nessun destinatario del profilo «{0}» è presente su questo server.',
   'Ce fichier n\'est pas une grille de soundboard Riftcom.': 'Questo file non è una griglia di soundboard Riftcom.',
   'Impossible d\'enregistrer le soundboard : {0}': 'Impossibile salvare il soundboard: {0}',
+  'Envoyer à la destination': 'Invia alla destinazione',
+  'Écoute seule : un clic sur une case ne l\'envoie à personne.': 'Solo ascolto: un clic su una casella non la invia a nessuno.',
+  'Clique sur une case pour envoyer le son à sa destination. La touche est facultative ; elle fonctionne aussi quand un jeu est au premier plan.': 'Fai clic su una casella per inviare il suono alla sua destinazione. Il tasto è facoltativo; funziona anche quando un gioco è in primo piano.',
 };

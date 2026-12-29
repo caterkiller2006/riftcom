@@ -672,7 +672,6 @@ window.OV_LANGS.es = {
   'En cours, ton micro est coupé': 'En curso, tu micrófono está cortado',
   'En cours, ton micro reste ouvert': 'En curso, tu micrófono sigue abierto',
   'Clique sur une case pour la régler.': 'Haz clic en una casilla para configurarla.',
-  'Les touches fonctionnent aussi quand un jeu est au premier plan.': 'Las teclas también funcionan cuando un juego está en primer plano.',
   'Ta grille est vide : clique sur « Modifier », puis sur une case.': 'Tu cuadrícula está vacía: haz clic en «Modificar» y luego en una casilla.',
   'Cette case n\'a pas encore de son : clique sur « Modifier » pour lui en donner un.': 'Esta casilla aún no tiene sonido: haz clic en «Modificar» para darle uno.',
   'Cette touche sert déjà ailleurs : choisis-en une autre.': 'Esta tecla ya se usa en otro sitio: elige otra.',
@@ -692,4 +691,7 @@ window.OV_LANGS.es = {
   'Ce fichier n\'est pas une grille de soundboard Riftcom.': 'Este archivo no es una cuadrícula de soundboard de Riftcom.',
   'Impossible d\'enregistrer le soundboard : {0}': 'No se pudo guardar el soundboard: {0}',
   'Volume': 'Volumen',
+  'Envoyer à la destination': 'Enviar al destino',
+  'Écoute seule : un clic sur une case ne l\'envoie à personne.': 'Solo escucha: hacer clic en una casilla no la envía a nadie.',
+  'Clique sur une case pour envoyer le son à sa destination. La touche est facultative ; elle fonctionne aussi quand un jeu est au premier plan.': 'Haz clic en una casilla para enviar el sonido a su destino. La tecla es opcional; también funciona cuando un juego está en primer plano.',
 };

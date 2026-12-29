@@ -672,7 +672,6 @@ window.OV_LANGS.en = {
   'En cours, ton micro est coupé': 'Playing, your microphone is muted',
   'En cours, ton micro reste ouvert': 'Playing, your microphone stays open',
   'Clique sur une case pour la régler.': 'Click a slot to set it up.',
-  'Les touches fonctionnent aussi quand un jeu est au premier plan.': 'Keys also work while a game is in the foreground.',
   'Ta grille est vide : clique sur « Modifier », puis sur une case.': 'Your grid is empty: click “Edit”, then a slot.',
   'Cette case n\'a pas encore de son : clique sur « Modifier » pour lui en donner un.': 'This slot has no sound yet: click “Edit” to give it one.',
   'Cette touche sert déjà ailleurs : choisis-en une autre.': 'This key is already used elsewhere: choose another one.',
@@ -691,4 +690,7 @@ window.OV_LANGS.en = {
   'Aucun destinataire du profil « {0} » n\'est présent sur ce serveur.': 'No recipient of the “{0}” profile is present on this server.',
   'Ce fichier n\'est pas une grille de soundboard Riftcom.': 'This file is not a Riftcom soundboard grid.',
   'Impossible d\'enregistrer le soundboard : {0}': 'Could not save the soundboard: {0}',
+  'Envoyer à la destination': 'Send to the destination',
+  'Écoute seule : un clic sur une case ne l\'envoie à personne.': 'Listening only: clicking a slot sends it to nobody.',
+  'Clique sur une case pour envoyer le son à sa destination. La touche est facultative ; elle fonctionne aussi quand un jeu est au premier plan.': 'Click a slot to send the sound to its destination. The key is optional; it also works while a game is in the foreground.',
 };

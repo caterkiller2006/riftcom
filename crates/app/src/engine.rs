@@ -1189,9 +1189,15 @@ fn current_announcement(r: &Running, state: &StateDto) -> Option<AnnouncementDto
 }
 
 impl Running {
-    /// Nom du profil de chuchotement dont la touche est tenue en ce moment.
+    /// Profil de chuchotement en cours : sa touche est tenue, ou un son du soundboard part vers lui.
+    fn whisper_slot(&self) -> u8 {
+        let held = self.controls.whisper_slot();
+        if held != 0 { held } else { self.controls.sending_slot() }
+    }
+
+    /// Nom de ce profil.
     fn controls_slot_name(&self, shared: &Shared) -> Option<String> {
-        let slot = self.controls.whisper_slot() as usize;
+        let slot = self.whisper_slot() as usize;
         (slot != 0).then(|| lock(&shared.settings).whisper_profiles.get(slot - 1).map(|p| p.name.clone())).flatten()
     }
 }
@@ -1205,7 +1211,7 @@ fn emit_state(shared: &Shared, r: &mut Running) {
     state.whispers = r.whisper_status.clone();
     state.announcement = current_announcement(r, &state);
     state.whispering = r.controls_slot_name(shared);
-    let slot = r.controls.whisper_slot();
+    let slot = r.whisper_slot();
     if slot != 0 && r.controls.is_speaking() {
         let forced = r.whisper_status.iter().any(|w| w.slot == slot && w.forced);
         if let Some(u) = state.users.iter_mut().find(|u| u.session == state.me) {
@@ -1489,7 +1495,7 @@ fn pump(shared: &Shared, r: &mut Running) -> Option<String> {
         r.last_announce_shown = shown;
         changed = true;
     }
-    let slot = r.controls.whisper_slot();
+    let slot = r.whisper_slot();
     if slot != r.last_whisper_slot {
         r.last_whisper_slot = slot;
         changed = true;

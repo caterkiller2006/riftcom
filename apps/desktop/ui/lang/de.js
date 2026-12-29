@@ -672,7 +672,6 @@ window.OV_LANGS.de = {
   'En cours, ton micro est coupé': 'Läuft, dein Mikrofon ist stumm',
   'En cours, ton micro reste ouvert': 'Läuft, dein Mikrofon bleibt offen',
   'Clique sur une case pour la régler.': 'Klicke auf ein Feld, um es einzustellen.',
-  'Les touches fonctionnent aussi quand un jeu est au premier plan.': 'Die Tasten funktionieren auch, wenn ein Spiel im Vordergrund ist.',
   'Ta grille est vide : clique sur « Modifier », puis sur une case.': 'Dein Raster ist leer: Klicke auf „Bearbeiten“ und dann auf ein Feld.',
   'Cette case n\'a pas encore de son : clique sur « Modifier » pour lui en donner un.': 'Dieses Feld hat noch keinen Ton: Klicke auf „Bearbeiten“, um ihm einen zu geben.',
   'Cette touche sert déjà ailleurs : choisis-en une autre.': 'Diese Taste wird schon woanders verwendet: Wähle eine andere.',
@@ -692,4 +691,7 @@ window.OV_LANGS.de = {
   'Ce fichier n\'est pas une grille de soundboard Riftcom.': 'Diese Datei ist kein Riftcom-Soundboard-Raster.',
   'Impossible d\'enregistrer le soundboard : {0}': 'Das Soundboard konnte nicht gespeichert werden: {0}',
   'Volume': 'Lautstärke',
+  'Envoyer à la destination': 'An das Ziel senden',
+  'Écoute seule : un clic sur une case ne l\'envoie à personne.': 'Nur Anhören: Ein Klick auf ein Feld sendet an niemanden.',
+  'Clique sur une case pour envoyer le son à sa destination. La touche est facultative ; elle fonctionne aussi quand un jeu est au premier plan.': 'Klicke auf ein Feld, um den Ton an sein Ziel zu senden. Die Taste ist optional; sie funktioniert auch, wenn ein Spiel im Vordergrund ist.',
 };

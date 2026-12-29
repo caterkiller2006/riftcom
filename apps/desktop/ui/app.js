@@ -1592,9 +1592,10 @@
     if (p && p.sound) invoke('play_pad', { row, col, solo: !!S.boardSolo }).catch(errToast);
     else toast('Soundboard', 'Cette case n\'a pas encore de son : clique sur « Modifier » pour lui en donner un.', 'info');
   }
-  function listenPad() {
+  /** Depuis les réglages d'une case, une fois sa dernière modification enregistrée. */
+  function playSelected(solo) {
     const sel = S.boardSel;
-    if (sel) (S.boardChain || Promise.resolve()).then(() => invoke('play_pad', { row: sel.row, col: sel.col, solo: true })).catch(errToast);
+    if (sel) (S.boardChain || Promise.resolve()).then(() => invoke('play_pad', { row: sel.row, col: sel.col, solo })).catch(errToast);
   }
   function clearPad() {
     const sel = S.boardSel;
@@ -1652,7 +1653,8 @@
       const cur = S.playing && padAt(S.playing.row, S.playing.col);
       $('board-status').innerHTML = cur ? `<span translate="no" class="text-slate-200 font-semibold">${esc(cur.name)}</span> <span>${S.playing.solo ? 'Toi seul l\'entends' : cur.cut_mic ? 'En cours, ton micro est coupé' : 'En cours, ton micro reste ouvert'}</span>` : '';
       $('board-hint').textContent = S.boardEdit ? (S.boardSel ? '' : 'Clique sur une case pour la régler.')
-        : b.pads.length ? 'Les touches fonctionnent aussi quand un jeu est au premier plan.' : 'Ta grille est vide : clique sur « Modifier », puis sur une case.';
+        : S.boardSolo ? 'Écoute seule : un clic sur une case ne l\'envoie à personne.'
+        : b.pads.length ? 'Clique sur une case pour envoyer le son à sa destination. La touche est facultative ; elle fonctionne aussi quand un jeu est au premier plan.' : 'Ta grille est vide : clique sur « Modifier », puis sur une case.';
     }
     renderPadForm();
   }
@@ -2038,7 +2040,8 @@
       case 'board-stop': invoke('stop_sound').catch(errToast); break;
       case 'board-export': invoke('export_board').then((text) => downloadText('riftcom_soundboard.json', text)).catch(errToast); break;
       case 'pad': clickPad(Number(el.dataset.row), Number(el.dataset.col)); break;
-      case 'pad-listen': listenPad(); break;
+      case 'pad-listen': playSelected(true); break;
+      case 'pad-send': playSelected(false); break;
       case 'pad-clear': clearPad(); break;
       case 'pad-key-clear': editPad((p) => { p.key = null; }); break;
       case 'pad-key':

@@ -1096,6 +1096,7 @@ fn the_soundboard_needs_its_right_and_reaches_the_channel_or_a_whisper_profile()
     admin.wait_state(|s| s.whispers.first().is_some_and(|w| w.active)).expect("profil prêt");
     admin.engine.play_pad(0, 1, false).unwrap();
     bob.wait_state(|s| hears(s, "whisper")).expect("bob reçoit le son en chuchotement");
+    admin.wait_state(|s| hears(s, "whisper") && s.whispering.as_deref() == Some("Bob")).expect("je me vois chuchoter, comme avec la touche");
 
     // Micro coupé : le son s'arrête, et on ne peut pas en lancer un autre.
     admin.engine.set_muted(true).unwrap();

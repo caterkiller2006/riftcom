@@ -341,6 +341,8 @@ pub struct TxControls {
     ptt_held: AtomicBool,
     whisper_slot: AtomicU8,
     sound: Mutex<Option<SoundTx>>,
+    /// Profil vers lequel part ce qui est émis en ce moment, voix ou son (0 : le salon, ou rien).
+    sending_slot: AtomicU8,
 }
 
 impl TxControls {
@@ -356,7 +358,12 @@ impl TxControls {
             ptt_held: AtomicBool::new(false),
             whisper_slot: AtomicU8::new(0),
             sound: Mutex::new(None),
+            sending_slot: AtomicU8::new(0),
         })
+    }
+    /// Profil de chuchotement réellement en cours d'émission, fin de mot comprise (0 : aucun).
+    pub fn sending_slot(&self) -> u8 {
+        self.sending_slot.load(Ordering::Relaxed)
     }
     fn sound_lock(&self) -> std::sync::MutexGuard<'_, Option<SoundTx>> {
         self.sound.lock().unwrap_or_else(|e| e.into_inner())
@@ -543,6 +550,7 @@ impl Transmitter {
             if let Some(c) = &self.controls {
                 c.speaking.store(false, Ordering::Relaxed);
                 c.level_bits.store(0f32.to_bits(), Ordering::Relaxed);
+                c.sending_slot.store(0, Ordering::Relaxed);
                 c.stop_sound(); // le serveur refuse tout ce qui vient de quelqu'un de muet
             }
             return;
@@ -659,6 +667,10 @@ impl Transmitter {
             }
         }
         let should_send = mic_open || sound.is_some();
+        if let Some(c) = &self.controls {
+            let slot = sound.as_ref().map_or(0, |(_, slot, _)| *slot);
+            c.sending_slot.store(if slot != 0 { slot } else { mic_slot }, Ordering::Relaxed);
+        }
         if should_send != self.speaking {
             self.speaking = should_send;
             if let Some(c) = &self.controls {
@@ -784,6 +796,7 @@ mod tests {
         // Vers un profil, micro coupé : ma voix ne passe pas.
         c.start_sound(sound.clone(), 3, true);
         (0..3).for_each(|_| tx.feed(&loud));
+        assert_eq!(c.sending_slot(), 3);
         assert_eq!(received(&b, &server), [(3, 0), (3, 1), (3, 2)]);
         // Micro laissé ouvert : ma voix dans le salon et le son au profil, chacun avec sa numérotation continue.
         c.start_sound(sound.clone(), 3, false);
