@@ -1,0 +1,34 @@
+# Deux serveurs Riftcom sur la même machine : un port, un mot de passe et des données pour chacun.
+# Two Riftcom servers on the same machine, each with its own port, password and data.
+#
+#   cp .env.example .env     puis choisis tes mots de passe / then choose your passwords
+#   docker compose up -d
+#   docker compose logs      empreinte et clé administrateur / fingerprint and administrator key
+#
+# Un seul serveur ? Supprime la partie « endurance » et son volume. / Only one? Remove "endurance" and its volume.
+
+x-riftcom: &riftcom
+  image: ghcr.io/caterkiller2006/riftcom-server:latest
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  sprint:
+    <<: *riftcom
+    ports: ["9987:9987/udp"]
+    environment:
+      RIFTCOM_PASSWORD: ${SPRINT_PASSWORD:?}
+    volumes: ["sprint:/data"]
+
+  endurance:
+    <<: *riftcom
+    ports: ["9988:9987/udp"]
+    environment:
+      RIFTCOM_PASSWORD: ${ENDURANCE_PASSWORD:?}
+    volumes: ["endurance:/data"]
+
+volumes:
+  sprint:
+  endurance:

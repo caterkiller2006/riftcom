@@ -14,3 +14,21 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev libx11-dev libxi-dev libxtst-dev
       - run: cargo build --workspace
       - run: cargo test --workspace
+  linux-server:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Client de contrôle, pour l'essai
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev && cargo build --locked -p riftcom-client --bin riftcom-ctl
+      - name: Image Docker et archive native
+        run: bash deploy/linux/package.sh riftcom-server:essai dist
+      - name: Installation et connexion réelles
+        run: bash deploy/linux/test.sh dist/riftcom-server-linux-x86_64.tar.gz riftcom-server:essai target/debug/riftcom-ctl
+      - name: Archive à essayer avant une publication
+        uses: actions/upload-artifact@v4
+        with:
+          name: riftcom-server-linux-x86_64
+          path: dist/*.tar.gz
+          retention-days: 14

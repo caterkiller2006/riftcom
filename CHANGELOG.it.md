@@ -3,6 +3,14 @@
 Numerazione: `0.<tappa>.<correzione>`. Il numero di **protocollo** di rete è indipendente: un client e un server si capiscono solo se coincide.
 Quando il protocollo cambia, **aggiorna il server prima dei client**. La guida completa è nel `README`.
 
+## 0.34.0 — server Linux (protocollo 10, invariato)
+
+- **Server Linux** per VPS, Raspberry Pi o PC (x86_64 e ARM a 64 bit), da installare con un solo script. Funziona come servizio, si riavvia con la macchina e può ospitare più server.
+- **Immagine Docker**, con un esempio pronto all'uso per due server.
+- **`riftcom-server`**: una sola cartella dei dati (`--data`), impostazioni tramite variabili d'ambiente, password in un file e arresto pulito.
+- I file sono gli stessi di Windows: un server può passare dall'uno all'altro conservando la sua impronta.
+- Nulla cambia nelle applicazioni Windows. L'API REST per Linux arriverà più avanti.
+
 ## 0.33.1 — schede e server ordinabili (protocollo 10, invariato)
 
 - **Schede**: trascina una scheda per spostarla. Il tasto «scheda successiva» segue questo nuovo ordine.

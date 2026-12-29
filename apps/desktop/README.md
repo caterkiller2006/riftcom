@@ -71,7 +71,7 @@ mémoire pendant la session et disparaît à la fermeture de l'onglet, à la dé
 ## Versions
 
 La version de l'application s'affiche sous le logo (survol : version du protocole réseau) et celle du serveur dans l'en-tête
-(« serveur v0.33.1 », si le serveur l'annonce).
+(« serveur v0.34.0 », si le serveur l'annonce).
 
 ## Publier une version (mise à jour en un clic)
 
@@ -83,6 +83,9 @@ Le client et l'application serveur n'installent que des mises à jour signées a
 4. **Sauvegarder la clé privée et son mot de passe.** S'ils sont perdus, les applications installées refuseront les versions suivantes : il faudra les réinstaller à la main.
 
 Ensuite, chaque étiquette `vX.Y.Z` publie les installeurs signés, `latest.json` (consulté par les clients) et `latest-server.json` (consulté par l'application serveur), écrits par `deploy/latest-json.ps1`.
+
+La même étiquette construit le **serveur Linux** (archives x86_64 et ARM, `install.sh`, `SHA256SUMS`, image `ghcr.io/caterkiller2006/riftcom-server`), après l'avoir installé et essayé pour de vrai (`deploy/linux/test.sh`). Un échec de cette partie ne bloque pas Windows.
+**Une seule fois**, après la première publication : sur GitHub, Packages > riftcom-server > Package settings > Change visibility > *Public*, sinon personne d'autre ne peut télécharger l'image.
 Une compilation locale (`cargo tauri build`) n'a pas besoin de la clé : la signature n'est activée que par `src-tauri/tauri.release.conf.json`.
 
 ## Données

@@ -20,10 +20,18 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.33.1</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
+<header class="top"><strong>Riftcom 0.34.0</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
 <h1 id="journal-des-changements">Journal des changements</h1>
 <p>Numérotation : <code>0.&lt;jalon&gt;.&lt;correctif&gt;</code>. Le numéro de <strong>protocole</strong> réseau est indépendant : un client et un serveur ne se comprennent que s'il est identique.
 Quand le protocole change, <strong>mets le serveur à jour avant les clients</strong>. Le guide complet est dans <code>README</code>.</p>
+<h2 id="0340--serveur-linux-protocole-10-inchangé">0.34.0 — serveur Linux (protocole 10, inchangé)</h2>
+<ul>
+<li><strong>Serveur Linux</strong> pour VPS, Raspberry Pi ou PC (x86_64 et ARM 64 bits), à installer avec un seul script. Il tourne en service, redémarre avec la machine, et peut héberger plusieurs serveurs.</li>
+<li><strong>Image Docker</strong>, avec un exemple prêt à l'emploi pour deux serveurs.</li>
+<li><strong><code>riftcom-server</code></strong> : un seul dossier de données (<code>--data</code>), réglages par variables d'environnement, mot de passe dans un fichier, et arrêt propre.</li>
+<li>Les fichiers sont les mêmes que sous Windows : un serveur peut passer de l'un à l'autre en gardant son empreinte.</li>
+<li>Rien ne change dans les applications Windows. L'API REST pour Linux viendra plus tard.</li>
+</ul>
 <h2 id="0331--onglets-et-serveurs-triables-protocole-10-inchangé">0.33.1 — onglets et serveurs triables (protocole 10, inchangé)</h2>
 <ul>
 <li><strong>Onglets</strong> : glisse un onglet pour le déplacer. La touche « onglet suivant » suit ce nouvel ordre.</li>

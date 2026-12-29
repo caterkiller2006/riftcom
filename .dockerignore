@@ -1,0 +1,8 @@
+# Rien n'entre dans l'image sauf ce qu'il faut pour compiler : aucun fichier personnel ne peut s'y glisser.
+*
+!Cargo.toml
+!Cargo.lock
+!crates
+**/target
+**/*.key
+**/riftcom_*.json

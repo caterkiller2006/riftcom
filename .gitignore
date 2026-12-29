@@ -16,3 +16,6 @@ ui/_shot.html
 /build.bat
 /salon.json
 /publier.bat
+
+# Archives du serveur Linux, à essayer avant une publication
+/dist/

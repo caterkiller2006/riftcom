@@ -3,6 +3,14 @@
 Numérotation : `0.<jalon>.<correctif>`. Le numéro de **protocole** réseau est indépendant : un client et un serveur ne se comprennent que s'il est identique.
 Quand le protocole change, **mets le serveur à jour avant les clients**. Le guide complet est dans `README`.
 
+## 0.34.0 — serveur Linux (protocole 10, inchangé)
+
+- **Serveur Linux** pour VPS, Raspberry Pi ou PC (x86_64 et ARM 64 bits), à installer avec un seul script. Il tourne en service, redémarre avec la machine, et peut héberger plusieurs serveurs.
+- **Image Docker**, avec un exemple prêt à l'emploi pour deux serveurs.
+- **`riftcom-server`** : un seul dossier de données (`--data`), réglages par variables d'environnement, mot de passe dans un fichier, et arrêt propre.
+- Les fichiers sont les mêmes que sous Windows : un serveur peut passer de l'un à l'autre en gardant son empreinte.
+- Rien ne change dans les applications Windows. L'API REST pour Linux viendra plus tard.
+
 ## 0.33.1 — onglets et serveurs triables (protocole 10, inchangé)
 
 - **Onglets** : glisse un onglet pour le déplacer. La touche « onglet suivant » suit ce nouvel ordre.

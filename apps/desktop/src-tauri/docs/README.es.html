@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.33.1</strong> &nbsp;·&nbsp; <a href="README.es.html">Guía (README)</a><a href="CHANGELOG.es.html">Historial de cambios</a></header>
+<header class="top"><strong>Riftcom 0.34.0</strong> &nbsp;·&nbsp; <a href="README.es.html">Guía (README)</a><a href="CHANGELOG.es.html">Historial de cambios</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom es una alternativa <strong>gratuita, ligera y autoalojable</strong> a TeamSpeak 3: canales de voz, chat, mensajes privados, susurros, anuncios,
 roles y permisos, todo cifrado. Está escrito en Rust y se distribuye bajo la licencia MPL-2.0.</p>
@@ -58,6 +58,10 @@ roles y permisos, todo cifrado. Está escrito en Rust y se distribuye bajo la li
 <td>El servidor de Windows como aplicación: icono en el área de notificaciones, asistente de primer inicio, panel de control, regla de firewall automática, API REST integrada.</td>
 </tr>
 <tr>
+<td><strong>Servidor Linux</strong></td>
+<td>El mismo servidor para un VPS, una Raspberry Pi o un PC con Linux: servicio systemd o imagen Docker (x86_64 y ARM de 64 bits).</td>
+</tr>
+<tr>
 <td><code>riftcom-server</code></td>
 <td>El mismo servidor en línea de comandos (Windows, Linux), para scripts y máquinas sin pantalla.</td>
 </tr>
@@ -88,6 +92,30 @@ roles y permisos, todo cifrado. Está escrito en Rust y se distribuye bajo la li
 <p>En el día a día: icono junto al reloj, clic izquierdo = ventana, clic derecho = Abrir / Cambiar el puerto… / Salir. El botón de cerrar de la ventana <strong>no detiene</strong> el servidor
 («Salir» sí: los usuarios se desconectan). El puerto o la contraseña se cambian en el panel de control (Ajustes, Aplicar): el servidor
 se reinicia, los clientes se reconectan solos y, si el nuevo puerto no puede arrancar, se conserva el ajuste anterior.</p>
+<h3 id="instalar-un-servidor-en-linux">Instalar un servidor en Linux</h3>
+<p>Después, todo se ajusta desde el cliente (Admin Node), salvo el puerto y la contraseña. La API REST todavía no se incluye en la versión Linux.</p>
+<p><strong>Con systemd</strong> (Debian, Ubuntu, Fedora…):</p>
+<pre><code>curl -fsSLO https://github.com/caterkiller2006/riftcom/releases/latest/download/install.sh
+sudo bash install.sh
+</code></pre>
+<p>El script pide un nombre, un puerto y una contraseña, y muestra la <strong>huella</strong> del servidor y la <strong>clave de administrador</strong> de un solo uso. El servidor funciona con una cuenta propia, sin derechos de administrador, y se reinicia con la máquina. Abre el <strong>puerto UDP</strong> en el cortafuegos (y en el proveedor de alojamiento si tiene uno).</p>
+<pre><code>sudo riftcom-admin add            (un servidor más, con su puerto y sus datos)
+sudo riftcom-admin list
+sudo riftcom-admin key principal  (nueva clave de administrador para el servidor «principal»)
+sudo riftcom-admin log principal
+sudo riftcom-admin update         (última versión; vuelve la anterior si un servidor no arranca)
+</code></pre>
+<p>Cambiar el puerto: <code>/etc/riftcom/&lt;nombre&gt;.env</code>; la contraseña: <code>/etc/riftcom/&lt;nombre&gt;.password</code>; después, <code>sudo systemctl restart riftcom-server@&lt;nombre&gt;</code>.</p>
+<p><strong>Con Docker</strong> (el ejemplo inicia dos servidores, en los puertos 9987 y 9988):</p>
+<pre><code>curl -fsSLO https://raw.githubusercontent.com/caterkiller2006/riftcom/main/deploy/docker/compose.yaml
+curl -fsSL https://raw.githubusercontent.com/caterkiller2006/riftcom/main/deploy/docker/.env.example -o .env
+nano .env
+docker compose up -d
+docker compose logs
+</code></pre>
+<p>Los datos están en volúmenes: una actualización (<code>docker compose pull</code> y después <code>docker compose up -d</code>) no los borra. Nueva clave de administrador: <code>docker compose exec sprint riftcom-server token admin</code>. Atención: Docker abre sus puertos por sí mismo, sin pasar por las reglas de <code>ufw</code>.</p>
+<p><strong>Ajustes</strong> mediante variables: <code>RIFTCOM_PORT</code>, <code>RIFTCOM_PASSWORD</code> o <code>RIFTCOM_PASSWORD_FILE</code> (archivo que contiene la contraseña), <code>RIFTCOM_NO_PASSWORD=1</code> (servidor abierto), <code>RIFTCOM_LOG_CHAT=1</code>, <code>RIFTCOM_DATA</code> (carpeta de datos).</p>
+<p><strong>Venir de Windows</strong>: instala el servidor Linux, detén los dos y copia los archivos <code>riftcom_*</code> de la carpeta de datos de Windows en la de Linux, reemplazando los suyos. El servidor conserva su huella, sus canales, sus roles y sus vetados. Con systemd, devuelve después los archivos a la cuenta del servidor: <code>sudo chown -R riftcom:riftcom /var/lib/riftcom/&lt;nombre&gt;</code>. No dejes los dos en marcha con la misma clave.</p>
 <h3 id="varios-servidores-en-el-mismo-ordenador">Varios servidores en el mismo ordenador</h3>
 <p>En la aplicación del servidor, <em>Nuevo servidor</em> añade uno, con su nombre y su puerto UDP. Cada uno tiene su contraseña, sus plazas, sus canales, sus roles, sus vetados, su registro y su clave de privilegio: ser administrador o estar vetado en uno no cambia nada en el otro. Puedes partir de los canales y roles de un servidor existente; las personas y sus roles no se copian.</p>
 <p>Cada servidor se ajusta, se detiene y se inicia por separado. Recuerda redirigir <strong>cada puerto UDP</strong> en tu router. <em>Quitar este servidor…</em> lo hace desaparecer de la aplicación, pero conserva su carpeta. La actualización afecta a todos los servidores a la vez.</p>
@@ -255,7 +283,7 @@ permisos que tú mismo tengas. El servidor lo decide todo: la interfaz solo le e
 <li>En todos los casos, las personas de rango igual o superior se ignoran, y el resumen lo indica.</li>
 </ul>
 <h3 id="archivos-del-servidor-y-edición-manual">Archivos del servidor y edición manual</h3>
-<p>Carpeta de datos: <code>%APPDATA%\Riftcom Server</code> (instalación de la aplicación) o <code>C:\Riftcom\data</code> (scripts antiguos).
+<p>Carpeta de datos: <code>%APPDATA%\Riftcom Server</code> (instalación de la aplicación) o <code>C:\Riftcom\data</code> (scripts antiguos). En Linux: <code>/var/lib/riftcom/&lt;nombre&gt;</code>, o el volumen <code>/data</code> con Docker.
 - <code>riftcom_channels.json</code> — canales (subcanales en <code>children</code>, <code>max_users</code>, <code>bitrate_kbps</code>, <code>default_channel</code>, protección con <code>access.password</code> y <code>access.groups</code>).
   Cualquier campo desconocido se rechaza para detectar erratas; una contraseña escrita en claro a mano se sigue aceptando y se convierte en hash en el primer guardado de la aplicación.
 - <code>riftcom_groups.json</code> — roles, prioridades, permisos (editable desde el Admin Node).
@@ -516,6 +544,7 @@ Los colores de estado (verde conectado, ámbar advertencia, rojo error) conserva
 <p>Requisitos (Windows): Rust, herramientas de compilación C++ de Visual Studio, <code>cargo install tauri-cli --locked</code> (WebView2 viene con Windows 11).</p>
 <pre><code>cargo test                                        (pruebas de todo el proyecto)
 cargo build --release -p riftcom-server           (servidor de línea de comandos)
+docker build -t riftcom-server .                  (imagen Docker del servidor)
 cd apps\desktop        &amp;&amp; cargo tauri build       (instalador del cliente: src-tauri\target\release\bundle\nsis\)
 cd apps\server-desktop &amp;&amp; cargo tauri build       (instalador del servidor)
 </code></pre>

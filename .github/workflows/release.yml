@@ -47,3 +47,66 @@ jobs:
             apps/desktop/src-tauri/target/release/bundle/nsis/latest.json
             apps/server-desktop/src-tauri/target/release/bundle/nsis/*.exe
             apps/server-desktop/src-tauri/target/release/bundle/nsis/latest-server.json
+
+  # Serveur Linux : même programme pour l'archive et pour l'image, compilé et essayé sur chaque type de processeur.
+  linux:
+    strategy:
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, arch: amd64 }
+          - { runner: ubuntu-24.04-arm, arch: arm64 }
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/riftcom-server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Client de contrôle, pour l'essai
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev && cargo build --locked -p riftcom-client --bin riftcom-ctl
+      - name: Image Docker et archive native
+        run: bash deploy/linux/package.sh "$IMAGE:${GITHUB_REF_NAME#v}-${{ matrix.arch }}" dist
+      - name: Installation et connexion réelles
+        run: bash deploy/linux/test.sh dist/riftcom-server-linux-*.tar.gz "$IMAGE:${GITHUB_REF_NAME#v}-${{ matrix.arch }}" target/debug/riftcom-ctl
+      - name: Envoyer l'image de ce processeur
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:${GITHUB_REF_NAME#v}-${{ matrix.arch }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-${{ matrix.arch }}
+          path: dist/*.tar.gz
+
+  # Après Windows : les fichiers Linux s'ajoutent à la version déjà publiée, et un échec ici ne bloque pas Windows.
+  linux-publish:
+    needs: [windows, linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/riftcom-server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: linux-*
+          path: dist
+          merge-multiple: true
+      - name: Empreintes des fichiers, vérifiées par install.sh
+        run: cp deploy/linux/install.sh dist/ && cd dist && sha256sum *.tar.gz install.sh | tee SHA256SUMS
+      - name: Une seule image pour les deux processeurs
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx imagetools create -t "$IMAGE:$V" -t "$IMAGE:latest" "$IMAGE:$V-amd64" "$IMAGE:$V-arm64"
+      - name: Ajouter à la version
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*

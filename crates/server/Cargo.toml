@@ -14,7 +14,7 @@ path = "src/main.rs"
 
 [dependencies]
 riftcom-protocol = { path = "../protocol" }
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "signal"] }
 sha2 = "0.10"
 hmac = "0.12"
 subtle = "2"

@@ -20,10 +20,18 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.33.1</strong> &nbsp;·&nbsp; <a href="README.es.html">Guía (README)</a><a href="CHANGELOG.es.html">Historial de cambios</a></header>
+<header class="top"><strong>Riftcom 0.34.0</strong> &nbsp;·&nbsp; <a href="README.es.html">Guía (README)</a><a href="CHANGELOG.es.html">Historial de cambios</a></header>
 <h1 id="historial-de-cambios">Historial de cambios</h1>
 <p>Numeración: <code>0.&lt;hito&gt;.&lt;corrección&gt;</code>. El número de <strong>protocolo</strong> de red es independiente: un cliente y un servidor solo se entienden si coincide.
 Cuando cambia el protocolo, <strong>actualiza el servidor antes que los clientes</strong>. La guía completa está en <code>README</code>.</p>
+<h2 id="0340--servidor-linux-protocolo-10-sin-cambios">0.34.0 — servidor Linux (protocolo 10, sin cambios)</h2>
+<ul>
+<li><strong>Servidor Linux</strong> para VPS, Raspberry Pi o PC (x86_64 y ARM de 64 bits), que se instala con un solo script. Funciona como servicio, se reinicia con la máquina y puede alojar varios servidores.</li>
+<li><strong>Imagen Docker</strong>, con un ejemplo listo para usar con dos servidores.</li>
+<li><strong><code>riftcom-server</code></strong>: una sola carpeta de datos (<code>--data</code>), ajustes mediante variables de entorno, contraseña en un archivo y parada limpia.</li>
+<li>Los archivos son los mismos que en Windows: un servidor puede pasar de uno a otro conservando su huella.</li>
+<li>No cambia nada en las aplicaciones de Windows. La API REST para Linux llegará más adelante.</li>
+</ul>
 <h2 id="0331--pestañas-y-servidores-ordenables-protocolo-10-sin-cambios">0.33.1 — pestañas y servidores ordenables (protocolo 10, sin cambios)</h2>
 <ul>
 <li><strong>Pestañas</strong>: arrastra una pestaña para moverla. La tecla «pestaña siguiente» sigue este nuevo orden.</li>

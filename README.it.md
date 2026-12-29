@@ -59,6 +59,7 @@ Questo documento è rivolto a chi **usa** Riftcom e a chi lo **ospita**. Le modi
 |---|---|
 | **Riftcom** (client) | L'applicazione desktop: connettersi, parlare, chattare, amministrare. |
 | **Riftcom Server** | Il server per Windows come applicazione: icona nell'area di notifica, procedura guidata al primo avvio, pannello di controllo, regola del firewall automatica, API REST integrata. |
+| **Server Linux** | Lo stesso server per un VPS, un Raspberry Pi o un PC Linux: servizio systemd o immagine Docker (x86_64 e ARM a 64 bit). |
 | `riftcom-server` | Lo stesso server da riga di comando (Windows, Linux), per script e macchine senza schermo. |
 | `riftcom-ctl` | Strumento da riga di comando per automatizzare un server (esportazione e importazione dei canali, chiavi di privilegio). |
 | `riftcom-api` | Servizio REST (HTTPS) autonomo, per un server senza l'applicazione o su un'altra macchina. |
@@ -78,6 +79,39 @@ Questo documento è rivolto a chi **usa** Riftcom e a chi lo **ospita**. Le modi
 Nell'uso quotidiano: icona vicino all'orologio, clic sinistro = finestra, clic destro = Apri / Cambia porta… / Esci. Il pulsante di chiusura della finestra **non arresta** il server
 («Esci» sì: gli utenti vengono disconnessi). Porta e password si cambiano dal pannello di controllo (Impostazioni, Applica): il server
 si riavvia, i client si riconnettono da soli e, se la nuova porta non può avviarsi, viene mantenuta l'impostazione precedente.
+
+### Installare un server su Linux
+
+Poi si imposta tutto dal client (Admin Node), tranne la porta e la password. L'API REST non è ancora fornita nella versione Linux.
+
+**Con systemd** (Debian, Ubuntu, Fedora…):
+
+    curl -fsSLO https://github.com/caterkiller2006/riftcom/releases/latest/download/install.sh
+    sudo bash install.sh
+
+Lo script chiede un nome, una porta e una password, poi mostra l'**impronta** del server e la **chiave di amministratore** monouso. Il server funziona con un account proprio, senza diritti di amministratore, e si riavvia con la macchina. Apri la **porta UDP** nel firewall (e presso il fornitore di hosting, se ne ha uno).
+
+    sudo riftcom-admin add            (un server in più, con la sua porta e i suoi dati)
+    sudo riftcom-admin list
+    sudo riftcom-admin key principale (nuova chiave di amministratore per il server «principale»)
+    sudo riftcom-admin log principale
+    sudo riftcom-admin update         (ultima versione; torna la precedente se un server non si riavvia)
+
+Cambiare la porta: `/etc/riftcom/<nome>.env`; la password: `/etc/riftcom/<nome>.password`; poi `sudo systemctl restart riftcom-server@<nome>`.
+
+**Con Docker** (l'esempio avvia due server, sulle porte 9987 e 9988):
+
+    curl -fsSLO https://raw.githubusercontent.com/caterkiller2006/riftcom/main/deploy/docker/compose.yaml
+    curl -fsSL https://raw.githubusercontent.com/caterkiller2006/riftcom/main/deploy/docker/.env.example -o .env
+    nano .env
+    docker compose up -d
+    docker compose logs
+
+I dati sono in volumi: un aggiornamento (`docker compose pull` e poi `docker compose up -d`) non li cancella. Nuova chiave di amministratore: `docker compose exec sprint riftcom-server token admin`. Attenzione: Docker apre da solo le sue porte, senza passare dalle regole di `ufw`.
+
+**Impostazioni** tramite variabili: `RIFTCOM_PORT`, `RIFTCOM_PASSWORD` o `RIFTCOM_PASSWORD_FILE` (file che contiene la password), `RIFTCOM_NO_PASSWORD=1` (server aperto), `RIFTCOM_LOG_CHAT=1`, `RIFTCOM_DATA` (cartella dei dati).
+
+**Passare da Windows**: installa il server Linux, arresta entrambi, poi copia i file `riftcom_*` dalla cartella dei dati di Windows in quella di Linux, sostituendo i suoi. Il server conserva impronta, canali, ruoli e bannati. Con systemd, restituisci poi i file all'account del server: `sudo chown -R riftcom:riftcom /var/lib/riftcom/<nome>`. Non lasciare in funzione entrambi con la stessa chiave.
 
 ### Più server sullo stesso computer
 
@@ -229,7 +263,7 @@ La voce **Admin Node** appare solo per chi ha `manage_channels` (scheda *Canali*
 
 ### File del server e modifica manuale
 
-Cartella dei dati: `%APPDATA%\Riftcom Server` (installazione dell'applicazione) oppure `C:\Riftcom\data` (vecchi script).
+Cartella dei dati: `%APPDATA%\Riftcom Server` (installazione dell'applicazione) oppure `C:\Riftcom\data` (vecchi script). Su Linux: `/var/lib/riftcom/<nome>`, o il volume `/data` con Docker.
 - `riftcom_channels.json` — canali (sottocanali in `children`, `max_users`, `bitrate_kbps`, `default_channel`, protezione con `access.password` e `access.groups`).
   Ogni campo sconosciuto viene rifiutato per individuare i refusi; una password scritta in chiaro a mano viene comunque accettata e sottoposta a hash al primo salvataggio dell'applicazione.
 - `riftcom_groups.json` — ruoli, priorità, permessi (modificabili dall'Admin Node).
@@ -420,6 +454,7 @@ Requisiti (Windows): Rust, strumenti di compilazione C++ di Visual Studio, `carg
 
     cargo test                                        (test dell'intero progetto)
     cargo build --release -p riftcom-server           (server da riga di comando)
+    docker build -t riftcom-server .                  (immagine Docker del server)
     cd apps\desktop        && cargo tauri build       (installer del client: src-tauri\target\release\bundle\nsis\)
     cd apps\server-desktop && cargo tauri build       (installer del server)
 

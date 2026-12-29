@@ -3,6 +3,14 @@
 Numbering: `0.<milestone>.<fix>`. The network **protocol** number is independent: a client and a server only understand each other if it is identical.
 When the protocol changes, **update the server before the clients**. The full guide is in `README`.
 
+## 0.34.0 — Linux server (protocol 10, unchanged)
+
+- **Linux server** for a VPS, a Raspberry Pi or a PC (x86_64 and 64-bit ARM), installed with a single script. It runs as a service, restarts with the machine, and can host several servers.
+- **Docker image**, with a ready-to-use example for two servers.
+- **`riftcom-server`**: a single data folder (`--data`), settings through environment variables, password in a file, and clean stop.
+- The files are the same as on Windows: a server can move from one to the other and keep its fingerprint.
+- Nothing changes in the Windows applications. The REST API for Linux will come later.
+
 ## 0.33.1 — sortable tabs and servers (protocol 10, unchanged)
 
 - **Tabs**: drag a tab to move it. The “next tab” key follows this new order.
