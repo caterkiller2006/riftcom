@@ -7,6 +7,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MPL--2.0-2f7fd6" alt="Licence MPL-2.0"></a>
   <a href="https://github.com/caterkiller2006/riftcom/actions/workflows/ci.yml"><img src="https://github.com/caterkiller2006/riftcom/actions/workflows/ci.yml/badge.svg" alt="Tests"></a>
   <img src="https://img.shields.io/badge/Windows-client%20%2B%20serveur-2f7fd6" alt="Windows">
+  <img src="https://img.shields.io/badge/Linux-serveur-2f7fd6" alt="Linux">
 </p>
 <p align="center"><a href="README.md">Français</a> · <a href="README.en.md">English</a> · <a href="README.es.md">Español</a> · <a href="README.it.md">Italiano</a> · <a href="README.de.md">Deutsch</a> · <a href="CHANGELOG.md">Journal des changements</a></p>
 
@@ -18,16 +19,23 @@
 - 🎙️ **Voix Opus** avec détection de voix ou push-to-talk, réduction de bruit, gain du micro.
 - 🗣️ **Chuchotements** par touche (vers des personnes, des salons ou des rôles) et **annonces forcées**.
 - 🛡️ **Rôles et permissions** modifiables à chaud, administration depuis le client (*Admin Node*), bannissements, salons protégés.
+- 🗂️ **Plusieurs serveurs en même temps**, chacun dans son onglet, et le micro qui suit l'onglet affiché.
+- 🎵 **Soundboard** : tes sons au clic ou au clavier, vers ton salon ou un profil de chuchotement.
+- 🖼️ **Serveur personnalisable** : nom, icône, bannière et message d'arrivée.
+- 🐧 **Serveur Windows ou Linux**, avec un script d'installation ou Docker (PC et ARM 64 bits).
 - 🔌 **API REST** (HTTPS) et ligne de commande pour automatiser.
 - 🎨 **Thèmes** (sombre, Cendre, Indigo, Clair…), interface en **français, anglais, espagnol, italien et allemand**.
 
 | | |
 |---|---|
 | <img src="docs/images/whisper.png" alt="Profils de chuchotement"><br><sub>Chuchotements par touche</sub> | <img src="docs/images/hub.png" alt="Server Hub"><br><sub>Server Hub : tes serveurs, en un clic</sub> |
+| <img src="docs/images/soundboard.png" alt="Soundboard"><br><sub>Soundboard : tes sons, au clic ou au clavier</sub> | <img src="docs/images/server.png" alt="Admin Node"><br><sub>Ton serveur, à ton image : nom, icône, bannière</sub> |
 | <img src="docs/images/admin.png" alt="Admin Node"><br><sub>Admin Node : rôles et permissions</sub> | <img src="docs/images/theme-clair.png" alt="Thème clair"><br><sub>Thèmes : ici « Clair »</sub> |
 
 **Télécharger** : les installeurs Windows (client et application serveur) sont sur la page [Releases](https://github.com/caterkiller2006/riftcom/releases/latest).
 Windows affichera un avertissement SmartScreen (les installeurs ne sont pas encore signés) : « Informations complémentaires », puis « Exécuter quand même ».
+
+Le serveur Linux s'installe avec un script ou Docker : voir [Installer un serveur sous Linux](#installer-un-serveur-sous-linux).
 <!-- gh:end -->
 
 # Riftcom

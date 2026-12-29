@@ -3,6 +3,10 @@
 Numerazione: `0.<tappa>.<correzione>`. Il numero di **protocollo** di rete è indipendente: un client e un server si capiscono solo se coincide.
 Quando il protocollo cambia, **aggiorna il server prima dei client**. La guida completa è nel `README`.
 
+## Prossima versione
+
+- Interfaccia in inglese, spagnolo, italiano e tedesco: i permessi dei ruoli, le scorciatoie combinate e i dettagli dei canali ora sono tradotti.
+
 ## 0.34.0 — server Linux (protocollo 10, invariato)
 
 - **Server Linux** per VPS, Raspberry Pi o PC (x86_64 e ARM a 64 bit), da installare con un solo script. Funziona come servizio, si riavvia con la macchina e può ospitare più server.

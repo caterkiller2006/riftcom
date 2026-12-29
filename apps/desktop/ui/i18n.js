@@ -60,6 +60,10 @@
       const parts = core.split(', ').map((x) => exact.get(x));
       if (parts.every((x) => x !== undefined)) out = parts.join(', ');
     }
+    if (out === undefined && core.includes(' + ')) { // raccourci : « Ctrl gauche + F7 » (F7 n'a pas de traduction)
+      const keys = core.split(' + ');
+      if (keys.some((x) => exact.has(x))) out = keys.map((x) => exact.get(x) ?? x).join(' + ');
+    }
     return out === undefined ? s : m[1] + out + m[3];
   }
 

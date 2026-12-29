@@ -3,6 +3,10 @@
 Numbering: `0.<milestone>.<fix>`. The network **protocol** number is independent: a client and a server only understand each other if it is identical.
 When the protocol changes, **update the server before the clients**. The full guide is in `README`.
 
+## Next version
+
+- Interface in English, Spanish, Italian and German: role permissions, combined shortcuts and channel details are now translated.
+
 ## 0.34.0 — Linux server (protocol 10, unchanged)
 
 - **Linux server** for a VPS, a Raspberry Pi or a PC (x86_64 and 64-bit ARM), installed with a single script. It runs as a service, restarts with the machine, and can host several servers.

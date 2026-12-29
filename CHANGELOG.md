@@ -3,6 +3,10 @@
 Numérotation : `0.<jalon>.<correctif>`. Le numéro de **protocole** réseau est indépendant : un client et un serveur ne se comprennent que s'il est identique.
 Quand le protocole change, **mets le serveur à jour avant les clients**. Le guide complet est dans `README`.
 
+## Prochaine version
+
+- Interface en anglais, espagnol, italien et allemand : les droits des rôles, les raccourcis combinés et les détails des salons sont maintenant traduits.
+
 ## 0.34.0 — serveur Linux (protocole 10, inchangé)
 
 - **Serveur Linux** pour VPS, Raspberry Pi ou PC (x86_64 et ARM 64 bits), à installer avec un seul script. Il tourne en service, redémarre avec la machine, et peut héberger plusieurs serveurs.

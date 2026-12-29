@@ -7,6 +7,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/Lizenz-MPL--2.0-2f7fd6" alt="MPL-2.0-Lizenz"></a>
   <a href="https://github.com/caterkiller2006/riftcom/actions/workflows/ci.yml"><img src="https://github.com/caterkiller2006/riftcom/actions/workflows/ci.yml/badge.svg" alt="Tests"></a>
   <img src="https://img.shields.io/badge/Windows-Client%20%2B%20Server-2f7fd6" alt="Windows">
+  <img src="https://img.shields.io/badge/Linux-Server-2f7fd6" alt="Linux">
 </p>
 <p align="center"><a href="README.md">Français</a> · <a href="README.en.md">English</a> · <a href="README.es.md">Español</a> · <a href="README.it.md">Italiano</a> · <a href="README.de.md">Deutsch</a> · <a href="CHANGELOG.de.md">Änderungsprotokoll</a></p>
 
@@ -18,16 +19,23 @@
 - 🎙️ **Opus-Sprache** mit Spracherkennung oder Push-to-Talk, Rauschunterdrückung und Mikrofonverstärkung.
 - 🗣️ **Flüstern** per Tastenkürzel (an Personen, Kanäle oder Rollen) und **erzwungene Durchsagen**.
 - 🛡️ **Rollen und Berechtigungen** im laufenden Betrieb bearbeitbar, Administration im Client (*Admin Node*), Sperren, geschützte Kanäle.
+- 🗂️ **Mehrere Server gleichzeitig**, jeder in seinem Tab, und das Mikrofon folgt dem angezeigten Tab.
+- 🎵 **Soundboard**: deine Sounds per Klick oder Taste, an deinen Kanal oder ein Flüsterprofil.
+- 🖼️ **Anpassbarer Server**: Name, Symbol, Banner und Begrüßungsnachricht.
+- 🐧 **Windows- oder Linux-Server**, mit Installationsskript oder Docker (PC und 64-Bit-ARM).
 - 🔌 **REST-API** (HTTPS) und Kommandozeile zur Automatisierung.
 - 🎨 **Designs** (Riftcom dunkel, Cendre, Indigo, Clair …), Oberfläche in **Französisch, Englisch, Spanisch, Italienisch und Deutsch**.
 
 | | |
 |---|---|
 | <img src="docs/images/en-whisper.png" alt="Flüsterprofile"><br><sub>Flüstern per Tastenkürzel</sub> | <img src="docs/images/en-hub.png" alt="Server Hub"><br><sub>Server Hub: deine Server, einen Klick entfernt</sub> |
-| <img src="docs/images/en-admin.png" alt="Admin Node"><br><sub>Admin Node: Rollen und Berechtigungen</sub> | <img src="docs/images/theme-clair.png" alt="Helles Design"><br><sub>Designs: hier „Clair“ (hell)</sub> |
+| <img src="docs/images/en-soundboard.png" alt="Soundboard"><br><sub>Soundboard: deine Sounds per Klick oder Taste</sub> | <img src="docs/images/en-server.png" alt="Admin Node"><br><sub>Dein Server, dein Stil: Name, Symbol, Banner</sub> |
+| <img src="docs/images/en-admin.png" alt="Admin Node"><br><sub>Admin Node: Rollen und Berechtigungen</sub> | <img src="docs/images/en-theme-clair.png" alt="Helles Design"><br><sub>Designs: hier „Clair“ (hell)</sub> |
 
 **Download**: Die Windows-Installer (Client und Server-Anwendung) findest du auf der Seite [Releases](https://github.com/caterkiller2006/riftcom/releases/latest).
 Windows zeigt eine SmartScreen-Warnung an (die Installer sind noch nicht signiert): „Weitere Informationen“, dann „Trotzdem ausführen“.
+
+Der Linux-Server wird mit einem Skript oder Docker installiert: siehe [Einen Server unter Linux installieren](#einen-server-unter-linux-installieren).
 <!-- gh:end -->
 
 # Riftcom

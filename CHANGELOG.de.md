@@ -3,6 +3,10 @@
 Nummerierung: `0.<Meilenstein>.<Korrektur>`. Die Nummer des Netzwerk-**Protokolls** ist unabhängig: Ein Client und ein Server verstehen sich nur, wenn sie übereinstimmt.
 Ändert sich das Protokoll, **aktualisiere zuerst den Server, dann die Clients**. Die vollständige Anleitung steht in der `README`.
 
+## Nächste Version
+
+- Oberfläche auf Englisch, Spanisch, Italienisch und Deutsch: Rollenberechtigungen, Tastenkombinationen und Kanaldetails sind jetzt übersetzt.
+
 ## 0.34.0 — Linux-Server (Protokoll 10, unverändert)
 
 - **Linux-Server** für VPS, Raspberry Pi oder PC (x86_64 und 64-Bit-ARM), mit einem einzigen Skript installiert. Er läuft als Dienst, startet mit dem Rechner und kann mehrere Server betreiben.
