@@ -732,7 +732,7 @@ window.OV_LANGS.en = {
   'Choisir une image…': 'Choose an image…',
   'Image carrée de préférence. Elle est réduite toute seule avant l\'envoi.': 'Preferably a square image. It is resized automatically before sending.',
   'Bannière': 'Banner',
-  'Affichée au-dessus du chat. Image large de préférence, par exemple 1200 × 240.': 'Shown above the chat. Preferably a wide image, for example 1200 × 240.',
+  'Affichée au-dessus du chat. Tu choisis la partie à montrer ; idéalement, une image de 1200 × 240.': 'Shown above the chat. You choose the part to show; ideally, a 1200 × 240 image.',
   'Page ouverte au clic sur la bannière': 'Page opened when the banner is clicked',
   'L\'adresse est toujours montrée en entier avant d\'être ouverte.': 'The address is always shown in full before it is opened.',
   'Afficher la bannière des serveurs au-dessus du chat': 'Show server banners above the chat',
@@ -760,4 +760,8 @@ window.OV_LANGS.en = {
   'Image refusée : elle doit faire au plus {0} Ko.': 'Image refused: it must be at most {0} KB.',
   'Image refusée : seules les images PNG, JPEG et WebP sont acceptées.': 'Image refused: only PNG, JPEG and WebP images are accepted.',
   'Image modifiée, mais elle n\'a pas pu être enregistrée sur le disque du serveur : l\'ancienne reviendra au prochain redémarrage.': 'Image changed, but it could not be saved on the server\'s disk: the previous one will return at the next restart.',
+  'Cadrer la bannière': 'Frame the banner',
+  'Tire l\'image pour choisir la partie à montrer. La molette ou le curseur l\'agrandit.': 'Drag the image to choose the part to show. The mouse wheel or the slider enlarges it.',
+  'Agrandir': 'Enlarge',
+  'Utiliser ce cadrage': 'Use this framing',
 };

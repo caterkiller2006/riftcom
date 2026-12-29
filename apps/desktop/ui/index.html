@@ -419,7 +419,7 @@
                 <button type="button" data-action="sp-pick" data-kind="banner" class="px-3 py-2 rounded-lg bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-xs font-medium text-slate-200">Choisir une image…</button>
                 <button type="button" data-action="sp-clear" data-kind="banner" id="sp-banner-clear" class="px-3 py-2 rounded-lg bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-xs font-medium text-slate-200">Retirer</button>
               </div>
-              <p class="text-[11px] text-slate-500 mt-1">Affichée au-dessus du chat. Image large de préférence, par exemple 1200 × 240.</p>
+              <p class="text-[11px] text-slate-500 mt-1">Affichée au-dessus du chat. Tu choisis la partie à montrer ; idéalement, une image de 1200 × 240.</p>
             </div>
             <div>
               <label class="block text-xs font-medium text-slate-300 mb-1.5" for="sp-link">Page ouverte au clic sur la bannière <span class="text-slate-500 font-normal">(facultatif)</span></label>
@@ -743,6 +743,22 @@
         <button id="prompt-ok" type="submit" class="px-4 py-2 rounded-lg bg-accent-blue hover:brightness-110 text-on-accent text-xs font-semibold"></button>
       </div>
     </form>
+  </div>
+
+  <div id="modal-crop" class="hidden fixed inset-0 z-40 bg-black/60 flex items-center justify-center p-4">
+    <div class="crop-box w-full bg-bg-surface border border-border-strong rounded-2xl p-6 shadow-2xl">
+      <h2 class="text-base font-semibold text-ink mb-1">Cadrer la bannière</h2>
+      <p class="text-xs text-slate-400 mb-4">Tire l'image pour choisir la partie à montrer. La molette ou le curseur l'agrandit.</p>
+      <canvas id="crop-view" width="1200" height="240" tabindex="0" aria-label="Cadrer la bannière" class="rounded-lg border border-border-strong"></canvas>
+      <div class="flex items-center gap-3">
+        <label for="crop-zoom" class="text-xs text-slate-400">Agrandir</label>
+        <input id="crop-zoom" type="range" min="100" max="500" step="1" value="100" class="flex-1 min-w-0">
+      </div>
+      <div class="flex justify-end gap-2 mt-5">
+        <button type="button" data-action="crop-cancel" class="px-4 py-2 rounded-lg bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-xs font-medium text-slate-200">Annuler</button>
+        <button type="button" data-action="crop-ok" class="px-4 py-2 rounded-lg bg-accent-blue hover:brightness-110 text-on-accent text-xs font-semibold">Utiliser ce cadrage</button>
+      </div>
+    </div>
   </div>
 
   <div id="modal-password" class="hidden fixed inset-0 z-40 bg-black/60 flex items-center justify-center p-4">

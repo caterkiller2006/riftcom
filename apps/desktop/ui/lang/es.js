@@ -733,7 +733,7 @@ window.OV_LANGS.es = {
   'Choisir une image…': 'Elegir una imagen…',
   'Image carrée de préférence. Elle est réduite toute seule avant l\'envoi.': 'Mejor una imagen cuadrada. Se reduce sola antes de enviarla.',
   'Bannière': 'Banner',
-  'Affichée au-dessus du chat. Image large de préférence, par exemple 1200 × 240.': 'Se muestra encima del chat. Mejor una imagen ancha, por ejemplo 1200 × 240.',
+  'Affichée au-dessus du chat. Tu choisis la partie à montrer ; idéalement, une image de 1200 × 240.': 'Se muestra encima del chat. Tú eliges la parte que se muestra; lo ideal es una imagen de 1200 × 240.',
   'Page ouverte au clic sur la bannière': 'Página que se abre al hacer clic en el banner',
   'L\'adresse est toujours montrée en entier avant d\'être ouverte.': 'La dirección siempre se muestra completa antes de abrirla.',
   'Afficher la bannière des serveurs au-dessus du chat': 'Mostrar el banner de los servidores encima del chat',
@@ -761,4 +761,8 @@ window.OV_LANGS.es = {
   'Image refusée : elle doit faire au plus {0} Ko.': 'Imagen rechazada: debe ocupar como máximo {0} KB.',
   'Image refusée : seules les images PNG, JPEG et WebP sont acceptées.': 'Imagen rechazada: solo se aceptan imágenes PNG, JPEG y WebP.',
   'Image modifiée, mais elle n\'a pas pu être enregistrée sur le disque du serveur : l\'ancienne reviendra au prochain redémarrage.': 'Imagen cambiada, pero no se pudo guardar en el disco del servidor: la anterior volverá en el próximo reinicio.',
+  'Cadrer la bannière': 'Encuadrar el banner',
+  'Tire l\'image pour choisir la partie à montrer. La molette ou le curseur l\'agrandit.': 'Arrastra la imagen para elegir la parte que se mostrará. La rueda del ratón o el control la amplía.',
+  'Agrandir': 'Ampliar',
+  'Utiliser ce cadrage': 'Usar este encuadre',
 };

@@ -178,4 +178,7 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 .srv-banner.hidden { display: none; }
 #srv-banner button { display: block; width: 100%; cursor: pointer; }
 @media (max-height: 560px) { #srv-banner { display: none; } } /* petite fenêtre : le chat d'abord */
+/* Cadrage de la bannière : même proportion que la bannière affichée (5:1). */
+.crop-box { max-width: 42rem; }
+#crop-view { display: block; width: 100%; margin-bottom: .75rem; height: auto; cursor: move; touch-action: none; }
 #sp-slots, #sp-reserved { width: 8rem; }

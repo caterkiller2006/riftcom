@@ -215,7 +215,7 @@ The **Admin Node** entry only appears for anyone with `manage_channels` (*Channe
 - **Bans**: list (nickname, reason, author, date) and "Lift ban".
 - **Keys and import/export**: create a privilege key for a role; export or import the channel list as JSON (see below).
 - **Welcome message** (`edit_welcome`): text shown to everyone when they connect, in the chat or in a window to close. `{pseudo}` is replaced by the person's nickname; an empty text removes the message. 880 bytes at most. It is not shown again after an automatic reconnection.
-- **Server** (`edit_server`): the **name**, **icon** and **banner** that connected people see, and the number of **slots** (2 to 512). Some slots can be **reserved**: when only those are left, only roles with `reserved_slot` can enter. A double connection and an API key each take one slot; lowering the number of slots does not kick anyone. Images are reduced before sending. The banner can open a web page: its address is shown in full and confirmed first.
+- **Server** (`edit_server`): the **name**, **icon** and **banner** that connected people see, and the number of **slots** (2 to 512). Some slots can be **reserved**: when only those are left, only roles with `reserved_slot` can enter. A double connection and an API key each take one slot; lowering the number of slots does not kick anyone. Images are reduced before sending. For the banner, you choose the part to show (a frame five times wider than high, ideally 1200 × 240). The banner can open a web page: its address is shown in full and confirmed first.
 
 ### Moderation: moving and silencing
 

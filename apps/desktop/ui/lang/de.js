@@ -733,7 +733,7 @@ window.OV_LANGS.de = {
   'Choisir une image…': 'Bild auswählen …',
   'Image carrée de préférence. Elle est réduite toute seule avant l\'envoi.': 'Am besten ein quadratisches Bild. Es wird vor dem Senden automatisch verkleinert.',
   'Bannière': 'Banner',
-  'Affichée au-dessus du chat. Image large de préférence, par exemple 1200 × 240.': 'Wird über dem Chat angezeigt. Am besten ein breites Bild, zum Beispiel 1200 × 240.',
+  'Affichée au-dessus du chat. Tu choisis la partie à montrer ; idéalement, une image de 1200 × 240.': 'Wird über dem Chat angezeigt. Du wählst den sichtbaren Teil; ideal ist ein Bild mit 1200 × 240.',
   'Page ouverte au clic sur la bannière': 'Seite, die beim Klick auf das Banner geöffnet wird',
   'L\'adresse est toujours montrée en entier avant d\'être ouverte.': 'Die Adresse wird vor dem Öffnen immer vollständig angezeigt.',
   'Afficher la bannière des serveurs au-dessus du chat': 'Server-Banner über dem Chat anzeigen',
@@ -761,4 +761,8 @@ window.OV_LANGS.de = {
   'Image refusée : elle doit faire au plus {0} Ko.': 'Bild abgelehnt: Es darf höchstens {0} KB groß sein.',
   'Image refusée : seules les images PNG, JPEG et WebP sont acceptées.': 'Bild abgelehnt: Nur PNG-, JPEG- und WebP-Bilder werden akzeptiert.',
   'Image modifiée, mais elle n\'a pas pu être enregistrée sur le disque du serveur : l\'ancienne reviendra au prochain redémarrage.': 'Bild geändert, konnte aber nicht auf der Festplatte des Servers gespeichert werden: Beim nächsten Neustart kehrt das alte zurück.',
+  'Cadrer la bannière': 'Bannerausschnitt wählen',
+  'Tire l\'image pour choisir la partie à montrer. La molette ou le curseur l\'agrandit.': 'Zieh das Bild, um den sichtbaren Teil zu wählen. Mausrad oder Regler vergrößern es.',
+  'Agrandir': 'Vergrößern',
+  'Utiliser ce cadrage': 'Diesen Ausschnitt verwenden',
 };

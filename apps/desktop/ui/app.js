@@ -244,6 +244,7 @@
     // Tout ce qui est ouvert vise l'ancien onglet : le fermer évite d'agir sur le mauvais serveur.
     closeCtx();
     for (const id of ['modal-chan', 'modal-role', 'modal-move', 'modal-prompt', 'modal-password', 'modal-welcome']) $(id).classList.add('hidden');
+    endCrop(null);
     S.prompt = S.pendingChannel = S.chanEdit = S.roleEdit = null;
     S.moveTargets = [];
     const out = { draft: $('chat-input').value, unread: false };
@@ -2148,14 +2149,52 @@
     const side = Math.min(bmp.width, bmp.height);
     return compress(bmp, [(bmp.width - side) / 2, (bmp.height - side) / 2, side, side], [256, 192, 128, 96].map((s) => [s, s]), AVATAR_MAX);
   }
-  /** Bannière d'un serveur : jamais recadrée, 1200 × 300 au plus, 96 Ko au plus. */
+  /** Bannière d'un serveur : la partie 5:1 choisie dans la fenêtre de cadrage, 1200 × 240 et 96 Ko au plus. null si on annule. */
   async function compressBanner(file) {
     const bmp = await createImageBitmap(file);
-    const sizes = [1200, 1000, 800, 600, 400].map((w) => {
-      const k = Math.min(1, w / bmp.width, w / 4 / bmp.height);
-      return [Math.max(1, Math.round(bmp.width * k)), Math.max(1, Math.round(bmp.height * k))];
-    });
-    return compress(bmp, [0, 0, bmp.width, bmp.height], sizes, 96 * 1024);
+    try {
+      const from = await new Promise((done) => {
+        endCrop(null);
+        S.crop = { bmp, done, x: bmp.width / 2, y: bmp.height / 2 };
+        $('crop-zoom').value = 100;
+        show('modal-crop');
+        drawCrop();
+        $('crop-view').focus();
+      });
+      if (!from) return null;
+      // Une petite image est agrandie à 600 px : la bannière garde la même place à l'écran.
+      const best = Math.round(Math.min(1200, Math.max(600, from[2])));
+      const sizes = [best, 1000, 800, 600, 400].filter((w, i) => !i || w < best).map((w) => [w, Math.round(w / 5)]);
+      return await compress(bmp, from, sizes, 96 * 1024);
+    } finally { bmp.close(); }
+  }
+  /** Partie visible dans le cadre : [x, y, largeur, hauteur] en pixels de l'image, toujours entièrement dans l'image. */
+  function cropRect() {
+    const c = S.crop, { width, height } = c.bmp;
+    const w = Math.min(width, height * 5) * 100 / Number($('crop-zoom').value), h = w / 5;
+    c.x = Math.min(width - w / 2, Math.max(w / 2, c.x));
+    c.y = Math.min(height - h / 2, Math.max(h / 2, c.y));
+    return [c.x - w / 2, c.y - h / 2, w, h];
+  }
+  function drawCrop() {
+    if (!S.crop) return;
+    const v = $('crop-view'), g = v.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    g.clearRect(0, 0, v.width, v.height);
+    g.drawImage(S.crop.bmp, ...cropRect(), 0, 0, v.width, v.height);
+  }
+  /** Déplace l'image de tant de pixels d'écran, comme si on la tirait. */
+  function moveCrop(dx, dy) {
+    if (!S.crop) return;
+    const k = cropRect()[2] / $('crop-view').clientWidth;
+    S.crop.x -= dx * k; S.crop.y -= dy * k;
+    drawCrop();
+  }
+  function endCrop(rect) {
+    hide('modal-crop');
+    const c = S.crop;
+    S.crop = null;
+    if (c) c.done(rect);
   }
   /** Dessine cette partie de l'image dans la plus grande des tailles proposées qui passe sous `max` octets. */
   async function compress(bmp, from, sizes, max) {
@@ -2267,6 +2306,8 @@
         break;
       }
       case 'prompt-cancel': hide('modal-prompt'); S.prompt = null; break;
+      case 'crop-cancel': endCrop(null); break;
+      case 'crop-ok': if (S.crop) endCrop(cropRect()); break;
       case 'invite':
         if (navigator.clipboard) {
           navigator.clipboard.writeText(S.state.server).then(
@@ -2597,12 +2638,32 @@
     if (!file) return;
     try {
       const data = await (window.__riftcomCompress || (kind === 'icon' ? compressAvatar : compressBanner))(file);
-      if (fp !== S.state.server_fingerprint) return; // onglet changé entre-temps
+      if (!data || fp !== S.state.server_fingerprint) return; // cadrage annulé, ou onglet changé entre-temps
       S.srvImg[kind] = data;
       S.srvDirty = true;
       renderServerImages();
     } catch (err) { errToast(err && err.message ? err.message : err); }
   });
+
+  // Cadrage de la bannière : on tire l'image, molette ou curseur pour agrandir, flèches du clavier pour ajuster.
+  const cropView = $('crop-view');
+  cropView.addEventListener('pointerdown', (e) => { if (e.button === 0 && S.crop) { cropView.setPointerCapture(e.pointerId); S.crop.from = [e.clientX, e.clientY]; } });
+  cropView.addEventListener('pointermove', (e) => {
+    if (!S.crop || !cropView.hasPointerCapture(e.pointerId)) return;
+    const [x, y] = S.crop.from;
+    S.crop.from = [e.clientX, e.clientY];
+    moveCrop(e.clientX - x, e.clientY - y);
+  });
+  cropView.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    $('crop-zoom').value = Number($('crop-zoom').value) * (e.deltaY < 0 ? 1.1 : 1 / 1.1);
+    drawCrop();
+  }, { passive: false });
+  cropView.addEventListener('keydown', (e) => {
+    const d = { ArrowLeft: [10, 0], ArrowRight: [-10, 0], ArrowUp: [0, 10], ArrowDown: [0, -10] }[e.key];
+    if (d) { e.preventDefault(); moveCrop(...d); }
+  });
+  $('crop-zoom').addEventListener('input', drawCrop);
 
   $('admin-welcome').addEventListener('change', () => { S.welcomeDirty = true; });
   $('welcome-text').addEventListener('input', () => { S.welcomeDirty = true; renderWelcomeCount(); });
@@ -2682,6 +2743,7 @@
 
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
+    endCrop(null);
     closeCtx();
     if (!$('modal-settings').classList.contains('hidden')) { applyTheme(S.settings.theme); invoke('preview_mic_gain', { percent: S.settings.mic_gain ?? 100 }).catch(() => {}); invoke('preview_noise_suppression', { on: !!S.settings.noise_suppression }).catch(() => {}); }
     hide('modal-settings');
