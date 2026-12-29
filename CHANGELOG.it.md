@@ -3,6 +3,12 @@
 Numerazione: `0.<tappa>.<correzione>`. Il numero di **protocollo** di rete è indipendente: un client e un server si capiscono solo se coincide.
 Quando il protocollo cambia, **aggiorna il server prima dei client**. La guida completa è nel `README`.
 
+## 0.33.1 — schede e server ordinabili (protocollo 10, invariato)
+
+- **Schede**: trascina una scheda per spostarla. Il tasto «scheda successiva» segue questo nuovo ordine.
+- **Server Hub**: trascina una riga per cambiare l'ordine dei tuoi server. Viene ricordato da un avvio all'altro.
+- Sul lato server non cambia nulla.
+
 ## 0.33.0 — personalizzazione e più server (protocollo 10, invariato)
 
 - **Personalizzazione**: dai al tuo server un nome, un'icona e un banner, nella nuova scheda *Server* dell'Admin Node. Tutti li vedono subito, al posto dell'indirizzo.

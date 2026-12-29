@@ -765,4 +765,5 @@ window.OV_LANGS.de = {
   'Tire l\'image pour choisir la partie à montrer. La molette ou le curseur l\'agrandit.': 'Zieh das Bild, um den sichtbaren Teil zu wählen. Mausrad oder Regler vergrößern es.',
   'Agrandir': 'Vergrößern',
   'Utiliser ce cadrage': 'Diesen Ausschnitt verwenden',
+  'Glisse cette ligne pour changer l\'ordre': 'Ziehe diese Zeile, um die Reihenfolge zu ändern',
 };

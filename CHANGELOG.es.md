@@ -3,6 +3,12 @@
 Numeración: `0.<hito>.<corrección>`. El número de **protocolo** de red es independiente: un cliente y un servidor solo se entienden si coincide.
 Cuando cambia el protocolo, **actualiza el servidor antes que los clientes**. La guía completa está en `README`.
 
+## 0.33.1 — pestañas y servidores ordenables (protocolo 10, sin cambios)
+
+- **Pestañas**: arrastra una pestaña para moverla. La tecla «pestaña siguiente» sigue este nuevo orden.
+- **Server Hub**: arrastra una fila para cambiar el orden de tus servidores. Se recuerda entre un inicio y otro.
+- No cambia nada en el servidor.
+
 ## 0.33.0 — personalización y varios servidores (protocolo 10, sin cambios)
 
 - **Personalización**: pon a tu servidor un nombre, un icono y un banner, en la nueva pestaña *Servidor* del Admin Node. Todos los ven al instante, en lugar de la dirección.

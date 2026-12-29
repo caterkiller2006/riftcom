@@ -1293,6 +1293,10 @@ fn five_servers_at_once_with_one_of_them_twice() {
     thread::sleep(Duration::from_millis(500));
     let seen: Vec<usize> = (0..5).map(|_| { h.engine.switch_mic(); h.engine.active_tab() }).collect();
     assert_eq!(seen, [0, 1, 3, 4, 5]);
+    // Onglets triés à la souris : le raccourci suit. Un onglet inconnu ou répété est ignoré, un onglet oublié reste à la fin.
+    h.engine.set_tab_order(&[5, 3, 99, 3, 0, 1]);
+    let seen: Vec<usize> = (0..5).map(|_| { h.engine.switch_mic(); h.engine.active_tab() }).collect();
+    assert_eq!(seen, [3, 0, 1, 4, 5]);
     for tab in [0, 1, 3, 4, 5] {
         state_of(tab, &synced);
     }

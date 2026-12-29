@@ -764,4 +764,5 @@ window.OV_LANGS.en = {
   'Tire l\'image pour choisir la partie à montrer. La molette ou le curseur l\'agrandit.': 'Drag the image to choose the part to show. The mouse wheel or the slider enlarges it.',
   'Agrandir': 'Enlarge',
   'Utiliser ce cadrage': 'Use this framing',
+  'Glisse cette ligne pour changer l\'ordre': 'Drag this row to change the order',
 };

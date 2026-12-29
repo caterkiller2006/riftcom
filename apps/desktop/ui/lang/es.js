@@ -765,4 +765,5 @@ window.OV_LANGS.es = {
   'Tire l\'image pour choisir la partie à montrer. La molette ou le curseur l\'agrandit.': 'Arrastra la imagen para elegir la parte que se mostrará. La rueda del ratón o el control la amplía.',
   'Agrandir': 'Ampliar',
   'Utiliser ce cadrage': 'Usar este encuadre',
+  'Glisse cette ligne pour changer l\'ordre': 'Arrastra esta fila para cambiar el orden',
 };

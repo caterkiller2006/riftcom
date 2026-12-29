@@ -178,6 +178,18 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 .srv-banner.hidden { display: none; }
 #srv-banner button { display: block; width: 100%; cursor: pointer; }
 @media (max-height: 560px) { #srv-banner { display: none; } } /* petite fenêtre : le chat d'abord */
+/* Onglets et lignes du Server Hub déplacés à la souris : un trait montre où l'élément va se poser. */
+[data-sort] { position: relative; }
+.hub-row { cursor: grab; }
+.sort-on, .sort-on * { cursor: grabbing !important; }
+.sorting { z-index: 5; opacity: .96; pointer-events: none; background: rgb(var(--bg-elevated)); box-shadow: 0 6px 18px rgb(0 0 0 / .4); }
+.sort-before::before, .sort-after::after { content: ''; position: absolute; border-radius: 2px; background: rgb(var(--accent-soft)); }
+.srv-tab.sort-before::before, .srv-tab.sort-after::after { top: 0; bottom: 0; width: 3px; }
+.srv-tab.sort-before::before { left: -5px; }
+.srv-tab.sort-after::after { right: -5px; }
+.hub-row.sort-before::before, .hub-row.sort-after::after { left: 0; right: 0; height: 3px; }
+.hub-row.sort-before::before { top: -6px; }
+.hub-row.sort-after::after { bottom: -6px; }
 /* Cadrage de la bannière : même proportion que la bannière affichée (5:1). */
 .crop-box { max-width: 42rem; }
 #crop-view { display: block; width: 100%; margin-bottom: .75rem; height: auto; cursor: move; touch-action: none; }

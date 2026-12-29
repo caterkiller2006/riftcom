@@ -3,6 +3,12 @@
 Nummerierung: `0.<Meilenstein>.<Korrektur>`. Die Nummer des Netzwerk-**Protokolls** ist unabhängig: Ein Client und ein Server verstehen sich nur, wenn sie übereinstimmt.
 Ändert sich das Protokoll, **aktualisiere zuerst den Server, dann die Clients**. Die vollständige Anleitung steht in der `README`.
 
+## 0.33.1 — sortierbare Tabs und Server (Protokoll 10, unverändert)
+
+- **Tabs**: Ziehe einen Tab, um ihn zu verschieben. Die Taste „nächster Tab“ folgt dieser neuen Reihenfolge.
+- **Server Hub**: Ziehe eine Zeile, um die Reihenfolge deiner Server zu ändern. Sie bleibt beim nächsten Start erhalten.
+- Auf der Serverseite ändert sich nichts.
+
 ## 0.33.0 — Anpassung und mehrere Server (Protokoll 10, unverändert)
 
 - **Anpassung**: Gib deinem Server Namen, Symbol und Banner, im neuen Reiter *Server* des Admin Node. Alle sehen sie sofort, anstelle der Adresse.

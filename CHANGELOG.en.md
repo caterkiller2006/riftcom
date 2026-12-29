@@ -3,6 +3,12 @@
 Numbering: `0.<milestone>.<fix>`. The network **protocol** number is independent: a client and a server only understand each other if it is identical.
 When the protocol changes, **update the server before the clients**. The full guide is in `README`.
 
+## 0.33.1 — sortable tabs and servers (protocol 10, unchanged)
+
+- **Tabs**: drag a tab to move it. The “next tab” key follows this new order.
+- **Server Hub**: drag a row to change the order of your servers. It is remembered from one launch to the next.
+- Nothing changes on the server side.
+
 ## 0.33.0 — customization and several servers (protocol 10, unchanged)
 
 - **Customization**: give your server a name, an icon and a banner, in the new *Server* tab of the Admin Node. Everyone sees them immediately, instead of the address.

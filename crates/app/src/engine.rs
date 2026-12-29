@@ -304,6 +304,17 @@ impl Engine {
         self.touch_all();
     }
 
+    /// Ordre affiché des onglets, changé par la personne : le raccourci le suit. Un onglet oublié reste à la fin, un inconnu est ignoré.
+    pub fn set_tab_order(&self, wanted: &[usize]) {
+        let mut focus = lock(&self.shared.tabs.focus);
+        let old = std::mem::take(&mut focus.order);
+        for t in wanted.iter().filter(|t| old.contains(t)).chain(&old) {
+            if !focus.order.contains(t) {
+                focus.order.push(*t);
+            }
+        }
+    }
+
     /// Passe le micro à l'onglet suivant, comme le raccourci.
     pub fn switch_mic(&self) {
         if let Some(t) = self.tabs.iter().find(|t| self.shared.tabs.session(t.shared.tab).is_some()) {

@@ -764,4 +764,5 @@ window.OV_LANGS.it = {
   'Tire l\'image pour choisir la partie à montrer. La molette ou le curseur l\'agrandit.': 'Trascina l\'immagine per scegliere la parte da mostrare. La rotellina o il cursore la ingrandisce.',
   'Agrandir': 'Ingrandisci',
   'Utiliser ce cadrage': 'Usa questa inquadratura',
+  'Glisse cette ligne pour changer l\'ordre': 'Trascina questa riga per cambiare l\'ordine',
 };

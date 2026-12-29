@@ -353,7 +353,7 @@
       const mic = live && i === S.active
         ? (st.muted ? `<span class="inline-flex shrink-0" title="Ton micro est ici, coupé">${MIC_OFF}</span>` : `<span class="inline-flex shrink-0 text-emerald-400" title="Ton micro parle dans cet onglet">${MIC_ON}</span>`) : '';
       const dot = t.status.phase === 'reconnecting' || t.status.phase === 'connecting' ? 'bg-amber-400 animate-pulse' : st.connected ? 'bg-emerald-400' : 'bg-slate-500';
-      return `<div class="srv-tab ${on ? 'on bg-bg-elevated' : 'hover:bg-bg-elevated'}">
+      return `<div data-sort="${i}" class="srv-tab ${on ? 'on bg-bg-elevated' : 'hover:bg-bg-elevated'}">
         <button type="button" role="tab" aria-selected="${on}" data-action="srv-tab" data-i="${i}" class="srv-tab-main text-xs font-medium ${on ? 'text-ink' : 'text-slate-400'}">
           <span class="w-1.5 h-1.5 rounded-full shrink-0 ${dot}"></span>${iconUrl(st) ? `<img src="${iconUrl(st)}" alt="" draggable="false" class="srv-pic">` : ''}${mic}
           <span class="truncate" translate="no" title="${esc(label)}">${esc(label)}</span>${sign}
@@ -362,7 +362,7 @@
         <button type="button" data-action="srv-close" data-i="${i}" class="srv-tab-close text-slate-500 hover:text-rose-400" title="${live ? 'Se déconnecter et fermer cet onglet' : 'Fermer cet onglet'}">×</button>
       </div>`;
     }).join('');
-    if (html === S.srvSig) return; // sinon un clic pourrait être perdu pendant une mise à jour
+    if (S.sorting || html === S.srvSig) return; // sinon un clic pourrait être perdu pendant une mise à jour
     S.srvSig = html;
     $('srv-tab-list').innerHTML = html;
   }
@@ -2454,6 +2454,96 @@
     }
   });
 
+  // Listes triables à la souris (onglets, Server Hub) : l'élément suit le pointeur, un trait montre où il va se poser.
+  // L'affichage de ces listes est figé pendant le geste (S.sorting), sinon une mise à jour remplacerait l'élément tenu.
+  function sortable(list, { skip, across, drop }) {
+    let d = null;
+    const items = () => [...list.querySelectorAll('[data-sort]')];
+    const unmark = () => list.querySelectorAll('.sort-before, .sort-after').forEach((x) => x.classList.remove('sort-before', 'sort-after'));
+    const end = (commit) => {
+      const was = d;
+      d = null;
+      if (!was || !was.el) return;
+      unmark();
+      was.el.classList.remove('sorting');
+      was.el.style.transform = '';
+      list.classList.remove('sort-on');
+      S.sorting = false;
+      // Le relâchement produit aussi un clic : il ne doit pas ouvrir l'onglet.
+      const swallow = (e) => { e.stopPropagation(); e.preventDefault(); };
+      window.addEventListener('click', swallow, { capture: true, once: true });
+      setTimeout(() => window.removeEventListener('click', swallow, true), 0);
+      if (commit && was.to) drop(was.key, was.to.dataset.sort, was.after);
+      S.srvSig = '';
+      renderServerTabs();
+      renderHub(true);
+    };
+    list.addEventListener('pointerdown', (e) => {
+      const el = e.target.closest('[data-sort]');
+      if (e.button !== 0 || e.pointerType === 'touch' || !el || e.target.closest(skip)) return;
+      d = { key: el.dataset.sort, id: e.pointerId, x: e.clientX, y: e.clientY };
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!d || e.pointerId !== d.id) return;
+      if (!(e.buttons & 1)) { end(false); return; }
+      if (!d.el) {
+        if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6) return; // simple clic un peu tremblé
+        d.el = items().find((x) => x.dataset.sort === d.key);
+        if (!d.el || items().length < 2) { d = null; return; }
+        const r = d.el.getBoundingClientRect();
+        Object.assign(d, { gx: d.x - r.left, gy: d.y - r.top, dx: 0, dy: 0 });
+        S.sorting = true;
+        d.el.classList.add('sorting');
+        list.classList.add('sort-on');
+        list.setPointerCapture(d.id);
+      }
+      const r = d.el.getBoundingClientRect(), left = r.left - d.dx, top = r.top - d.dy; // sa place d'origine
+      d.dx = e.clientX - d.gx - left; d.dy = e.clientY - d.gy - top;
+      d.el.style.transform = `translate(${d.dx}px, ${d.dy}px)`;
+      // L'élément le plus proche du pointeur ; si c'est sa propre place, rien ne bouge.
+      let best = null;
+      const all = items();
+      for (const x of all) {
+        const b = x === d.el ? { left, top, right: left + r.width, bottom: top + r.height } : x.getBoundingClientRect();
+        const far = Math.hypot(Math.max(b.left - e.clientX, 0, e.clientX - b.right), Math.max(b.top - e.clientY, 0, e.clientY - b.bottom));
+        if (!best || far < best.far) best = { x, far, after: across ? e.clientX > (b.left + b.right) / 2 : e.clientY > (b.top + b.bottom) / 2 };
+      }
+      unmark();
+      const at = all.indexOf(d.el), to = all.indexOf(best.x) + (best.after ? 1 : 0);
+      d.to = to === at || to === at + 1 ? null : best.x;
+      d.after = best.after;
+      if (d.to) d.to.classList.add(d.after ? 'sort-after' : 'sort-before');
+    });
+    window.addEventListener('pointerup', (e) => { if (d && e.pointerId === d.id) end(true); });
+    window.addEventListener('pointercancel', (e) => { if (d && e.pointerId === d.id) end(false); });
+    window.addEventListener('blur', () => end(false));
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.sorting && d) { e.stopPropagation(); end(false); } }, true);
+  }
+  /** Copie de la liste où l'élément `from` est placé juste avant ou après `to`. */
+  function moved(list, from, to, after) {
+    const out = list.filter((x) => x !== from);
+    out.splice(out.indexOf(to) + (after ? 1 : 0), 0, from);
+    return out;
+  }
+  sortable($('srv-tab-list'), {
+    skip: '.srv-tab-close', across: true,
+    drop: (from, to, after) => {
+      if (![from, to].every((k) => S.order.includes(Number(k)))) return;
+      S.order = moved(S.order, Number(from), Number(to), after);
+      invoke('set_tab_order', { order: S.order }).catch(errToast); // le raccourci « onglet suivant » suit cet ordre
+    },
+  });
+  sortable($('hub-list'), {
+    skip: 'button', across: false,
+    drop: (from, to, after) => {
+      const list = hubServers(), a = list.find((v) => v.address === from), b = list.find((v) => v.address === to);
+      if (!a || !b) return;
+      const servers = moved(list, a, b, after);
+      S.settings = { ...S.settings, servers }; // affiché tout de suite, sans attendre l'enregistrement
+      saveServers(servers);
+    },
+  });
+
   // Glisser-déposer : on tire des personnes (la sélection, ou celle qu'on saisit) sur un salon pour les y envoyer.
   let dragSessions = [];
   document.addEventListener('dragstart', (e) => {
@@ -3041,6 +3131,7 @@
   function renderHub(force) {
     const hub = S.view === 'hub';
     if (!hub) { S.hubSig = ''; return; }
+    if (S.sorting) return; // une ligne est en train d'être déplacée
     const cur = S.state.connected ? S.state.server : '';
     // Où en est chaque serveur : l'onglet qui y est connecté, et si une deuxième connexion est possible.
     const free = tabFree();
@@ -3063,7 +3154,7 @@
       const here = at[i];
       const twin = here && here.twin;
       const isFav = fav && v.address.toLowerCase() === fav;
-      return `<div class="flex items-center justify-between gap-3 bg-bg-surface border ${here ? 'border-emerald-500/40' : 'border-border-subtle'} rounded-xl px-4 py-3">
+      return `<div data-sort="${esc(v.address)}"${list.length > 1 ? ' title="Glisse cette ligne pour changer l\'ordre"' : ''} class="hub-row flex items-center justify-between gap-3 bg-bg-surface border ${here ? 'border-emerald-500/40' : 'border-border-subtle'} rounded-xl px-4 py-3">
         <div class="min-w-0 flex items-center gap-2.5">
           <button type="button" data-action="hub-fav" data-i="${i}" title="${isFav ? 'Serveur préféré : cliquer pour retirer' : 'Définir comme serveur préféré'}" class="shrink-0 ${isFav ? 'text-amber-300' : 'text-slate-500 hover:text-amber-300'}">${isFav ? STAR_ON : STAR_OFF}</button>
           ${serverPic(serverName(v.address), (S.known[v.address.toLowerCase()] || {}).icon)}

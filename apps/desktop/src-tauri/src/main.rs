@@ -228,6 +228,12 @@ fn select_tab(app: State<'_, AppState>, tab: usize) {
     app.engine.select_tab(tab);
 }
 
+/// Ordre des onglets choisi à la souris : le raccourci « onglet suivant » le suit.
+#[tauri::command]
+fn set_tab_order(app: State<'_, AppState>, order: Vec<usize>) {
+    app.engine.set_tab_order(&order);
+}
+
 #[tauri::command]
 fn disconnect_tab(app: State<'_, AppState>, tab: usize) {
     app.engine.disconnect_tab(tab);
@@ -526,7 +532,7 @@ fn main() {
             connect,
             disconnect,
             trust_decision,
-            select_tab, disconnect_tab, connect_twin, set_other_tab_volume, capture_key,
+            select_tab, set_tab_order, disconnect_tab, connect_twin, set_other_tab_volume, capture_key,
             key_labels,
             say,
             send_private,

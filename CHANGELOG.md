@@ -3,6 +3,12 @@
 Numérotation : `0.<jalon>.<correctif>`. Le numéro de **protocole** réseau est indépendant : un client et un serveur ne se comprennent que s'il est identique.
 Quand le protocole change, **mets le serveur à jour avant les clients**. Le guide complet est dans `README`.
 
+## 0.33.1 — onglets et serveurs triables (protocole 10, inchangé)
+
+- **Onglets** : glisse un onglet pour le déplacer. La touche « onglet suivant » suit ce nouvel ordre.
+- **Server Hub** : glisse une ligne pour changer l'ordre de tes serveurs. Il est retenu d'un lancement à l'autre.
+- Rien ne change côté serveur.
+
 ## 0.33.0 — personnalisation et plusieurs serveurs (protocole 10, inchangé)
 
 - **Personnalisation** : donne à ton serveur un nom, une icône et une bannière, dans le nouvel onglet *Serveur* de l'Admin Node. Tout le monde les voit aussitôt, à la place de l'adresse.
