@@ -35,7 +35,9 @@ is_admin 9988 secret "$p2" id2 "$(key_of "$work/cle")"
 sudo riftcom-admin list
 
 step "Mise à jour : identité et rôles gardés"
-sudo bash "$here/install.sh" --file "$archive"
+mkdir "$work/extrait" && tar -xzf "$archive" -C "$work/extrait"
+(cd "$work/extrait" && sudo ./install.sh) | tee "$work/maj" # depuis l'archive extraite, sans téléchargement
+grep -q "from this folder" "$work/maj" || fail "le programme du dossier n'a pas servi"
 is_admin 9987 'mot de passe "#1" $x' "$p1" id1
 is_admin 9988 secret "$p2" id2
 

@@ -10,6 +10,7 @@ UNIT=/etc/systemd/system/riftcom-server@.service
 CONF=/etc/riftcom
 DATA=/var/lib/riftcom
 ACCOUNT=riftcom
+HERE="$(cd "$(dirname "$0")" && pwd)"
 
 # t "français" "english"
 case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in fr*) FR=1 ;; *) FR=0 ;; esac
@@ -20,7 +21,8 @@ die() { printf '%s\n' "$(t "$1" "$2")" >&2; exit 1; }
 usage() {
   say "Serveur Riftcom pour Linux
 
-  install.sh [--file archive.tar.gz]  installer, ou mettre à jour si c'est déjà fait
+  install.sh                          installer, ou mettre à jour si c'est déjà fait
+  install.sh --file archive.tar.gz    pareil, avec une archive déjà téléchargée
   riftcom-admin update                mettre à jour et redémarrer les serveurs
   riftcom-admin add [nom]             ajouter un serveur (son port, son mot de passe, ses données)
   riftcom-admin list                  liste des serveurs
@@ -32,7 +34,8 @@ usage() {
 Sans clavier : RIFTCOM_NAME, RIFTCOM_PORT, et RIFTCOM_PASSWORD ou RIFTCOM_NO_PASSWORD=1." \
 "Riftcom server for Linux
 
-  install.sh [--file archive.tar.gz]  install, or update if already installed
+  install.sh                          install, or update if already installed
+  install.sh --file archive.tar.gz    same, with an archive already downloaded
   riftcom-admin update                update and restart the servers
   riftcom-admin add [name]            add a server (its own port, password and data)
   riftcom-admin list                  list the servers
@@ -203,9 +206,15 @@ install_or_update() {
   ARCHIVE="${1:-}"
   TMP="$(mktemp -d)"
   trap 'rm -rf "${TMP:?}"' EXIT
-  [ -n "$ARCHIVE" ] || fetch "$TMP"
   mkdir "$TMP/new"
-  tar -xzf "$ARCHIVE" -C "$TMP/new" --no-same-owner riftcom-server install.sh LICENSE
+  if [ -z "$ARCHIVE" ] && [ -f "$HERE/riftcom-server" ] && [ -f "$HERE/install.sh" ]; then
+    # Lancé depuis l'archive déjà extraite : le programme est juste à côté, rien à télécharger.
+    say "Installation du programme de ce dossier : $HERE" "Installing the program from this folder: $HERE"
+    cp "$HERE/riftcom-server" "$HERE/install.sh" "$TMP/new/"
+  else
+    [ -n "$ARCHIVE" ] || fetch "$TMP"
+    tar -xzf "$ARCHIVE" -C "$TMP/new" --no-same-owner riftcom-server install.sh LICENSE
+  fi
   chmod 0755 "$TMP/new/riftcom-server"
   "$TMP/new/riftcom-server" --version || die "Ce programme ne marche pas sur cette machine : rien n'a été changé." "This program does not work on this machine: nothing was changed."
 
@@ -266,7 +275,7 @@ main() {
       rm -f /usr/local/bin/riftcom-server /usr/local/sbin/riftcom-admin /etc/systemd/system/riftcom-server@.service
       systemctl daemon-reload
       say "Riftcom est retiré. Les données restent dans $DATA" "Riftcom is removed. The data stays in $DATA" ;;
-    *) usage; exit 2 ;;
+    *) say "Commande inconnue : $cmd" "Unknown command: $cmd" >&2; echo; usage; exit 2 ;;
   esac
 }
 
