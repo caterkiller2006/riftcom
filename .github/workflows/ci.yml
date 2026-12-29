@@ -7,7 +7,7 @@ jobs:
   test:
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Dépendances système (audio)
@@ -17,7 +17,7 @@ jobs:
   linux-server:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Client de contrôle, pour l'essai
@@ -27,7 +27,7 @@ jobs:
       - name: Installation et connexion réelles
         run: bash deploy/linux/test.sh dist/riftcom-server-linux-x86_64.tar.gz riftcom-server:essai target/debug/riftcom-ctl
       - name: Archive à essayer avant une publication
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: riftcom-server-linux-x86_64
           path: dist/*.tar.gz

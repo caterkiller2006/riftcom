@@ -9,7 +9,7 @@ jobs:
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - name: Clé de signature des mises à jour
         env:
@@ -38,7 +38,7 @@ jobs:
       - name: Fichier latest-server.json (lu par l'application serveur)
         run: ./deploy/latest-json.ps1 -App server-desktop -Tag $env:GITHUB_REF_NAME -Repo $env:GITHUB_REPOSITORY
       - name: Publier la version
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           name: Riftcom ${{ github.ref_name }}
           generate_release_notes: true
@@ -62,7 +62,7 @@ jobs:
     env:
       IMAGE: ghcr.io/${{ github.repository_owner }}/riftcom-server
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - name: Client de contrôle, pour l'essai
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev && cargo build --locked -p riftcom-client --bin riftcom-ctl
@@ -76,7 +76,7 @@ jobs:
         run: |
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker push "$IMAGE:${GITHUB_REF_NAME#v}-${{ matrix.arch }}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: linux-${{ matrix.arch }}
           path: dist/*.tar.gz
@@ -91,8 +91,8 @@ jobs:
     env:
       IMAGE: ghcr.io/${{ github.repository_owner }}/riftcom-server
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           pattern: linux-*
           path: dist
@@ -107,6 +107,6 @@ jobs:
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker buildx imagetools create -t "$IMAGE:$V" -t "$IMAGE:latest" "$IMAGE:$V-amd64" "$IMAGE:$V-arm64"
       - name: Ajouter à la version
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: dist/*
