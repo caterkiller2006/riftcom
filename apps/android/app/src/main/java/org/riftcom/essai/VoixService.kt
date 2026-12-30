@@ -27,6 +27,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.os.Process
+import android.os.SystemClock
 import kotlin.concurrent.thread
 
 private const val FREQ = 48_000
@@ -37,6 +38,9 @@ class VoixService : Service() {
     companion object {
         const val MICRO = "micro"
         const val QUITTER = "quitter"
+        const val PARLER = "parler"
+        /** Une prise de parole lancée depuis la notification s'arrête seule : on ne peut pas oublier le micro ouvert. */
+        private const val PAROLE_MAX_MS = 60_000L
         @Volatile var actif: VoixService? = null
             private set
         /** Raison de la dernière fin de connexion, à montrer une fois à l'écran. */
@@ -56,6 +60,7 @@ class VoixService : Service() {
     private var reconnexions = 0
     private var statut = "online"
     private var sortieChoisie = -1
+    private var finParole = 0L
     private val suivi = Minuterie(500) { suivre() }
 
     private val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
@@ -102,9 +107,17 @@ class VoixService : Service() {
         when (i?.action) {
             MICRO -> if (tourne) Moteur.lireEtat()?.let { basculerMicro(it.getBoolean("muted") || it.getBoolean("deafened")) }
             QUITTER -> terminer(null)
+            PARLER -> if (tourne && !enPause) Moteur.lireEtat()?.let { parler(!it.getBoolean("held")) }
             else -> demarrer()
         }
         return START_NOT_STICKY
+    }
+
+    private fun parler(oui: Boolean) {
+        Moteur.maintenir(oui)
+        Journal.note(if (oui) "Parole ouverte depuis la notification" else "Parole fermée")
+        finParole = if (oui) SystemClock.elapsedRealtime() + PAROLE_MAX_MS else 0
+        suivre()
     }
 
     fun basculerMicro(coupe: Boolean) {
@@ -114,7 +127,7 @@ class VoixService : Service() {
     }
 
     private fun demarrer() {
-        val n = notification("Connecté", false, false)
+        val n = notification("Connecté", false, false, false)
         try {
             if (Build.VERSION.SDK_INT >= 30) {
                 startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
@@ -259,28 +272,34 @@ class VoixService : Service() {
         reconnexions = r
         val coupe = e.getBoolean("muted") || e.getBoolean("deafened")
         val ptt = e.getBoolean("ptt")
+        val parle = ptt && e.getBoolean("held")
+        if (!parle) finParole = 0
+        else if (finParole != 0L && SystemClock.elapsedRealtime() > finParole) return parler(false)
         val texte = if (s != "online") "Reconnexion en cours…" else e.salonActuel().first + " · " +
-            if (coupe) "micro coupé" else if (ptt) "appuyer pour parler" else "micro actif"
+            if (coupe) "micro coupé" else if (parle) "TU PARLES" else if (ptt) "toucher ici pour le bouton Maintenir" else "micro actif"
         if (texte == affiche) return
         affiche = texte
-        notifications.notify(1, notification(texte, coupe, ptt))
+        notifications.notify(1, notification(texte, coupe, ptt, parle))
     }
 
-    private fun notification(texte: String, coupe: Boolean, ptt: Boolean): Notification {
+    private fun notification(texte: String, coupe: Boolean, ptt: Boolean, parle: Boolean): Notification {
+        // Importance normale, sans son : certaines marques cachent les notifications « silencieuses » de l'écran verrouillé.
+        // L'importance d'un canal ne se change plus après coup, d'où un nouveau nom.
+        notifications.deleteNotificationChannel("voix")
         notifications.createNotificationChannel(
-            NotificationChannel("voix", "Connexion en cours", NotificationManager.IMPORTANCE_LOW)
-                .apply { lockscreenVisibility = Notification.VISIBILITY_PUBLIC })
+            NotificationChannel("appel", "Connexion en cours", NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { lockscreenVisibility = Notification.VISIBILITY_PUBLIC; setSound(null, null); enableVibration(false) })
         val fixe = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         val icone = Icon.createWithResource(this, R.drawable.ic_micro)
         fun ordre(code: Int, action: String) = PendingIntent.getService(this, code, Intent(this, VoixService::class.java).setAction(action), fixe)
         // Sans téléphone verrouillé, ParlerActivity renvoie d'elle-même vers l'écran principal.
         val ouvrir = PendingIntent.getActivity(this, 1, Intent(this, if (ptt && !coupe) ParlerActivity::class.java else MainActivity::class.java), fixe)
-        val b = Notification.Builder(this, "voix").setSmallIcon(R.drawable.ic_micro).setContentTitle("Riftcom").setContentText(texte)
+        val b = Notification.Builder(this, "appel").setOnlyAlertOnce(true).setSmallIcon(R.drawable.ic_micro).setContentTitle("Riftcom").setContentText(texte)
             .setOngoing(true).setShowWhen(false).setCategory(Notification.CATEGORY_CALL).setVisibility(Notification.VISIBILITY_PUBLIC).setContentIntent(ouvrir)
         if (Build.VERSION.SDK_INT >= 31) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
         if (ptt && !coupe) {
-            val parler = PendingIntent.getActivity(this, 2, Intent(this, ParlerActivity::class.java).setAction(ParlerActivity.FORCER), fixe)
-            b.addAction(Notification.Action.Builder(icone, "Parler", parler).build())
+            // Un bouton de notification ne sait pas être maintenu : un appui ouvre le micro, un autre le referme.
+            b.addAction(Notification.Action.Builder(icone, if (parle) "Arrêter" else "Parler", ordre(2, PARLER)).build())
         }
         b.addAction(Notification.Action.Builder(icone, if (coupe) "Activer le micro" else "Couper le micro", ordre(3, MICRO)).build())
         b.addAction(Notification.Action.Builder(icone, "Quitter", ordre(4, QUITTER)).build())

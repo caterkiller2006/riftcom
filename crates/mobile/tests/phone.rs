@@ -131,6 +131,8 @@ fn changing_network_reconnects_and_keeps_everything() {
         c["users"].as_array().unwrap().len() == 2
     });
     assert!(heard(&a, &b) < 50.0, "le micro ne se rouvre pas tout seul");
+    assert_eq!(a.state()["held"], false, "l'écran l'affiche bien relâché");
     a.hold(true);
+    assert_eq!(a.state()["held"], true);
     assert!(heard(&a, &b) > 1000.0, "la voix repasse");
 }

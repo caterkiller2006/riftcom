@@ -328,7 +328,7 @@ impl Phone {
         let session = lock(&self.shared.live).as_ref().map(|l| l.session.clone());
         let mut w = lock(&self.shared.wish);
         let mut channels = Vec::new();
-        let (mut rtt, mut level, mut talking, mut loss, mut me) = (0, 0.0, false, 0.0, 0);
+        let (mut rtt, mut level, mut talking, mut loss, mut me, mut held) = (0, 0.0, false, 0.0, 0, false);
         if let Some(s) = &session {
             let st = s.snapshot();
             // Le salon réel fait foi (un administrateur a pu nous déplacer) : c'est lui qu'on retrouvera après une coupure.
@@ -348,14 +348,14 @@ impl Phone {
                 channels.push(json!({"id": id, "name": st.channel_name(id), "depth": depth, "users": users}));
             });
             let c = s.tx_controls();
-            (rtt, level, talking, me) = (s.rtt_ms(), c.level(), c.is_speaking(), st.me);
+            (rtt, level, talking, me, held) = (s.rtt_ms(), c.level(), c.is_speaking(), st.me, c.ptt_held());
             loss = lock(&s.playout()).average_loss_percent();
         }
         let status = lock(&self.shared.status);
         json!({
             "status": status.state, "detail": status.detail, "server": self.shared.target.server, "me": me,
             "channel": w.channel, "channels": channels, "muted": w.muted, "deafened": w.deafened, "ptt": w.ptt, "noise": w.noise,
-            "talking": talking, "level": level, "rtt": rtt, "loss": loss, "reconnections": *lock(&self.shared.reconnections),
+            "talking": talking, "held": held, "level": level, "rtt": rtt, "loss": loss, "reconnections": *lock(&self.shared.reconnections),
         })
     }
 }

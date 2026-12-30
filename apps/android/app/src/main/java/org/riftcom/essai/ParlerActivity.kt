@@ -19,8 +19,6 @@ import android.widget.TextView
 
 /** Le grand bouton « Maintenir », utilisable sans déverrouiller le téléphone. */
 class ParlerActivity : Activity() {
-    companion object { const val FORCER = "forcer" }
-
     private lateinit var titre: TextView
     private lateinit var bouton: Button
     private val suivi = Minuterie(250) { suivre() }
@@ -29,10 +27,11 @@ class ParlerActivity : Activity() {
         super.onCreate(b)
         if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(true)
         else @Suppress("DEPRECATION") window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
-        if (intent.action != FORCER && !getSystemService(KeyguardManager::class.java).isKeyguardLocked) {
+        if (!getSystemService(KeyguardManager::class.java).isKeyguardLocked) {
             startActivity(Intent(this, MainActivity::class.java))
             return finish()
         }
+        Journal.note("Grand bouton ouvert" + if (getSystemService(KeyguardManager::class.java).isKeyguardLocked) " sur écran verrouillé" else "")
         volumeControlStream = AudioManager.STREAM_VOICE_CALL
         val col = colonne(this, 24).apply { gravity = Gravity.CENTER_HORIZONTAL; setBackgroundColor(Color.rgb(11, 14, 20)) }
         titre = texte(this, "", 22f, Color.WHITE).apply { gravity = Gravity.CENTER }

@@ -21,8 +21,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <!-- S'affiche par-dessus l'écran verrouillé : ne montre jamais ni salons ni messages. -->
-        <activity android:name=".ParlerActivity" android:exported="false" android:launchMode="singleTask" android:taskAffinity=""
+        <!-- S'affiche par-dessus l'écran verrouillé : ne montre jamais la liste des salons ni les messages.
+             showWhenLocked doit être ici : c'est ce que lit Android pour ouvrir l'écran sans demander le déverrouillage. -->
+        <activity android:name=".ParlerActivity" android:exported="false" android:showWhenLocked="true" android:launchMode="singleTask" android:taskAffinity=""
             android:excludeFromRecents="true" android:screenOrientation="portrait" />
         <service android:name=".VoixService" android:exported="false" android:foregroundServiceType="microphone|mediaPlayback" />
     </application>

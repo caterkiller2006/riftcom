@@ -9,8 +9,10 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.media.AudioManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.text.InputType
 import android.view.View
 import android.widget.Button
@@ -164,7 +166,21 @@ class MainActivity : Activity() {
         col.addView(rangee(bouton(this, "Journal") { journal() }, bouton(this, "Quitter", ROUGE) {
             startService(Intent(this, VoixService::class.java).setAction(VoixService.QUITTER))
         }))
+        col.addView(bouton(this, "Aide pour l'écran verrouillé") { aideVerrouillage() })
         poser(col)
+    }
+
+    private fun aideVerrouillage() {
+        AlertDialog.Builder(this).setTitle("Écran verrouillé").setMessage(
+            "Rien ne s'affiche ? Ouvre « Notifications » et autorise Riftcom sur l'écran verrouillé.\n\n" +
+                "Le grand bouton demande de déverrouiller ? Sur Xiaomi et Redmi, ouvre « Application », puis « Autres autorisations », " +
+                "et autorise l'affichage sur l'écran de verrouillage. Les noms changent un peu selon les marques.")
+            .setPositiveButton("Notifications") { _, _ ->
+                startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+            }
+            .setNeutralButton("Application") { _, _ ->
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+            }.setNegativeButton("Fermer", null).show()
     }
 
     private fun rangee(vararg b: Button) = LinearLayout(this).apply {
