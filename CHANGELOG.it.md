@@ -3,8 +3,10 @@
 Numerazione: `0.<tappa>.<correzione>`. Il numero di **protocollo** di rete è indipendente: un client e un server si capiscono solo se coincide.
 Quando il protocollo cambia, **aggiorna il server prima dei client**. La guida completa è nel `README`.
 
-## Prossima versione
+## 0.34.1 — schede più chiare, doppio clic (protocollo 10, invariato)
 
+- Schede: microfono e cuffie disattivati si vedono su ogni scheda, anche se non è quella visualizzata.
+- Doppio clic su una persona: apre i suoi messaggi privati.
 - Interfaccia in inglese, spagnolo, italiano e tedesco: i permessi dei ruoli, le scorciatoie combinate e i dettagli dei canali ora sono tradotti.
 
 ## 0.34.0 — server Linux (protocollo 10, invariato)

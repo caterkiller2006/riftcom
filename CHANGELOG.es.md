@@ -3,8 +3,10 @@
 Numeración: `0.<hito>.<corrección>`. El número de **protocolo** de red es independiente: un cliente y un servidor solo se entienden si coincide.
 Cuando cambia el protocolo, **actualiza el servidor antes que los clientes**. La guía completa está en `README`.
 
-## Próxima versión
+## 0.34.1 — pestañas más claras, doble clic (protocolo 10, sin cambios)
 
+- Pestañas: el micrófono y los auriculares cortados se ven en cada pestaña, aunque no sea la mostrada.
+- Doble clic en una persona: abre sus mensajes privados.
 - Interfaz en inglés, español, italiano y alemán: los permisos de los roles, los atajos combinados y los detalles de los canales ya están traducidos.
 
 ## 0.34.0 — servidor Linux (protocolo 10, sin cambios)

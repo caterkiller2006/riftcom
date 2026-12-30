@@ -3,8 +3,10 @@
 Nummerierung: `0.<Meilenstein>.<Korrektur>`. Die Nummer des Netzwerk-**Protokolls** ist unabhängig: Ein Client und ein Server verstehen sich nur, wenn sie übereinstimmt.
 Ändert sich das Protokoll, **aktualisiere zuerst den Server, dann die Clients**. Die vollständige Anleitung steht in der `README`.
 
-## Nächste Version
+## 0.34.1 — klarere Tabs, Doppelklick (Protokoll 10, unverändert)
 
+- Tabs: Stummgeschaltetes Mikrofon oder Headset ist auf jedem Tab zu sehen, auch wenn er nicht angezeigt wird.
+- Doppelklick auf eine Person öffnet ihre Privatnachrichten.
 - Oberfläche auf Englisch, Spanisch, Italienisch und Deutsch: Rollenberechtigungen, Tastenkombinationen und Kanaldetails sind jetzt übersetzt.
 
 ## 0.34.0 — Linux-Server (Protokoll 10, unverändert)

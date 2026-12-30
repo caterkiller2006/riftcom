@@ -350,8 +350,10 @@
         else if (talk.length && !samePlace(t)) sign = `<span class="inline-flex shrink-0 text-emerald-400" title="Quelqu'un parle dans cet onglet"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">${SPEAKER}</svg></span>`;
       }
       const unread = !on && (t.unread || (t.dms !== S.dms && [...t.dms.values()].some((c) => c.unread)));
-      const mic = live && i === S.active
-        ? (st.muted ? `<span class="inline-flex shrink-0" title="Ton micro est ici, coupé">${MIC_OFF}</span>` : `<span class="inline-flex shrink-0 text-emerald-400" title="Ton micro parle dans cet onglet">${MIC_ON}</span>`) : '';
+      // Micro et casque se coupent onglet par onglet : l'état se voit partout. Casque coupé, le micro l'est toujours aussi.
+      const mic = !live ? '' : st.muted || st.deafened
+        ? `<span class="srv-mic-off ${st.deafened ? 'deaf' : ''} inline-flex shrink-0" title="Micro coupé dans cet onglet">${MIC_OFF}</span>${st.deafened ? `<span class="inline-flex shrink-0" title="Casque coupé dans cet onglet : tu n'entends plus ce serveur">${HEADSET_OFF}</span>` : ''}`
+        : i === S.active ? `<span class="inline-flex shrink-0 text-emerald-400" title="Ton micro parle dans cet onglet">${MIC_ON}</span>` : '';
       const dot = t.status.phase === 'reconnecting' || t.status.phase === 'connecting' ? 'bg-amber-400 animate-pulse' : st.connected ? 'bg-emerald-400' : 'bg-slate-500';
       return `<div data-sort="${i}" class="srv-tab ${on ? 'on bg-bg-elevated' : 'hover:bg-bg-elevated'}">
         <button type="button" role="tab" aria-selected="${on}" data-action="srv-tab" data-i="${i}" class="srv-tab-main text-xs font-medium ${on ? 'text-ink' : 'text-slate-400'}">
@@ -808,7 +810,7 @@
     const ring = u.whisper ? 'whisper-ring' : u.speaking && !u.muted ? 'speaking-ring' : '';
     const flags = (u.silenced ? SILENCED : '') + (u.muted_you ? `<span class="inline-flex" title="Cette personne a coupé votre son chez elle : elle ne vous entend plus">${MUTED_YOU}</span>` : '') + (u.deafened ? HEADSET_OFF : u.muted ? MIC_OFF : '') + (u.local_muted ? '<span class="text-[9px] text-amber-400 font-mono" title="Coupé chez vous">local</span>' : u.volume === 0 ? '<span class="text-[9px] text-amber-400 font-mono" title="Volume à 0 chez vous">0%</span>' : '');
     return `
-      <button data-action="user" data-session="${u.session}"${draggable ? ' draggable="true"' : ''} class="w-full flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-bg-elevated transition-colors ${picked ? 'bg-sky-500/15 ring-1 ring-sky-500/50' : sel ? 'bg-bg-elevated/80 ring-1 ring-border-strong' : ''}">
+      <button data-action="user" data-session="${u.session}"${isMine(u) ? '' : ' title="Double-clic : message privé"'}${draggable ? ' draggable="true"' : ''} class="w-full flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-bg-elevated transition-colors ${picked ? 'bg-sky-500/15 ring-1 ring-sky-500/50' : sel ? 'bg-bg-elevated/80 ring-1 ring-border-strong' : ''}">
         <div class="flex items-center gap-2 min-w-0">
           ${avatarBox(u.nick, u.avatar, `w-6 h-6 rounded-full ${ring}`, 'text-[10px] font-bold', u.whisper && roleColor ? `--ring:${roleColor}` : '')}
           <span translate="no" class="text-xs truncate ${isMe ? 'font-semibold text-ink' : 'text-slate-200'}"${role ? ` style="color:${roleColor}"` : ''}>${esc(u.nick)}</span>
@@ -2245,11 +2247,17 @@
       case 'channel': onChannelClick(Number(el.dataset.id)); break;
       case 'user': {
         const session = Number(el.dataset.session);
+        // Double-clic : messages privés. Compté ici, car le premier clic redessine la liste (l'événement « dblclick » se perdrait).
+        const plain = e.detail > 0 && !e.shiftKey && !e.ctrlKey && !e.metaKey;
+        const twice = plain && S.userClick && S.userClick.session === session && S.userClick.tab === S.cur && e.timeStamp - S.userClick.at < 500;
+        S.userClick = plain && !twice ? { session, tab: S.cur, at: e.timeStamp } : null;
         if (e.shiftKey && S.anchor && S.anchor !== session && rangeSelect(S.anchor, session)) { S.selected = session; }
         else if (e.ctrlKey || e.metaKey) { if (!toggleMulti(session)) S.selected = session; S.anchor = session; }
         else { S.multi.clear(); S.selected = session; S.anchor = session; }
         renderTree();
         renderInspector();
+        const u = twice ? S.state.users.find((x) => x.session === session) : null;
+        if (u && !isMine(u)) openDm(u.uid, u.nick);
         break;
       }
       case 'multi-clear': S.multi.clear(); renderTree(); break;

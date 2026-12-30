@@ -3,8 +3,10 @@
 Numérotation : `0.<jalon>.<correctif>`. Le numéro de **protocole** réseau est indépendant : un client et un serveur ne se comprennent que s'il est identique.
 Quand le protocole change, **mets le serveur à jour avant les clients**. Le guide complet est dans `README`.
 
-## Prochaine version
+## 0.34.1 — onglets plus clairs, double-clic (protocole 10, inchangé)
 
+- Onglets : le micro et le casque coupés se voient sur chaque onglet, même quand il n'est pas affiché.
+- Double-clic sur une personne : ouvre ses messages privés.
 - Interface en anglais, espagnol, italien et allemand : les droits des rôles, les raccourcis combinés et les détails des salons sont maintenant traduits.
 
 ## 0.34.0 — serveur Linux (protocole 10, inchangé)

@@ -156,16 +156,17 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 .srv-tabs { display: flex; align-items: center; gap: .5rem; padding: .375rem .75rem; flex: none; }
 .srv-tabs.hidden { display: none; }
 .srv-tab-list { display: flex; gap: .375rem; min-width: 0; flex: 0 1 auto; flex-wrap: wrap; }
-.srv-tab { display: flex; align-items: center; min-width: 0; max-width: 14rem; flex: 0 1 auto; border-radius: .5rem; border: 1px solid transparent; }
+.srv-tab { display: flex; align-items: center; min-width: 0; max-width: 17rem; flex: 0 1 auto; border-radius: .5rem; border: 1px solid transparent; }
 .srv-tab.on { border-color: rgb(var(--accent-soft)); }
 .srv-tab-main { display: flex; align-items: center; gap: .375rem; min-width: 0; padding: .375rem .25rem .375rem .625rem; }
 .srv-tab-close { flex: none; margin-left: auto; padding: .375rem .5rem; }
 .srv-vol { display: flex; align-items: center; gap: .5rem; flex: none; margin-left: auto; }
 /* À partir de quatre onglets : colonnes égales, sur deux lignes si besoin, pour que tous restent visibles. */
-.srv-tabs.many .srv-tab-list { display: grid; flex: 1; gap: .25rem; grid-template-columns: repeat(auto-fill, minmax(8.25rem, 1fr)); }
-.srv-tabs.many .srv-tab { max-width: none; }
+.srv-tabs.many .srv-tab-list { display: grid; flex: 1; gap: .25rem; grid-template-columns: repeat(auto-fit, minmax(8.25rem, 1fr)); }
+.srv-tabs.many .srv-tab { max-width: 17rem; }
 .srv-tabs.many .srv-tab-main { padding-top: .25rem; padding-bottom: .25rem; }
 .srv-tabs.many .srv-vol > span { display: none; }
+.srv-tabs.many .srv-mic-off.deaf { display: none; } /* onglets serrés : le casque barré dit déjà que le micro est coupé */
 @media (max-width: 860px) { .srv-vol > span { display: none; } .srv-tabs.many .srv-vol > input { width: 4rem; } }
 
 /* Présentation du serveur */
