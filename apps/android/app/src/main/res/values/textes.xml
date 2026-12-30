@@ -1,0 +1,22 @@
+<resources>
+    <string name="canal_appel">Connexion en cours</string>
+    <string name="canal_prive">Messages privés</string>
+    <string name="connecte">Connecté</string>
+    <string name="reconnexion">Reconnexion en cours…</string>
+    <string name="micro_coupe">micro coupé</string>
+    <string name="micro_actif">micro actif</string>
+    <string name="toucher_ici">toucher ici pour le bouton Maintenir</string>
+    <string name="tu_parles_fort">TU PARLES</string>
+    <string name="parler">Parler</string>
+    <string name="arreter">Arrêter</string>
+    <string name="activer_micro">Activer le micro</string>
+    <string name="couper_micro">Couper le micro</string>
+    <string name="quitter">Quitter</string>
+    <string name="nouveau_message">Nouveau message privé</string>
+    <string name="tu_parles">Tu parles</string>
+    <string name="maintenir">Maintenir</string>
+    <string name="reste_verrouille">Le téléphone reste verrouillé.</string>
+    <string name="fermer">Fermer</string>
+    <string name="parle">%1$s parle</string>
+    <string name="parlent">%1$s parlent</string>
+</resources>

@@ -3,12 +3,12 @@
 
 use std::sync::{Arc, Mutex};
 
-use jni::objects::{JClass, JShortArray, JString};
+use jni::objects::{JByteArray, JClass, JShortArray, JString};
 use jni::sys::{jboolean, jint, jstring};
 use jni::JNIEnv;
 use serde_json::json;
 
-use crate::{lock, Failure, Phone};
+use crate::{images, lock, set_own_avatar, Failure, Phone};
 
 static PHONE: Mutex<Option<Arc<Phone>>> = Mutex::new(None);
 
@@ -140,6 +140,30 @@ pub extern "system" fn Java_org_riftcom_essai_Moteur_accueilVu(_: JNIEnv, _: JCl
     if let Some(p) = phone() {
         p.popup_seen();
     }
+}
+
+/// Image déjà reçue (« data: »), même hors connexion ; vide si elle manque.
+#[no_mangle]
+pub extern "system" fn Java_org_riftcom_essai_Moteur_image(mut env: JNIEnv, _: JClass, dir: JString, hash: JString) -> jstring {
+    let (dir, hash) = (text(&mut env, &dir), text(&mut env, &hash));
+    give(&env, images::cached(dir.as_ref(), &hash))
+}
+
+#[no_mangle]
+pub extern "system" fn Java_org_riftcom_essai_Moteur_monAvatar(mut env: JNIEnv, _: JClass, dir: JString) -> jstring {
+    let dir = text(&mut env, &dir);
+    give(&env, images::own(dir.as_ref()))
+}
+
+/// Tableau vide : retire l'avatar. Renvoie la raison d'un refus, vide si c'est fait.
+#[no_mangle]
+pub extern "system" fn Java_org_riftcom_essai_Moteur_changerAvatar(mut env: JNIEnv, _: JClass, dir: JString, data: JByteArray) -> jstring {
+    let dir = text(&mut env, &dir);
+    let answer = env
+        .convert_byte_array(&data)
+        .map_err(|e| e.to_string())
+        .and_then(|d| set_own_avatar(dir.as_ref(), &d, phone().as_deref()));
+    give(&env, answer.err().unwrap_or_default())
 }
 
 macro_rules! switch {

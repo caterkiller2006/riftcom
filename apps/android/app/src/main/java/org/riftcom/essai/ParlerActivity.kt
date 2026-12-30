@@ -43,14 +43,14 @@ class ParlerActivity : Activity() {
         col.addView(vide(), LinearLayout.LayoutParams(1, 0, 1f))
         col.addView(bouton, LinearLayout.LayoutParams(dp(240), dp(240)))
         col.addView(vide(), LinearLayout.LayoutParams(1, 0, 1f))
-        col.addView(texte(this, "Le téléphone reste verrouillé.", 14f, GRIS).apply { gravity = Gravity.CENTER })
-        col.addView(bouton(this, "Fermer") { finish() })
+        col.addView(texte(this, dit(R.string.reste_verrouille), 14f, GRIS).apply { gravity = Gravity.CENTER })
+        col.addView(bouton(this, dit(R.string.fermer)) { finish() })
         setContentView(col)
         marges(col)
     }
 
     private fun peindre(tenu: Boolean) {
-        bouton.text = if (tenu) "Tu parles" else "Maintenir"
+        bouton.text = dit(if (tenu) R.string.tu_parles else R.string.maintenir)
         bouton.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (tenu) VERT else BLEU) }
     }
 
@@ -58,8 +58,8 @@ class ParlerActivity : Activity() {
         val e = Moteur.lireEtat()
         if (VoixService.actif == null || e == null) return finish()
         val (salon, parlent) = e.salonActuel()
-        titre.text = if (e.getString("status") != "online") "Reconnexion en cours…"
-            else salon + if (parlent.isEmpty()) "" else "\n" + parlent.joinToString(", ") + " parle"
+        titre.text = if (e.getString("status") != "online") dit(R.string.reconnexion)
+            else salon + if (parlent.isEmpty()) "" else "\n" + dit(if (parlent.size > 1) R.string.parlent else R.string.parle, parlent.joinToString(", "))
     }
 
     override fun onStart() { super.onStart(); if (!isFinishing) suivi.demarrer() }

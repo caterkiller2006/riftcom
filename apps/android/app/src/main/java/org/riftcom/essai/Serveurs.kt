@@ -58,14 +58,14 @@ class Serveurs(c: Context) {
         for (i in 0 until liste.length()) {
             val s = liste.getJSONObject(i)
             put(JSONObject().put("id", s.getString("id")).put("nom", s.optString("nom")).put("adresse", s.getString("adresse"))
-                .put("pseudo", s.getString("pseudo")).put("retenu", s.has("secret")))
+                .put("icone", s.optString("icone")).put("pseudo", s.getString("pseudo")).put("retenu", s.has("secret")))
         }
     }.toString()
 
     /** Ajoute ou modifie ; changer d'adresse oublie le mot de passe : il n'est pas à envoyer à un autre serveur. */
     @Synchronized fun enregistrer(id: String, adresse: String, pseudo: String): String {
         val s = trouver(id) ?: JSONObject().put("id", UUID.randomUUID().toString()).also(liste::put)
-        if (s.optString("adresse") != adresse) { s.remove("secret"); s.remove("nom") }
+        if (s.optString("adresse") != adresse) { s.remove("secret"); s.remove("nom"); s.remove("icone") }
         s.put("adresse", adresse).put("pseudo", pseudo)
         ecrire()
         return s.getString("id")
@@ -80,10 +80,10 @@ class Serveurs(c: Context) {
 
     @Synchronized fun motDePasse(id: String) = trouver(id)?.optString("secret")?.takeIf { it.isNotEmpty() }?.let(Coffre::ouvrir) ?: ""
 
-    @Synchronized fun nommer(adresse: String, nom: String) {
+    @Synchronized fun nommer(adresse: String, nom: String, icone: String) {
         val s = (0 until liste.length()).map(liste::getJSONObject).firstOrNull { it.getString("adresse") == adresse } ?: return
-        if (s.optString("nom") == nom) return
-        s.put("nom", nom)
+        if (s.optString("nom") == nom && s.optString("icone") == icone) return
+        s.put("nom", nom).put("icone", icone)
         ecrire()
     }
 
@@ -95,6 +95,16 @@ class Serveurs(c: Context) {
 
     private fun ecrire() = prefs.edit().putString("serveurs", liste.toString()).apply()
 
+    /** « auto », « sombre » ou « clair ». */
+    var theme: String
+        get() = prefs.getString("theme", "sombre")!!
+        set(v) = prefs.edit().putString("theme", v).apply()
+    var langue: String
+        get() = prefs.getString("langue", "auto")!!
+        set(v) = prefs.edit().putString("langue", v).apply()
+    var banniere: Boolean
+        get() = prefs.getBoolean("banniere", true)
+        set(v) = prefs.edit().putBoolean("banniere", v).apply()
     var maintenir: Boolean
         get() = prefs.getBoolean("maintenir", false)
         set(v) = prefs.edit().putBoolean("maintenir", v).apply()

@@ -4,11 +4,12 @@
 //! ce qu'il faut jouer (`fill`). Tout le reste (chiffrement, codec, salons) est le même code que sur ordinateur.
 
 mod jni_api;
+pub mod images;
 mod talks;
 mod volumes;
 
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
@@ -17,8 +18,8 @@ use riftcom_client::net::{self, ConnectError, Transmitter};
 use riftcom_client::session::Session;
 use riftcom_client::state::Event;
 use riftcom_client::trust::{KnownServers, Trust};
-use riftcom_client::identity_store;
-use riftcom_protocol::{fingerprint, DenyReason, Identity};
+use riftcom_client::{avatars, identity_store};
+use riftcom_protocol::{fingerprint, AvatarHash, DenyReason, Identity};
 use serde_json::{json, Value};
 
 use crate::talks::Talks;
@@ -29,6 +30,8 @@ pub use crate::talks::ROOM;
 /// Fréquence demandée à Android pour le micro et la lecture (celle du codec : aucune conversion).
 pub const RATE: u32 = 48_000;
 const VAD: f32 = 0.01;
+/// Le serveur refuse deux avatars en moins de 5 s : on attend le bon moment au lieu de perdre le changement.
+const AVATAR_DELAY: Duration = Duration::from_millis(5300);
 /// À taper pour remplacer une empreinte mémorisée (même mot que le client console).
 pub const REPLACE_WORD: &str = "REMPLACER";
 /// Attente avant chaque nouvel essai de connexion ; la dernière valeur se répète.
@@ -92,6 +95,8 @@ struct Shared {
     status: Mutex<Status>,
     people: Mutex<People>,
     talks: Mutex<Talks>,
+    /// (dernier envoi de mon avatar, un changement attend d'être annoncé)
+    avatar: Mutex<(Option<Instant>, bool)>,
     /// Dernier avertissement du serveur, numéroté pour que l'écran ne le montre qu'une fois.
     notice: Mutex<(u32, String)>,
     reconnections: Mutex<u32>,
@@ -204,11 +209,22 @@ impl Shared {
         drop(w);
         lock(&self.people).applied.clear();
         self.apply_people(&session);
+        // Le serveur ne garde pas les avatars : le mien est renvoyé à chaque connexion.
+        *lock(&self.avatar) = (None, false);
+        if avatars::load_own(&self.dir).is_some() {
+            self.send_avatar(&session);
+        }
         Ok(Live { session, tx })
+    }
+
+    fn send_avatar(&self, s: &Session) {
+        s.set_avatar(&avatars::load_own(&self.dir).unwrap_or_default());
+        *lock(&self.avatar) = (Some(Instant::now()), false);
     }
 
     /// Surveille la liaison : la rétablit quand elle tombe ou quand le téléphone change de réseau.
     fn supervise(&self) {
+        let mut asked: HashSet<AvatarHash> = HashSet::new();
         let mut attempt = 0;
         let mut next_try = Instant::now();
         loop {
@@ -232,17 +248,24 @@ impl Shared {
                     }
                     match &ev {
                         Event::Chat(m) => lock(&self.talks).chat(&s.snapshot(), m),
+                        Event::AvatarReceived { hash, data } => avatars::store_cached(&self.dir, hash, data),
                         Event::Private(m) => lock(&self.talks).private(&s.snapshot(), m),
                         _ => {}
                     }
                     if let Event::Kicked { reason, banned } = ev {
                         lock(&self.live).take();
                         let what = if banned { "Tu as été banni du serveur." } else { "Tu as été exclu du serveur." };
-                        return self.set_status("ended", format!("{what} {reason}").trim_end());
+                        let why = if reason.is_empty() { String::new() } else { format!(" Motif : {reason}") };
+                        return self.set_status("ended", format!("{what}{why}"));
                     }
                 }
                 s.apply_channel_bitrate();
                 self.apply_people(&s);
+                let (sent, waiting) = *lock(&self.avatar);
+                if waiting && sent.is_none_or(|t| t.elapsed() > AVATAR_DELAY) {
+                    self.send_avatar(&s);
+                }
+                images::request_missing(&self.dir, &s, &mut asked);
                 if !moved && !s.is_lost() {
                     continue;
                 }
@@ -268,6 +291,7 @@ impl Shared {
                     *lock(&self.live) = Some(live);
                     // Un bouton touché pendant la reconnexion doit compter (surtout « micro coupé »).
                     apply(&session, &lock(&self.wish));
+                    asked.clear();
                     *lock(&self.reconnections) += 1;
                     self.set_status("online", "");
                 }
@@ -299,6 +323,20 @@ fn apply(s: &Session, w: &Wish) {
     s.apply_channel_bitrate();
 }
 
+/// Change mon avatar (image déjà réduite, 48 Ko au plus ; vide : le retire), connecté ou non.
+pub fn set_own_avatar(dir: &Path, data: &[u8], phone: Option<&Phone>) -> Result<(), String> {
+    if data.is_empty() {
+        avatars::remove_own(dir);
+    } else {
+        avatars::validate(data)?;
+        avatars::save_own(dir, data)?;
+    }
+    if let Some(p) = phone {
+        lock(&p.shared.avatar).1 = true; // annoncé aux autres par la surveillance de la liaison
+    }
+    Ok(())
+}
+
 impl Phone {
     /// Se connecte (appel bloquant). `dir` : dossier privé de l'application ; `accepted` : empreinte que l'utilisateur vient
     /// d'approuver ; `typed` : le mot qu'il a tapé pour remplacer une empreinte qui a changé.
@@ -307,6 +345,7 @@ impl Phone {
             people: Mutex::new(People { volumes: Volumes::load(dir.join("volumes.json")), muted: HashSet::new(), applied: HashMap::new() }),
             notice: Mutex::new((0, String::new())),
             talks: Mutex::new(Talks::default()),
+            avatar: Mutex::new((None, false)),
             dir,
             target: Target { server: server.trim().into(), nick: nick.trim().into(), password: password.into() },
             live: Mutex::new(None),
@@ -469,10 +508,12 @@ impl Phone {
         let mut channels = Vec::new();
         let (mut rtt, mut level, mut talking, mut loss, mut me, mut held) = (0, 0.0, false, 0.0, 0, false);
         let (mut name, mut slots, mut count) = (String::new(), 0, 0);
+        let (mut icon, mut banner, mut link) = (String::new(), String::new(), String::new());
         if let Some(s) = &session {
             let st = s.snapshot();
             if let Some(p) = &st.server_profile {
                 (name, slots) = (p.name.clone(), p.slots);
+                (icon, banner, link) = (images::name(Some(&p.icon)), images::name(Some(&p.banner)), p.link.clone());
             }
             count = st.users.len();
             let people = lock(&self.shared.people);
@@ -494,7 +535,7 @@ impl Phone {
                     .map(|u| {
                         let role = u.groups.iter().filter_map(|g| st.groups.get(g)).max_by_key(|g| g.priority);
                         json!({
-                            "id": u.session, "key": talks::key_of(u.uid), "nick": u.nick, "speaking": speaking.contains(&u.session),
+                            "id": u.session, "key": talks::key_of(u.uid), "avatar": images::name(st.avatars.get(&u.session)), "nick": u.nick, "speaking": speaking.contains(&u.session),
                             "muted": u.muted, "deafened": u.deafened, "silenced": st.silenced.contains(&u.session),
                             "role": role.map_or("", |g| if g.display.is_empty() { &g.name } else { &g.display }),
                             "color": role.map_or("", |g| &g.color),
@@ -519,6 +560,7 @@ impl Phone {
         let notice = lock(&self.shared.notice);
         json!({
             "status": status.state, "detail": status.detail, "server": self.shared.target.server, "name": name, "slots": slots, "count": count,
+            "icon": icon, "banner": banner, "link": link,
             "me": me, "talks": talks.version, "room_unread": room_unread, "privates": privates, "popup": talks.popup,
             "notice": notice.0, "notice_text": notice.1,
             "channel": w.channel, "channels": channels, "muted": w.muted, "deafened": w.deafened, "ptt": w.ptt, "noise": w.noise,

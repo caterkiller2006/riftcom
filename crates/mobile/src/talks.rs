@@ -18,6 +18,8 @@ struct Line {
     mine: bool,
     /// Message d'arrivée du serveur.
     welcome: bool,
+    /// Avatar au moment du message (la personne a pu partir depuis).
+    avatar: String,
     at: u64,
     text: String,
 }
@@ -71,14 +73,21 @@ fn color_of(st: &ServerState, session: u32) -> String {
     groups.iter().filter_map(|g| st.groups.get(g)).max_by_key(|g| g.priority).map(|g| g.color.clone()).unwrap_or_default()
 }
 
+fn avatar_of(st: &ServerState, session: u32) -> String {
+    crate::images::name(st.avatars.get(&session))
+}
+
 impl Talks {
     pub fn welcome(&mut self, st: &ServerState, now: u64) {
         let Some((popup, text)) = st.welcome.clone().filter(|w| !w.1.is_empty()) else { return };
+        // Le serveur envoie le texte tel quel : c'est au client de mettre le pseudo.
+        let nick = st.nick_of(st.me);
+        let text = text.replace("{pseudo}", &nick).replace("{nick}", &nick);
         self.version += 1;
         if popup {
             self.popup = text;
         } else if let Some(c) = st.current_channel() {
-            self.rooms.entry(c).or_default().push(Line { nick: String::new(), color: String::new(), mine: false, welcome: true, at: now, text });
+            self.rooms.entry(c).or_default().push(Line { nick: String::new(), color: String::new(), mine: false, welcome: true, avatar: String::new(), at: now, text });
         }
     }
 
@@ -87,14 +96,14 @@ impl Talks {
         let mine = m.session == st.me;
         let seen = mine || (self.looking == ROOM && st.current_channel() == Some(m.channel));
         let t = self.rooms.entry(m.channel).or_default();
-        t.push(Line { nick: m.nick.clone(), color: color_of(st, m.session), mine, welcome: false, at: m.at, text: m.text.clone() });
+        t.push(Line { nick: m.nick.clone(), color: color_of(st, m.session), mine, welcome: false, avatar: avatar_of(st, m.session), at: m.at, text: m.text.clone() });
         t.unread += u32::from(!seen);
     }
 
     pub fn private(&mut self, st: &ServerState, m: &PrivateMessage) {
         // Identifiant inconnu (déjà parti) : une conversation à part, sans réponse possible.
         let key = if m.uid != 0 { key_of(m.uid) } else { format!("s{}", m.session) };
-        let line = Line { nick: m.nick.clone(), color: color_of(st, m.session), mine: false, welcome: false, at: m.at, text: m.text.clone() };
+        let line = Line { nick: m.nick.clone(), color: color_of(st, m.session), mine: false, welcome: false, avatar: avatar_of(st, m.session), at: m.at, text: m.text.clone() };
         let seen = self.looking == key;
         let t = self.front(&key, &m.nick);
         t.push(line);
@@ -107,7 +116,7 @@ impl Talks {
         let nick = st.nick_of(st.me);
         let color = color_of(st, st.me);
         let to = st.session_of_uid(uid).map(|s| st.nick_of(s)).unwrap_or_default();
-        self.front(&key_of(uid), &to).push(Line { nick, color, mine: true, welcome: false, at: now, text: text.into() });
+        self.front(&key_of(uid), &to).push(Line { nick, color, mine: true, welcome: false, avatar: avatar_of(st, st.me), at: now, text: text.into() });
     }
 
     fn front(&mut self, key: &str, nick: &str) -> &mut Talk {
@@ -147,7 +156,7 @@ impl Talks {
         talk.map_or(json!([]), |t| {
             t.lines
                 .iter()
-                .map(|l| json!({"nick": l.nick, "color": l.color, "mine": l.mine, "welcome": l.welcome, "at": l.at, "text": l.text}))
+                .map(|l| json!({"nick": l.nick, "color": l.color, "mine": l.mine, "welcome": l.welcome, "avatar": l.avatar, "at": l.at, "text": l.text}))
                 .collect()
         })
     }
@@ -165,9 +174,10 @@ impl Talks {
                 if let (Some(st), Some(s)) = (st, session) {
                     p.nick = st.nick_of(s); // suit un changement de pseudo
                 }
+                let avatar = session.zip(st).map(|(s, st)| avatar_of(st, s)).unwrap_or_default();
                 let last = p.talk.lines.back();
                 json!({
-                    "key": p.key, "nick": p.nick, "online": session.is_some(), "unread": p.talk.unread, "received": p.talk.received,
+                    "key": p.key, "nick": p.nick, "avatar": avatar, "online": session.is_some(), "unread": p.talk.unread, "received": p.talk.received,
                     "last": last.map_or("", |l| &l.text), "mine": last.is_some_and(|l| l.mine),
                 })
             })

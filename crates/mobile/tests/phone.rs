@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use riftcom_mobile::{Failure, Phone, RATE, ROOM};
+use riftcom_mobile::{images, set_own_avatar, Failure, Phone, RATE, ROOM};
 use riftcom_protocol::{fingerprint, ServerIdentity};
 use riftcom_server::{Config, Server};
 
@@ -229,4 +229,60 @@ fn chat_and_private_messages_count_as_read_only_when_on_screen() {
     assert!(a.write(&camille, "Tu es là ?").unwrap_err().contains("plus connectée"));
     a.forget(&camille);
     assert!(a.state()["privates"].as_array().unwrap().is_empty());
+}
+
+#[test]
+fn avatars_travel_are_cached_and_come_back_after_a_reconnection() {
+    let (addr, fp, _rt) = start_server("127.0.0.1:0");
+    let (da, db) = (dir(), dir());
+    let png = |n: usize| [&[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A][..], &vec![7; n]].concat();
+    // Choisi avant même de se connecter.
+    set_own_avatar(&da, &png(20_000), None).unwrap();
+    assert!(set_own_avatar(&da, b"<svg/>", None).is_err());
+    assert!(set_own_avatar(&da, &png(60_000), None).is_err());
+    assert!(images::own(&da).starts_with("data:image/png;base64,"), "un refus garde l'image d'avant");
+    let b = Phone::connect(db.clone(), &addr, "Camille", PASSWORD, &fp, "").ok().unwrap();
+    let a = Phone::connect(da.clone(), &addr, "Alex", PASSWORD, &fp, "").ok().unwrap();
+    let hash = |p: &Phone, nick: &str| {
+        let s = p.state();
+        let u = s["channels"].as_array().unwrap().iter().flat_map(|c| c["users"].as_array().unwrap().clone()).find(|u| u["nick"] == nick);
+        u.map(|u| u["avatar"].as_str().unwrap().to_string()).unwrap_or_default()
+    };
+    wait("image d'Alex reçue", || images::cached(&db, &hash(&b, "Alex")) == images::own(&da));
+    a.write(ROOM, "Coucou").unwrap();
+    wait("message", || b.lines(ROOM).as_array().unwrap().len() == 1);
+    assert_eq!(b.lines(ROOM)[0]["avatar"], hash(&b, "Alex"));
+
+    let first = hash(&b, "Alex");
+    set_own_avatar(&da, &png(500), Some(&a)).unwrap();
+    wait("nouvelle image", || hash(&b, "Alex") != first && images::cached(&db, &hash(&b, "Alex")) == images::own(&da));
+    let second = hash(&b, "Alex");
+    a.network_changed();
+    wait("reconnexion", || a.state()["reconnections"] == 1 && a.state()["status"] == "online");
+    wait("avatar toujours là", || hash(&b, "Alex") == second);
+    set_own_avatar(&da, &[], Some(&a)).unwrap();
+    wait("avatar retiré", || hash(&b, "Alex").is_empty());
+    assert_eq!((images::own(&da), images::cached(&db, "../../identity.key")), (String::new(), String::new()));
+}
+
+#[test]
+fn someone_arriving_late_gets_every_avatar() {
+    let (addr, fp, _rt) = start_server("127.0.0.1:0");
+    let here: Vec<Phone> = (0..5u8)
+        .map(|i| {
+            let d = dir();
+            // Presque la taille maximale : les demandes partent toutes d'un coup, les images se suivent.
+            set_own_avatar(&d, &[&[0xFF, 0xD8, 0xFF][..], &vec![i; 47_000]].concat(), None).unwrap();
+            Phone::connect(d, &addr, &format!("P{i}"), PASSWORD, &fp, "").ok().unwrap()
+        })
+        .collect();
+    thread::sleep(Duration::from_millis(500));
+    let d = dir();
+    let late = Phone::connect(d.clone(), &addr, "Alex", PASSWORD, &fp, "").ok().unwrap();
+    wait("toutes les images", || {
+        let s = late.state();
+        let all: std::collections::HashSet<String> =
+            s["channels"].as_array().unwrap().iter().flat_map(|c| c["users"].as_array().unwrap()).map(|u| images::cached(&d, u["avatar"].as_str().unwrap())).filter(|i| !i.is_empty()).collect();
+        all.len() == here.len()
+    });
 }

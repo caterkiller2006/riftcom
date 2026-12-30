@@ -32,6 +32,10 @@ object Moteur {
     @JvmStatic external fun regarder(ou: String)
     @JvmStatic external fun oublier(ou: String)
     @JvmStatic external fun accueilVu()
+    @JvmStatic external fun image(dossier: String, empreinte: String): String
+    @JvmStatic external fun monAvatar(dossier: String): String
+    /** Tableau vide : retire l'avatar. Renvoie la raison d'un refus. */
+    @JvmStatic external fun changerAvatar(dossier: String, image: ByteArray): String
     @JvmStatic external fun reductionBruit(oui: Boolean)
 
     /** Fermeture en cours : à attendre avant de se reconnecter, sinon elle fermerait la nouvelle connexion. */

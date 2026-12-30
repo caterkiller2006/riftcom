@@ -5,6 +5,8 @@
 
 #[cfg(feature = "audio")]
 pub mod audio;
+pub mod avatars;
+pub mod b64;
 pub mod codec;
 pub mod control;
 pub mod identity_store;

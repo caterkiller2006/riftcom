@@ -7,6 +7,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Color
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
@@ -14,8 +15,11 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.provider.MediaStore
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
+import android.view.View
+import android.view.WindowInsetsController
 import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
@@ -28,11 +32,13 @@ import org.json.JSONObject
 import kotlin.concurrent.thread
 
 const val CONVERSATION = "conversation"
+private const val CHOIX_AVATAR = 7
 private const val PAGE = "https://riftcom.invalid/"
 
 /** L'écran de l'application : une page embarquée (assets/ui) qui ne parle qu'à `Pont`. */
 class MainActivity : Activity() {
     private lateinit var page: WebView
+    private lateinit var cadre: FrameLayout
     private lateinit var serveurs: Serveurs
     @Volatile private var enCours = false
     private var enAttente: JSONObject? = null
@@ -46,7 +52,6 @@ class MainActivity : Activity() {
         volumeControlStream = AudioManager.STREAM_VOICE_CALL
         serveurs = Serveurs(this)
         page = WebView(this).apply {
-            setBackgroundColor(Color.rgb(15, 17, 23))
             settings.javaScriptEnabled = true
             settings.allowFileAccess = false
             settings.allowContentAccess = false
@@ -55,10 +60,53 @@ class MainActivity : Activity() {
             webViewClient = Embarque()
             loadUrl(PAGE + "index.html")
         }
-        val cadre = FrameLayout(this).apply { setBackgroundColor(Color.rgb(22, 25, 34)); addView(page) }
+        cadre = FrameLayout(this).apply { addView(page) }
         setContentView(cadre)
+        habiller()
         marges(cadre)
         aOuvrir = intent.getStringExtra(CONVERSATION)
+    }
+
+    private fun clair() = when (serveurs.theme) {
+        "clair" -> true
+        "auto" -> resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK != Configuration.UI_MODE_NIGHT_YES
+        else -> false
+    }
+
+    /** Couleurs autour de la page : barre d'état, barre de navigation et fond pendant le chargement. */
+    @Suppress("DEPRECATION")
+    private fun habiller() {
+        val clair = clair()
+        val surface = if (clair) Color.WHITE else Color.rgb(22, 25, 34)
+        cadre.setBackgroundColor(surface)
+        page.setBackgroundColor(if (clair) Color.rgb(244, 246, 250) else Color.rgb(15, 17, 23))
+        if (Build.VERSION.SDK_INT < 35) {
+            window.statusBarColor = surface
+            window.navigationBarColor = surface
+        }
+        val noires = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        if (Build.VERSION.SDK_INT >= 30) {
+            val barres = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            window.insetsController?.setSystemBarsAppearance(if (clair) barres else 0, barres)
+        } else window.decorView.systemUiVisibility = if (clair) noires else 0
+    }
+
+    override fun onConfigurationChanged(c: Configuration) {
+        super.onConfigurationChanged(c)
+        habiller()
+        js("apparence()")
+    }
+
+    @Deprecated("Suffisant ici : pas de dépendance à ajouter")
+    override fun onActivityResult(code: Int, resultat: Int, d: Intent?) {
+        super.onActivityResult(code, resultat, d)
+        val uri = d?.data ?: return
+        if (code != CHOIX_AVATAR || resultat != RESULT_OK) return
+        thread {
+            val image = preparerAvatar(contentResolver, uri)
+            val refus = if (image == null) "Image illisible." else Moteur.changerAvatar(filesDir.path, image)
+            runOnUiThread { js("avatarChange(${JSONObject.quote(refus)})") }
+        }
     }
 
     override fun onNewIntent(i: Intent) {
@@ -184,7 +232,7 @@ class MainActivity : Activity() {
             val fin = VoixService.fin
             if (fin != null) VoixService.fin = null
             val e = if (VoixService.actif != null) Moteur.lireEtat() else null
-            if (e != null && e.getString("name").isNotEmpty()) serveurs.nommer(e.getString("server"), e.getString("name"))
+            if (e != null && e.getString("name").isNotEmpty()) serveurs.nommer(e.getString("server"), e.getString("name"), e.getString("icon"))
             return JSONObject().put("moteur", e ?: JSONObject.NULL).put("fin", fin ?: JSONObject.NULL).toString()
         }
         @JavascriptInterface fun serveurs() = this@MainActivity.serveurs.publics()
@@ -205,10 +253,27 @@ class MainActivity : Activity() {
         @JavascriptInterface fun regarder(ou: String) = Moteur.regarder(ou)
         @JavascriptInterface fun oublier(ou: String) = Moteur.oublier(ou)
         @JavascriptInterface fun accueilVu() = Moteur.accueilVu()
+        @JavascriptInterface fun image(empreinte: String) = Moteur.image(filesDir.path, empreinte)
+        @JavascriptInterface fun monAvatar() = Moteur.monAvatar(filesDir.path)
+        @JavascriptInterface fun retirerAvatar() { Moteur.changerAvatar(filesDir.path, ByteArray(0)) }
+        @Suppress("DEPRECATION")
+        @JavascriptInterface fun choisirAvatar() = runOnUiThread {
+            // Le sélecteur d'Android ne donne accès qu'à l'image choisie : aucune autorisation sur la galerie.
+            val i = if (Build.VERSION.SDK_INT >= 33) Intent(MediaStore.ACTION_PICK_IMAGES) else Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE)
+            if (runCatching { startActivityForResult(i.setType("image/*"), CHOIX_AVATAR) }.isFailure) js("avatarChange('Image illisible.')")
+        }
+        @JavascriptInterface fun choisirTheme(t: String) { this@MainActivity.serveurs.theme = t; runOnUiThread { habiller() } }
+        @JavascriptInterface fun choisirLangue(l: String) { this@MainActivity.serveurs.langue = l }
+        @JavascriptInterface fun montrerBanniere(oui: Boolean) { this@MainActivity.serveurs.banniere = oui }
+        @JavascriptInterface fun ouvrirLien(url: String) = runOnUiThread {
+            val u = Uri.parse(url)
+            if (u.scheme == "https" || u.scheme == "http") runCatching { startActivity(Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE)) }
+        }
         @JavascriptInterface fun volume(id: Int, pourcent: Int) = Moteur.volume(id, pourcent)
         @JavascriptInterface fun couperPersonne(id: Int, oui: Boolean) = Moteur.couperPersonne(id, oui)
         @JavascriptInterface fun reglages(): String = JSONObject().put("maintenir", this@MainActivity.serveurs.maintenir)
-            .put("bruit", this@MainActivity.serveurs.bruit).put("version", packageManager.getPackageInfo(packageName, 0).versionName).toString()
+            .put("bruit", this@MainActivity.serveurs.bruit).put("theme", this@MainActivity.serveurs.theme).put("clair", clair())
+            .put("langue", this@MainActivity.serveurs.langue).put("banniere", this@MainActivity.serveurs.banniere).put("version", packageManager.getPackageInfo(packageName, 0).versionName).toString()
         @JavascriptInterface fun modeMaintenir(oui: Boolean) { this@MainActivity.serveurs.maintenir = oui; Moteur.modeMaintenir(oui) }
         @JavascriptInterface fun reductionBruit(oui: Boolean) { this@MainActivity.serveurs.bruit = oui; Moteur.reductionBruit(oui) }
         @JavascriptInterface fun sorties(): String {

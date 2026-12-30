@@ -133,7 +133,7 @@ class VoixService : Service() {
     }
 
     private fun demarrer() {
-        val n = notification("Connecté", false, false, false)
+        val n = notification(dit(R.string.connecte), false, false, false)
         try {
             if (Build.VERSION.SDK_INT >= 30) {
                 startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
@@ -282,8 +282,8 @@ class VoixService : Service() {
         val parle = ptt && e.getBoolean("held")
         if (!parle) finParole = 0
         else if (finParole != 0L && SystemClock.elapsedRealtime() > finParole) return parler(false)
-        val texte = if (s != "online") "Reconnexion en cours…" else e.salonActuel().first + " · " +
-            if (coupe) "micro coupé" else if (parle) "TU PARLES" else if (ptt) "toucher ici pour le bouton Maintenir" else "micro actif"
+        val texte = if (s != "online") dit(R.string.reconnexion) else e.salonActuel().first + " · " +
+            dit(if (coupe) R.string.micro_coupe else if (parle) R.string.tu_parles_fort else if (ptt) R.string.toucher_ici else R.string.micro_actif)
         if (texte == affiche) return
         affiche = texte
         notifications.notify(1, notification(texte, coupe, ptt, parle))
@@ -294,7 +294,7 @@ class VoixService : Service() {
         // L'importance d'un canal ne se change plus après coup, d'où un nouveau nom.
         notifications.deleteNotificationChannel("voix")
         notifications.createNotificationChannel(
-            NotificationChannel("appel", "Connexion en cours", NotificationManager.IMPORTANCE_DEFAULT)
+            NotificationChannel("appel", dit(R.string.canal_appel), NotificationManager.IMPORTANCE_DEFAULT)
                 .apply { lockscreenVisibility = Notification.VISIBILITY_PUBLIC; setSound(null, null); enableVibration(false) })
         val fixe = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         val icone = Icon.createWithResource(this, R.drawable.ic_micro)
@@ -306,10 +306,10 @@ class VoixService : Service() {
         if (Build.VERSION.SDK_INT >= 31) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
         if (ptt && !coupe) {
             // Un bouton de notification ne sait pas être maintenu : un appui ouvre le micro, un autre le referme.
-            b.addAction(Notification.Action.Builder(icone, if (parle) "Arrêter" else "Parler", ordre(2, PARLER)).build())
+            b.addAction(Notification.Action.Builder(icone, dit(if (parle) R.string.arreter else R.string.parler), ordre(2, PARLER)).build())
         }
-        b.addAction(Notification.Action.Builder(icone, if (coupe) "Activer le micro" else "Couper le micro", ordre(3, MICRO)).build())
-        b.addAction(Notification.Action.Builder(icone, "Quitter", ordre(4, QUITTER)).build())
+        b.addAction(Notification.Action.Builder(icone, dit(if (coupe) R.string.activer_micro else R.string.couper_micro), ordre(3, MICRO)).build())
+        b.addAction(Notification.Action.Builder(icone, dit(R.string.quitter), ordre(4, QUITTER)).build())
         return b.build()
     }
 
@@ -329,13 +329,13 @@ class VoixService : Service() {
     }
 
     private fun message(cle: String, pseudo: String, texte: String, nombre: Int): Notification {
-        notifications.createNotificationChannel(NotificationChannel("prive", "Messages privés", NotificationManager.IMPORTANCE_HIGH))
+        notifications.createNotificationChannel(NotificationChannel("prive", dit(R.string.canal_prive), NotificationManager.IMPORTANCE_HIGH))
         val ouvrir = PendingIntent.getActivity(this, 5, Intent(this, MainActivity::class.java).setAction(cle).putExtra(CONVERSATION, cle),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         fun base() = Notification.Builder(this, "prive").setSmallIcon(R.drawable.ic_message).setCategory(Notification.CATEGORY_MESSAGE)
             .setAutoCancel(true).setContentIntent(ouvrir)
         // Écran verrouillé, contenu masqué selon le choix fait dans Android : ni pseudo ni texte dans cette version.
-        val discrete = base().setContentTitle("Riftcom").setContentText("Nouveau message privé").build()
+        val discrete = base().setContentTitle("Riftcom").setContentText(dit(R.string.nouveau_message)).build()
         return base().setContentTitle(if (nombre > 1) "$pseudo ($nombre)" else pseudo).setContentText(texte)
             .setStyle(Notification.BigTextStyle().bigText(texte)).setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(discrete).build()
     }
