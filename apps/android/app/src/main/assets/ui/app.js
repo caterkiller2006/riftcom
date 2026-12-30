@@ -18,6 +18,9 @@ const ICONS = {
   back: 'M15 5l-7 7 7 7',
   lock: 'M6 11h12v9H6zm2 0V8a4 4 0 018 0v3',
   swap: 'M7 8h13l-4-4M17 16H4l4 4',
+  chat: 'M4 5h16v11H9l-5 4z',
+  mail: 'M3 6h18v12H3zm0 1l9 6 9-6',
+  send: 'M4 12l16-8-6 16-3-7z',
   more: 'M12 5h.01M12 12h.01M12 19h.01',
 };
 const icon = (n, z = 22) => `<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${n === 'more' ? 3 : 2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
@@ -31,7 +34,11 @@ const tile = name => `<span class="pic" style="background:${colorOf(name)}">${in
 // Une couleur de rôle vient du serveur : elle n'entre dans la page que si c'est bien une couleur.
 const roleTag = u => u.role ? `<small${/^#[0-9a-f]{6}$/i.test(u.color) ? ` style="color:${u.color}"` : ''}>${esc(u.role)}</small>` : '';
 
-let view = 'srv';      // srv (serveurs), tree (salons), set (réglages)
+let view = 'srv';      // srv (serveurs), tree (salons), chat, dms (conversations privées), dm (une conversation), set (réglages)
+let peer = '';         // personne de la conversation ouverte
+let drafts = {};       // brouillon de chaque conversation
+let unreadBefore = 0;
+let shown = false;     // l'écran est visible
 let state = null;      // dernier état du moteur, null si déconnecté
 let drawn = '';        // ce qui est affiché dans la liste, pour ne la refaire que si elle change
 let holding = false;
@@ -42,8 +49,9 @@ let timer = 0;
 const call = (name, ...args) => Pont[name](...args);
 const get = (name, ...args) => JSON.parse(Pont[name](...args));
 
-function toast(text) {
+function toast(text, key = '') {
   const t = $('toast');
+  t.dataset.key = key; // message privé : toucher l'avis ouvre la conversation
   t.textContent = text;
   t.hidden = false;
   clearTimeout(toast.timer);
@@ -72,6 +80,8 @@ function refresh() {
   state = all.moteur;
   if (!!state !== was) {
     holding = false;
+    drafts = {};
+    unreadBefore = 0;
     // En changeant de serveur, l'ancienne connexion se ferme d'abord : la tentative en cours continue.
     if (state || !pending?.busy) { pending = null; shut(); }
     lastNotice = state ? state.notice : null;
@@ -86,7 +96,19 @@ function refresh() {
   }
   // `held` peut retomber tout seul (coupure, appel) : le bouton doit alors le montrer.
   if (holding && !state.held) holding = false;
+  if (state.popup) {
+    sheet(`<h3>${esc(state.name || state.server)}</h3><p style="white-space:pre-wrap">${esc(state.popup)}</p><button class="big" data-a="shut">Fermer</button>`);
+    call('accueilVu');
+  }
+  const unread = state.privates.reduce((n, p) => n + p.unread, 0);
+  if (unread > unreadBefore) {
+    const p = state.privates.find(p => p.unread);
+    toast(`${p.nick} : ${p.last.length > 90 ? p.last.slice(0, 90) + '…' : p.last}`, p.key);
+  }
+  unreadBefore = unread;
   if (view === 'tree') drawTree();
+  if (view === 'dms') drawPrivates();
+  if (view === 'chat' || view === 'dm') drawTalk();
   drawHead();
   drawDock();
 }
@@ -101,6 +123,13 @@ function drawHead() {
       ? `<span class="ok">${state.rtt} ms</span> · ${state.count}${state.slots ? ' sur ' + state.slots : ''} connecté${state.count > 1 ? 's' : ''}`
       : '<span class="er">Reconnexion en cours…</span>';
     html = `${tile(name)}<div class="g"><b>${esc(name)}</b><small>${link}</small></div><button class="ib" data-a="go" data-v="srv" aria-label="Mes serveurs">${icon('swap')}</button>`;
+  } else if (view === 'chat') {
+    html = `<div class="g"><b>${esc(here()?.name || '…')}</b><small>Chat du salon</small></div>`;
+  } else if (view === 'dms') {
+    html = '<div class="g"><b>Messages privés</b><small>Le serveur ne garde rien</small></div>';
+  } else if (view === 'dm') {
+    const p = partner();
+    html = `${backButton()}<div class="g"><b>${esc(p.nick)}</b><small>${p.online ? 'Message privé' : 'Plus connecté'}</small></div><button class="ib" data-a="forget" aria-label="Effacer la conversation">${icon('more')}</button>`;
   } else if (view === 'set') {
     html = `${state ? '' : backButton()}<div class="g"><b>Réglages</b><small>Sur ce téléphone</small></div>`;
   } else {
@@ -145,7 +174,72 @@ function drawDock() {
   $('dock').querySelector('.lvl i').style.width = Math.min(100, cut ? 0 : state.level * 400) + '%';
   $('where').innerHTML = state.status !== 'online' ? `<span class="er">${esc(state.detail || 'Reconnexion…')}</span>`
     : `Dans <b>${esc(here()?.name || '…')}</b>${state.deafened ? ' · casque coupé' : names.length ? ` · ${esc(names.join(', '))} parle${names.length > 1 ? 'nt' : ''}` : ''}`;
-  $('nav').innerHTML = [['tree', 'tree', 'Salons'], ['set', 'gear', 'Réglages']].map(([v, i, t]) => `<button data-a="go" data-v="${v}" class="${view === v ? 'on' : ''}">${icon(i)}${t}</button>`).join('');
+  const tabs = [['tree', 'tree', 'Salons', 0], ['chat', 'chat', 'Chat', state.room_unread], ['dms', 'mail', 'Messages', state.privates.reduce((n, p) => n + p.unread, 0)], ['set', 'gear', 'Réglages', 0]];
+  const html = tabs.map(([v, i, t, n]) => `<button data-a="go" data-v="${v}" class="${view === v || (v === 'dms' && view === 'dm') ? 'on' : ''}">${icon(i)}${t}${n ? `<span class="pt">${n > 99 ? '99+' : n}</span>` : ''}</button>`).join('');
+  if ($('nav').dataset.html !== html) $('nav').innerHTML = $('nav').dataset.html = html;
+}
+
+// ---- conversations
+
+const place = () => view === 'chat' ? 'salon' : peer;
+// La personne d'en face : dans les conversations si l'on s'est déjà écrit, sinon parmi les présents.
+function partner() {
+  const p = state.privates.find(p => p.key === peer);
+  if (p) return p;
+  const u = everyone().find(u => u.key === peer);
+  if (u) partner.nick = u.nick;
+  return { nick: u?.nick || partner.nick || '?', online: !!u };
+}
+const time = at => new Date(at * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+const safeColor = c => /^#[0-9a-f]{6}$/i.test(c) ? ` style="color:${c}"` : '';
+
+function drawTalk() {
+  const input = $('txt'), online = state.status === 'online', open = online && (view === 'chat' || partner().online);
+  if (input.disabled === open) input.disabled = !open;
+  input.placeholder = !online ? 'Reconnexion en cours…' : view === 'chat' ? `Message dans ${here()?.name || '…'}` : open ? `Message à ${partner().nick}` : `${partner().nick} n'est plus connecté`;
+  const key = [place(), state.channel, state.talks].join();
+  if (key === drawn) return;
+  const box = $('main'), bottom = !drawn || box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  const before = box.scrollTop;
+  drawn = key;
+  const lines = get('messages', place());
+  const intro = view === 'dm' ? '<p class="nb" style="padding:12px 20px">Cette conversation n\'est gardée nulle part : elle s\'efface à la déconnexion.</p>'
+    : lines.length ? '' : '<div class="vide"><b>Rien pour le moment</b>Écris le premier message du salon.</div>';
+  box.innerHTML = intro + lines.map(m => m.welcome
+    ? `<div class="wel"><b>Message du serveur</b><p>${esc(m.text)}</p></div>`
+    : `<div class="msg">${avatar(m.nick)}<div><b${safeColor(m.color)}>${esc(m.nick)}</b><small>${time(m.at)}</small><p>${esc(m.text)}</p></div></div>`).join('');
+  // On ne ramène en bas que si l'on y était : relire plus haut ne doit pas être interrompu.
+  box.scrollTop = bottom ? box.scrollHeight : before;
+}
+
+function drawPrivates() {
+  const key = JSON.stringify(state.privates);
+  if (key === drawn) return;
+  drawn = key;
+  $('main').innerHTML = state.privates.length
+    ? state.privates.map(p => `<button class="row ${p.online ? '' : 'gone'}" data-a="dm" data-key="${esc(p.key)}">${avatar(p.nick)}<span class="g"><b>${esc(p.nick)}</b><small style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.mine ? 'Toi : ' : ''}${esc(p.last)}</small></span>${p.unread ? `<span class="pt">${p.unread}</span>` : p.online ? '' : '<small>Plus connecté</small>'}</button>`).join('')
+    : '<div class="vide"><b>Aucune conversation</b>Dans Salons, touche une personne puis « Message privé ».</div>';
+}
+
+function openPrivate(key) {
+  shut();
+  peer = key;
+  go('dm');
+}
+
+function fitInput() {
+  const t = $('txt');
+  t.style.height = '44px';
+  t.style.height = Math.min(120, t.scrollHeight + 2) + 'px';
+}
+
+function send() {
+  const refused = call('ecrire', place(), $('txt').value);
+  if (refused) return $('txt').value.trim() ? toast(refused) : undefined;
+  $('txt').value = drafts[place()] = '';
+  fitInput();
+  refresh();
+  $('main').scrollTop = $('main').scrollHeight;
 }
 
 function drawServers() {
@@ -170,10 +264,17 @@ function drawSettings() {
 }
 
 function go(v) {
+  if (view === 'chat' || view === 'dm') drafts[place()] = $('txt').value;
   view = v;
   drawn = '';
+  const talk = !!state && (v === 'chat' || v === 'dm');
+  $('send').hidden = !talk;
+  if (talk) { $('txt').value = drafts[place()] || ''; fitInput(); } else $('txt').blur();
+  if (state) { call('regarder', talk && shown ? place() : ''); state = get('etat').moteur || state; unreadBefore = Math.min(unreadBefore, state.privates.reduce((n, p) => n + p.unread, 0)); }
   $('main').scrollTop = 0;
   if (v === 'tree' && state) drawTree();
+  if (talk) drawTalk();
+  if (v === 'dms' && state) drawPrivates();
   if (v === 'srv') drawServers();
   if (v === 'set') drawSettings();
   drawHead();
@@ -233,7 +334,7 @@ function userSheet(id) {
   if (!u) return;
   const me = id === state.me;
   const notes = [u.silenced && 'Réduit au silence par un administrateur', u.deafened ? 'Casque coupé' : u.muted && 'Micro coupé'].filter(Boolean).join(' · ');
-  sheet(`<div class="who">${avatar(u.nick)}<div><h3>${esc(u.nick)}${me ? ' (toi)' : ''}</h3>${roleTag(u)}${notes ? `<small>${notes}</small>` : ''}</div></div>${me ? '' : `<div><div class="lab"><label for="vol">Volume pour moi</label><span id="vol-t">${u.volume} %</span></div><input type="range" id="vol" data-id="${id}" min="0" max="200" step="5" value="${u.volume}"></div><div class="two"><button class="big alt" data-a="vol100" data-id="${id}">Remettre à 100 %</button><button class="big alt" data-a="cut" data-id="${id}" data-on="${!u.cut}">${icon(u.cut ? 'spk' : 'off')}${u.cut ? 'Réentendre' : 'Couper'}</button></div>`}`);
+  sheet(`<div class="who">${avatar(u.nick)}<div><h3>${esc(u.nick)}${me ? ' (toi)' : ''}</h3>${roleTag(u)}${notes ? `<small>${notes}</small>` : ''}</div></div>${me ? '' : `<div><div class="lab"><label for="vol">Volume pour moi</label><span id="vol-t">${u.volume} %</span></div><input type="range" id="vol" data-id="${id}" min="0" max="200" step="5" value="${u.volume}"></div><button class="big" data-a="dm" data-key="${esc(u.key)}">${icon('mail')}Message privé</button><div class="two"><button class="big alt" data-a="vol100" data-id="${id}">Remettre à 100 %</button><button class="big alt" data-a="cut" data-id="${id}" data-on="${!u.cut}">${icon(u.cut ? 'spk' : 'off')}${u.cut ? 'Réentendre' : 'Couper'}</button></div>`}`);
 }
 
 function lockHelp() {
@@ -243,7 +344,10 @@ function lockHelp() {
 // ---- gestes
 
 const actions = {
-  shut, go: d => go(d.v), back: () => go(state ? 'tree' : 'srv'),
+  shut, go: d => go(d.v), back: () => go(home()),
+  dm: d => openPrivate(d.key),
+  forget: () => sheet(`<h3>Effacer cette conversation ?</h3><p>Elle disparaît de ce téléphone. ${esc(partner().nick)} garde la sienne jusqu'à sa déconnexion.</p><button class="big no" data-a="forget2">Effacer</button><button class="big alt" data-a="shut">Garder</button>`),
+  forget2: () => { shut(); call('oublier', peer); drafts[peer] = ''; $('txt').value = ''; go('dms'); },
   room: d => roomSheet(+d.id), user: d => userSheet(+d.id),
   join: d => { const p = $('f-room')?.value || ''; shut(); call('salon', +d.id, p); },
   mic: () => { if (!state.ptt || isCut()) { call('micro'); refresh(); } },
@@ -284,16 +388,31 @@ const actions = {
 };
 
 document.addEventListener('click', e => {
-  if (!e.target.closest('#toast')) $('toast').hidden = true;
+  const key = e.target.closest('#toast') && $('toast').dataset.key;
+  $('toast').hidden = true;
+  if (key && state) return openPrivate(key);
   if (e.target.id === 'veil') { if (!pending?.busy) shut(); return; }
   const b = e.target.closest('[data-a]');
   if (b) actions[b.dataset.a](b.dataset);
 });
 document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.id === 'txt' && !e.shiftKey && !e.isComposing) { e.preventDefault(); return send(); }
   if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
   if (e.target.id !== 'f-word') $('sheet').querySelector('.big')?.click();
 });
+document.addEventListener('submit', e => { e.preventDefault(); send(); });
+// Garde le clavier ouvert en touchant « Envoyer ».
+$('go').addEventListener('pointerdown', e => e.preventDefault());
+$('go').innerHTML = icon('send');
+let tallest = innerHeight;
+addEventListener('resize', () => {
+  tallest = Math.max(tallest, innerHeight);
+  const box = $('main'), talk = view === 'chat' || view === 'dm';
+  document.body.classList.toggle('kbd', innerHeight < tallest * 0.75);
+  if (talk) box.scrollTop = box.scrollHeight;
+});
 document.addEventListener('input', e => {
+  if (e.target.id === 'txt') fitInput();
   if (e.target.id !== 'vol') return;
   $('vol-t').textContent = e.target.value + ' %';
   call('volume', +e.target.dataset.id, +e.target.value);
@@ -307,21 +426,29 @@ function hold(on) {
 }
 document.addEventListener('pointerdown', e => { if (e.target.closest('#mic')) hold(true); });
 for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => hold(false));
-document.addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
+document.addEventListener('contextmenu', e => { if (!e.target.closest('input,textarea,.msg p,.wel p')) e.preventDefault(); });
 
 // Appelées par Android : écran visible ou non, et bouton Retour (vrai : traité ici).
 window.visible = on => {
   clearInterval(timer);
-  if (!on) return hold(false);
+  shown = on;
+  if (!on) {
+    hold(false);
+    if (state) call('regarder', ''); // écran éteint : ce qui arrive n'est pas lu
+    return;
+  }
   refresh();
+  if (state && (view === 'chat' || view === 'dm')) call('regarder', place());
   if (view === 'srv') drawServers();
   timer = setInterval(refresh, 200);
 };
+// Depuis une notification de message privé.
+window.ouvrirConversation = key => { refresh(); if (state) openPrivate(key); };
+const home = () => view === 'dm' ? 'dms' : state ? 'tree' : 'srv';
 window.retour = () => {
   if (!$('sheet').hidden) { if (!pending?.busy) shut(); return true; }
-  const home = state ? 'tree' : 'srv';
-  if (view === home) return false;
-  go(home);
+  if (view === home()) return false;
+  go(home());
   return true;
 };
 go('srv');

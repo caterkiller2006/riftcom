@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use riftcom_mobile::{Failure, Phone, RATE};
+use riftcom_mobile::{Failure, Phone, RATE, ROOM};
 use riftcom_protocol::{fingerprint, ServerIdentity};
 use riftcom_server::{Config, Server};
 
@@ -174,4 +174,59 @@ fn a_volume_follows_the_person_and_survives_reconnections() {
     assert!(heard(&a, &b) < 50.0, "toujours coupé après sa reconnexion");
     assert!(seen(&b).unwrap().2);
     drop(da);
+}
+
+#[test]
+fn chat_and_private_messages_count_as_read_only_when_on_screen() {
+    let (addr, fp, _rt) = start_server("127.0.0.1:0");
+    let a = Phone::connect(dir(), &addr, "Alex", PASSWORD, &fp, "").ok().unwrap();
+    let b = Phone::connect(dir(), &addr, "Camille", PASSWORD, &fp, "").ok().unwrap();
+    let key = |p: &Phone, nick: &str| {
+        let s = p.state();
+        let u = s["channels"].as_array().unwrap().iter().flat_map(|c| c["users"].as_array().unwrap().clone()).find(|u| u["nick"] == nick);
+        u.map(|u| u["key"].as_str().unwrap().to_string())
+    };
+    wait("Camille visible", || key(&a, "Camille").is_some());
+    let (alex, camille) = (key(&b, "Alex").unwrap(), key(&a, "Camille").unwrap());
+
+    // Salon : chacun voit le message une fois, l'auteur ne se le signale pas à lui-même.
+    a.write(ROOM, "  Bonsoir 👋 ").unwrap();
+    wait("message du salon", || b.state()["room_unread"] == 1 && a.lines(ROOM).as_array().unwrap().len() == 1);
+    assert_eq!((b.lines(ROOM)[0]["text"].clone(), b.lines(ROOM)[0]["mine"].clone()), ("Bonsoir 👋".into(), false.into()));
+    assert_eq!((a.lines(ROOM)[0]["mine"].clone(), a.state()["room_unread"].clone()), (true.into(), 0.into()));
+    b.look(ROOM);
+    assert_eq!(b.state()["room_unread"], 0);
+
+    // Privé : non lu tant que la conversation n'est pas à l'écran, même si le salon l'est.
+    a.write(&camille, "Un secret").unwrap();
+    wait("message privé", || b.state()["privates"][0]["unread"] == 1);
+    let p = b.state()["privates"][0].clone();
+    assert_eq!((p["key"].as_str(), p["nick"].as_str(), p["last"].as_str()), (Some(alex.as_str()), Some("Alex"), Some("Un secret")));
+    assert_eq!(b.lines(ROOM).as_array().unwrap().len(), 1, "jamais dans le chat du salon");
+    b.look(&alex);
+    a.write(&camille, "Encore").unwrap();
+    wait("deuxième message", || b.state()["privates"][0]["received"] == 2);
+    assert_eq!(b.state()["privates"][0]["unread"], 0, "déjà à l'écran");
+    b.look("");
+    b.write(&alex, "Reçu").unwrap();
+    assert_eq!(b.lines(&alex).as_array().unwrap().len(), 3);
+    wait("réponse", || a.state()["privates"][0]["unread"] == 1);
+
+    // Une coupure réseau n'efface rien, et la conversation continue avec la même personne.
+    let old = a.state()["me"].clone();
+    a.network_changed();
+    wait("reconnexion", || a.state()["status"] == "online" && a.state()["me"] != old && a.state()["me"] != 0);
+    assert_eq!(a.lines(&camille).as_array().unwrap().len(), 3);
+    wait("Alex de retour", || b.write(&alex, "Toujours là ?").is_ok());
+    wait("même conversation", || a.lines(&camille).as_array().unwrap().len() >= 4);
+    assert_eq!(a.state()["privates"].as_array().unwrap().len(), 1);
+
+    // Refus expliqués, sans rien envoyer.
+    assert!(a.write(ROOM, "   ").is_err());
+    assert!(a.write(ROOM, &"é".repeat(251)).unwrap_err().contains("trop long"));
+    drop(b);
+    wait("Camille partie", || a.state()["privates"][0]["online"] == false);
+    assert!(a.write(&camille, "Tu es là ?").unwrap_err().contains("plus connectée"));
+    a.forget(&camille);
+    assert!(a.state()["privates"].as_array().unwrap().is_empty());
 }

@@ -4,6 +4,7 @@
 //! ce qu'il faut jouer (`fill`). Tout le reste (chiffrement, codec, salons) est le même code que sur ordinateur.
 
 mod jni_api;
+mod talks;
 mod volumes;
 
 use std::collections::{HashMap, HashSet};
@@ -20,7 +21,10 @@ use riftcom_client::identity_store;
 use riftcom_protocol::{fingerprint, DenyReason, Identity};
 use serde_json::{json, Value};
 
+use crate::talks::Talks;
 use crate::volumes::Volumes;
+
+pub use crate::talks::ROOM;
 
 /// Fréquence demandée à Android pour le micro et la lecture (celle du codec : aucune conversion).
 pub const RATE: u32 = 48_000;
@@ -87,6 +91,7 @@ struct Shared {
     wish: Mutex<Wish>,
     status: Mutex<Status>,
     people: Mutex<People>,
+    talks: Mutex<Talks>,
     /// Dernier avertissement du serveur, numéroté pour que l'écran ne le montre qu'une fois.
     notice: Mutex<(u32, String)>,
     reconnections: Mutex<u32>,
@@ -98,6 +103,10 @@ struct Shared {
 pub struct Phone {
     shared: Arc<Shared>,
     supervisor: Option<JoinHandle<()>>,
+}
+
+fn now() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
 fn message(e: &ConnectError) -> String {
@@ -221,6 +230,11 @@ impl Shared {
                         let mut n = lock(&self.notice);
                         *n = (n.0 + 1, text.clone());
                     }
+                    match &ev {
+                        Event::Chat(m) => lock(&self.talks).chat(&s.snapshot(), m),
+                        Event::Private(m) => lock(&self.talks).private(&s.snapshot(), m),
+                        _ => {}
+                    }
                     if let Event::Kicked { reason, banned } = ev {
                         lock(&self.live).take();
                         let what = if banned { "Tu as été banni du serveur." } else { "Tu as été exclu du serveur." };
@@ -292,6 +306,7 @@ impl Phone {
         let shared = Arc::new(Shared {
             people: Mutex::new(People { volumes: Volumes::load(dir.join("volumes.json")), muted: HashSet::new(), applied: HashMap::new() }),
             notice: Mutex::new((0, String::new())),
+            talks: Mutex::new(Talks::default()),
             dir,
             target: Target { server: server.trim().into(), nick: nick.trim().into(), password: password.into() },
             live: Mutex::new(None),
@@ -302,7 +317,9 @@ impl Phone {
             wake: Condvar::new(),
         });
         let live = shared.open(accepted, typed).map_err(|(f, _)| f)?;
-        lock(&shared.wish).channel = live.session.snapshot().current_channel().unwrap_or(0);
+        let st = live.session.snapshot();
+        lock(&shared.wish).channel = st.current_channel().unwrap_or(0);
+        lock(&shared.talks).welcome(&st, now());
         *lock(&shared.live) = Some(live);
         let s = shared.clone();
         let supervisor = Some(thread::spawn(move || s.supervise()));
@@ -377,6 +394,50 @@ impl Phone {
         }
     }
 
+    // --- Conversations. `place` : `ROOM` ou l'identifiant d'une personne. ---
+
+    /// Envoie un message ; en cas de refus, la raison à afficher (le texte reste alors dans le champ).
+    pub fn write(&self, place: &str, text: &str) -> Result<(), String> {
+        let text = text.trim();
+        if text.is_empty() {
+            return Err("Message vide.".into());
+        }
+        if text.len() > talks::MAX_BYTES {
+            return Err("Message trop long : coupe-le en deux.".into());
+        }
+        let session = lock(&self.shared.live).as_ref().map(|l| l.session.clone());
+        let Some(s) = session else { return Err("Reconnexion en cours : message non envoyé.".into()) };
+        if place == ROOM {
+            s.say(text); // le serveur nous le renvoie : il s'affiche à ce moment-là
+            return Ok(());
+        }
+        let st = s.snapshot();
+        let target = talks::uid_of(place).and_then(|uid| Some((uid, st.session_of_uid(uid)?)));
+        let Some((uid, to)) = target else { return Err("Cette personne n'est plus connectée : message non envoyé.".into()) };
+        s.send_private(to, text);
+        lock(&self.shared.talks).sent(&st, uid, text, now());
+        Ok(())
+    }
+
+    pub fn lines(&self, place: &str) -> Value {
+        let channel = lock(&self.shared.wish).channel;
+        lock(&self.shared.talks).lines(place, channel)
+    }
+
+    /// La conversation à l'écran (vide : aucune, par exemple écran éteint) : ses messages comptent comme lus.
+    pub fn look(&self, place: &str) {
+        let channel = lock(&self.shared.wish).channel;
+        lock(&self.shared.talks).look(place, channel);
+    }
+
+    pub fn forget(&self, place: &str) {
+        lock(&self.shared.talks).forget(place);
+    }
+
+    pub fn popup_seen(&self) {
+        lock(&self.shared.talks).popup.clear();
+    }
+
     /// « Maintenir pour parler » : rien ne part tant que `hold(true)` n'est pas appelé.
     pub fn set_ptt(&self, on: bool) {
         lock(&self.shared.wish).ptt = on;
@@ -433,7 +494,7 @@ impl Phone {
                     .map(|u| {
                         let role = u.groups.iter().filter_map(|g| st.groups.get(g)).max_by_key(|g| g.priority);
                         json!({
-                            "id": u.session, "nick": u.nick, "speaking": speaking.contains(&u.session),
+                            "id": u.session, "key": talks::key_of(u.uid), "nick": u.nick, "speaking": speaking.contains(&u.session),
                             "muted": u.muted, "deafened": u.deafened, "silenced": st.silenced.contains(&u.session),
                             "role": role.map_or("", |g| if g.display.is_empty() { &g.name } else { &g.display }),
                             "color": role.map_or("", |g| &g.color),
@@ -451,11 +512,15 @@ impl Phone {
             (rtt, level, talking, me, held) = (s.rtt_ms(), c.level(), c.is_speaking(), st.me, c.ptt_held());
             loss = lock(&s.playout()).average_loss_percent();
         }
+        let snapshot = session.as_ref().map(|s| s.snapshot());
+        let mut talks = lock(&self.shared.talks);
+        let (room_unread, privates) = (talks.room_unread(w.channel), talks.list(snapshot.as_ref()));
         let status = lock(&self.shared.status);
         let notice = lock(&self.shared.notice);
         json!({
             "status": status.state, "detail": status.detail, "server": self.shared.target.server, "name": name, "slots": slots, "count": count,
-            "me": me, "notice": notice.0, "notice_text": notice.1,
+            "me": me, "talks": talks.version, "room_unread": room_unread, "privates": privates, "popup": talks.popup,
+            "notice": notice.0, "notice_text": notice.1,
             "channel": w.channel, "channels": channels, "muted": w.muted, "deafened": w.deafened, "ptt": w.ptt, "noise": w.noise,
             "talking": talking, "held": held, "level": level, "rtt": rtt, "loss": loss, "reconnections": *lock(&self.shared.reconnections),
         })

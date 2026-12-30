@@ -26,6 +26,12 @@ object Moteur {
     @JvmStatic external fun maintenir(oui: Boolean)
     @JvmStatic external fun volume(personne: Int, pourcent: Int)
     @JvmStatic external fun couperPersonne(personne: Int, oui: Boolean)
+    /** `ou` : « salon » ou l'identifiant d'une personne. Renvoie la raison d'un refus, vide si le message est parti. */
+    @JvmStatic external fun ecrire(ou: String, message: String): String
+    @JvmStatic external fun messages(ou: String): String
+    @JvmStatic external fun regarder(ou: String)
+    @JvmStatic external fun oublier(ou: String)
+    @JvmStatic external fun accueilVu()
     @JvmStatic external fun reductionBruit(oui: Boolean)
 
     /** Fermeture en cours : à attendre avant de se reconnecter, sinon elle fermerait la nouvelle connexion. */

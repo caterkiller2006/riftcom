@@ -105,6 +105,43 @@ pub extern "system" fn Java_org_riftcom_essai_Moteur_couperPersonne(_: JNIEnv, _
     }
 }
 
+/// Chaîne vide : envoyé ; sinon la raison du refus.
+#[no_mangle]
+pub extern "system" fn Java_org_riftcom_essai_Moteur_ecrire(mut env: JNIEnv, _: JClass, place: JString, message: JString) -> jstring {
+    let (place, message) = (text(&mut env, &place), text(&mut env, &message));
+    let answer = phone().map_or(Err("Tu n'es plus connecté.".into()), |p| p.write(&place, &message));
+    give(&env, answer.err().unwrap_or_default())
+}
+
+#[no_mangle]
+pub extern "system" fn Java_org_riftcom_essai_Moteur_messages(mut env: JNIEnv, _: JClass, place: JString) -> jstring {
+    let place = text(&mut env, &place);
+    give(&env, phone().map_or("[]".into(), |p| p.lines(&place).to_string()))
+}
+
+#[no_mangle]
+pub extern "system" fn Java_org_riftcom_essai_Moteur_regarder(mut env: JNIEnv, _: JClass, place: JString) {
+    let place = text(&mut env, &place);
+    if let Some(p) = phone() {
+        p.look(&place);
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_org_riftcom_essai_Moteur_oublier(mut env: JNIEnv, _: JClass, place: JString) {
+    let place = text(&mut env, &place);
+    if let Some(p) = phone() {
+        p.forget(&place);
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_org_riftcom_essai_Moteur_accueilVu(_: JNIEnv, _: JClass) {
+    if let Some(p) = phone() {
+        p.popup_seen();
+    }
+}
+
 macro_rules! switch {
     ($($name:ident => $call:ident),* $(,)?) => {$(
         #[no_mangle]

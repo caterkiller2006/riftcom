@@ -27,6 +27,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.concurrent.thread
 
+const val CONVERSATION = "conversation"
 private const val PAGE = "https://riftcom.invalid/"
 
 /** L'écran de l'application : une page embarquée (assets/ui) qui ne parle qu'à `Pont`. */
@@ -37,6 +38,7 @@ class MainActivity : Activity() {
     private var enAttente: JSONObject? = null
     private var prete = false
     private var visible = false
+    private var aOuvrir: String? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(b: Bundle?) {
@@ -56,6 +58,21 @@ class MainActivity : Activity() {
         val cadre = FrameLayout(this).apply { setBackgroundColor(Color.rgb(22, 25, 34)); addView(page) }
         setContentView(cadre)
         marges(cadre)
+        aOuvrir = intent.getStringExtra(CONVERSATION)
+    }
+
+    override fun onNewIntent(i: Intent) {
+        super.onNewIntent(i)
+        aOuvrir = i.getStringExtra(CONVERSATION)
+        ouvrirConversation()
+    }
+
+    /** Conversation demandée depuis une notification : seulement quand la page est là pour la montrer. */
+    private fun ouvrirConversation() {
+        val cle = aOuvrir ?: return
+        if (!prete || !visible) return
+        aOuvrir = null
+        js("ouvrirConversation(${JSONObject.quote(cle)})")
     }
 
     /** Ne sert que les fichiers de l'application : aucune requête ne peut sortir de la page. */
@@ -70,18 +87,19 @@ class MainActivity : Activity() {
             else WebResourceResponse("text/plain", "utf-8", 404, "Absent", emptyMap(), "".byteInputStream())
         }
         override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest) = true
-        override fun onPageFinished(v: WebView, url: String) { prete = true; if (visible) js("visible(true)") }
+        override fun onPageFinished(v: WebView, url: String) { prete = true; if (visible) js("visible(true)"); ouvrirConversation() }
         // Android peut fermer le moteur d'affichage pour libérer de la mémoire : la voix continue, on refait seulement l'écran.
         override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean { prete = false; recreate(); return true }
     }
 
     private fun js(code: String) { if (prete) page.evaluateJavascript(code, null) }
 
-    override fun onStart() { super.onStart(); visible = true; js("visible(true)") }
+    override fun onStart() { super.onStart(); visible = true; VoixService.ecranVisible = true; js("visible(true)"); ouvrirConversation() }
     override fun onStop() {
         visible = false
+        VoixService.ecranVisible = false
         js("visible(false)")
-        if (VoixService.actif != null) Moteur.maintenir(false)
+        if (VoixService.actif != null) { Moteur.maintenir(false); Moteur.regarder("") }
         super.onStop()
     }
     override fun onDestroy() { prete = false; page.destroy(); super.onDestroy() }
@@ -182,6 +200,11 @@ class MainActivity : Activity() {
             Moteur.maintenir(oui)
             if (oui) runOnUiThread { page.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) }
         }
+        @JavascriptInterface fun ecrire(ou: String, message: String) = Moteur.ecrire(ou, message)
+        @JavascriptInterface fun messages(ou: String) = Moteur.messages(ou)
+        @JavascriptInterface fun regarder(ou: String) = Moteur.regarder(ou)
+        @JavascriptInterface fun oublier(ou: String) = Moteur.oublier(ou)
+        @JavascriptInterface fun accueilVu() = Moteur.accueilVu()
         @JavascriptInterface fun volume(id: Int, pourcent: Int) = Moteur.volume(id, pourcent)
         @JavascriptInterface fun couperPersonne(id: Int, oui: Boolean) = Moteur.couperPersonne(id, oui)
         @JavascriptInterface fun reglages(): String = JSONObject().put("maintenir", this@MainActivity.serveurs.maintenir)

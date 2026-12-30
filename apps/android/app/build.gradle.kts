@@ -8,8 +8,8 @@ android {
         applicationId = "org.riftcom.essai"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "android-1"
+        versionCode = 4
+        versionName = "android-2"
         ndk { abiFilters += "arm64-v8a" }
     }
 }

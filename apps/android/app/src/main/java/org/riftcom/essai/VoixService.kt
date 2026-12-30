@@ -28,6 +28,7 @@ import android.os.IBinder
 import android.os.PowerManager
 import android.os.Process
 import android.os.SystemClock
+import org.json.JSONArray
 import kotlin.concurrent.thread
 
 private const val FREQ = 48_000
@@ -45,6 +46,8 @@ class VoixService : Service() {
             private set
         /** Raison de la dernière fin de connexion, à montrer une fois à l'écran. */
         @Volatile var fin: String? = null
+        /** L'application est à l'écran : elle montre elle-même les messages privés. */
+        @Volatile var ecranVisible = false
     }
 
     private val audio by lazy { getSystemService(AudioManager::class.java) }
@@ -62,6 +65,8 @@ class VoixService : Service() {
     @Volatile var sortieChoisie = -1
         private set
     private var finParole = 0L
+    /** Messages déjà signalés, par conversation. */
+    private val signales = mutableMapOf<String, Int>()
     private val suivi = Minuterie(500) { suivre() }
 
     private val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
@@ -271,6 +276,7 @@ class VoixService : Service() {
         val r = e.getInt("reconnections")
         if (r != reconnexions) Journal.note("Reconnexions : $r")
         reconnexions = r
+        signalerMessages(e.getJSONArray("privates"))
         val coupe = e.getBoolean("muted") || e.getBoolean("deafened")
         val ptt = e.getBoolean("ptt")
         val parle = ptt && e.getBoolean("held")
@@ -307,6 +313,33 @@ class VoixService : Service() {
         return b.build()
     }
 
+    private fun signalerMessages(liste: JSONArray) {
+        val presentes = mutableSetOf<String>()
+        for (i in 0 until liste.length()) {
+            val c = liste.getJSONObject(i)
+            val cle = c.getString("key")
+            presentes += cle
+            val recus = c.getInt("received")
+            val nouveau = recus > (signales[cle] ?: 0)
+            signales[cle] = recus
+            if (c.getInt("unread") == 0) notifications.cancel(cle, 2)
+            else if (nouveau && !ecranVisible) notifications.notify(cle, 2, message(cle, c.getString("nick"), c.getString("last"), c.getInt("unread")))
+        }
+        (signales.keys - presentes).forEach { notifications.cancel(it, 2); signales -= it }
+    }
+
+    private fun message(cle: String, pseudo: String, texte: String, nombre: Int): Notification {
+        notifications.createNotificationChannel(NotificationChannel("prive", "Messages privés", NotificationManager.IMPORTANCE_HIGH))
+        val ouvrir = PendingIntent.getActivity(this, 5, Intent(this, MainActivity::class.java).setAction(cle).putExtra(CONVERSATION, cle),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        fun base() = Notification.Builder(this, "prive").setSmallIcon(R.drawable.ic_message).setCategory(Notification.CATEGORY_MESSAGE)
+            .setAutoCancel(true).setContentIntent(ouvrir)
+        // Écran verrouillé, contenu masqué selon le choix fait dans Android : ni pseudo ni texte dans cette version.
+        val discrete = base().setContentTitle("Riftcom").setContentText("Nouveau message privé").build()
+        return base().setContentTitle(if (nombre > 1) "$pseudo ($nombre)" else pseudo).setContentText(texte)
+            .setStyle(Notification.BigTextStyle().bigText(texte)).setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(discrete).build()
+    }
+
     private fun terminer(raison: String?) {
         fin = raison
         raison?.let(Journal::note)
@@ -316,6 +349,7 @@ class VoixService : Service() {
     override fun onDestroy() {
         suivi.arreter()
         val etaitActif = tourne
+        signales.keys.forEach { notifications.cancel(it, 2) } // les conversations s'effacent avec la connexion
         tourne = false
         actif = null
         if (etaitActif) {
