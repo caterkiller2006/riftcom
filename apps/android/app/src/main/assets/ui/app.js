@@ -353,7 +353,7 @@ function drawSettings() {
     + row('lockhelp', 'Rien ne s\'affiche, ou il faut déverrouiller ?', 'Les réglages à vérifier, selon la marque')
     + '<h2>Aide</h2>' + row('log', 'Journal', 'Réseau, écran, appels : utile en cas de souci')
     + '<h2>Mises à jour</h2>' + `<button class="row" data-a="checkUpdate"><span class="g"><b>Vérifier maintenant</b><small>${m.etape === 'cherche' ? 'Recherche…' : `Version ${esc(r.version)}`}</small></span></button>`
-    + `<button class="row" data-a="notifyUpdate" role="switch" aria-checked="${m.prevenir}"><span class="g"><b>Prévenir quand une nouvelle version est disponible</b><small>Une question à GitHub par jour, sans rien envoyer sur toi</small></span><span class="sw ${m.prevenir ? 'on' : ''}"></span></button>`;
+    + `<button class="row" data-a="notifyUpdate" role="switch" aria-checked="${m.prevenir}"><span class="g"><b>Prévenir quand une nouvelle version est disponible</b><small>À l'ouverture, une question à GitHub par heure au plus, sans rien envoyer sur toi</small></span><span class="sw ${m.prevenir ? 'on' : ''}"></span></button>`;
 }
 
 const langName = code => code === 'auto' ? 'Automatique (celle du téléphone)' : `<span translate="no">${OVi18n.langs().find(l => l.code === code)?.name || code}</span>`;

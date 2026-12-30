@@ -143,7 +143,7 @@ class MainActivity : Activity() {
 
     private fun js(code: String) { if (prete) page.evaluateJavascript(code, null) }
 
-    override fun onStart() { super.onStart(); visible = true; VoixService.ecranVisible = true; js("visible(true)"); ouvrirConversation(); MiseAJour.chaqueJour(applicationContext) }
+    override fun onStart() { super.onStart(); visible = true; VoixService.ecranVisible = true; js("visible(true)"); ouvrirConversation(); MiseAJour.ouverture(applicationContext) }
     override fun onStop() {
         visible = false
         VoixService.ecranVisible = false

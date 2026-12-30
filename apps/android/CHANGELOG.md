@@ -2,6 +2,10 @@
 
 La numérotation est propre à Android. Le **protocole** réseau, lui, est commun : le téléphone et le serveur ne se comprennent que s'il est identique.
 
+## 0.2.2 — nouvelles versions annoncées plus tôt (protocole 10)
+
+- **Nouvelle version** cherchée à chaque ouverture de l'application, une fois par heure au plus. Avant, l'annonce pouvait attendre le lendemain.
+
 ## 0.2.1 — mises à jour plus visibles (protocole 10)
 
 - **Vérifier maintenant** ouvre une fenêtre quand une nouvelle version existe. Avant, une ligne apparaissait tout en haut des réglages, hors de vue.

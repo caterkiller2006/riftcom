@@ -408,14 +408,14 @@ async function loadUpdPrefs() {
   try { S.updPrefs = await invoke('update_prefs_get'); } catch (e) { /* valeurs par défaut */ }
   $('d-checkupd').checked = S.updPrefs.check !== false;
 }
-/** Interroge GitHub pour la dernière version publiée. Automatique : au plus une fois par jour ; manuel : toujours. */
-async function checkUpdates(manual) {
+/** Interroge GitHub pour la dernière version publiée. À l'ouverture : une fois par heure au plus ; ensuite une fois par jour ; manuel : toujours. */
+async function checkUpdates(manual, hours = 23) {
   const say = (m) => { if (manual) $('d-checkupd-res').textContent = m ? t(m) : ''; };
   if (!manual) {
     if (S.updPrefs.check === false) return;
     try {
       const last = Number(localStorage.getItem('riftcom.srv.updateCheck') || 0);
-      if (Date.now() - last < 23 * 3600 * 1000) return;
+      if (Date.now() - last < hours * 3600 * 1000) return;
     } catch (e) { /* pas de stockage : on vérifie à chaque passage */ }
   }
   say('Vérification…');
@@ -522,7 +522,7 @@ $('d-update-skip').addEventListener('click', () => {
   try { S.info = await invoke('app_info'); } catch (e) { /* ignoré */ }
   await refresh();
   await loadUpdPrefs();
-  setTimeout(() => checkUpdates(false), 4000); // sans gêner le démarrage
+  setTimeout(() => checkUpdates(false, 1), 4000); // sans gêner le démarrage
   setInterval(() => checkUpdates(false), 3600 * 1000); // le serveur tourne des semaines : on re-vérifie (au plus une fois par jour)
   setInterval(() => { if (!S.busy) refresh().catch(() => {}); refreshLogs(); if (S.view === 'dash') { loadRoles(); loadApi(); } }, 2000);
   setInterval(() => { if (S.view === 'dash') checkFirewall(); }, 30000);

@@ -593,7 +593,7 @@ window.OV_LANGS.en = {
   'Continuer en arrière-plan': 'Continue in the background',
   'Nouvelle version': 'New version',
   'Prévenir quand une nouvelle version est disponible': 'Tell me when a new version is available',
-  'Une fois par jour au plus, Riftcom interroge github.com pour connaître la dernière version publiée (aucune information sur toi n\'est envoyée). Rien n\'est installé sans toi.': 'At most once a day, Riftcom asks github.com for the latest published version (no information about you is sent). Nothing is installed without you.',
+  'À l\'ouverture (une fois par heure au plus), puis une fois par jour, Riftcom interroge github.com pour connaître la dernière version publiée (aucune information sur toi n\'est envoyée). Rien n\'est installé sans toi.': 'On opening (at most once an hour), then once a day, Riftcom asks github.com for the latest published version (no information about you is sent). Nothing is installed without you.',
   'Vérifier maintenant': 'Check now',
   'Vérification…': 'Checking…',
   'Riftcom {0} est disponible (tu as la {1}).': 'Riftcom {0} is available (you have {1}).',

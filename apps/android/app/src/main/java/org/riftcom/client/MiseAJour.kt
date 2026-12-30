@@ -18,11 +18,11 @@ import java.security.MessageDigest
 import kotlin.concurrent.thread
 
 private const val SOURCE = "https://github.com/caterkiller2006/riftcom/releases/download/android/"
-private const val JOUR = 24 * 3600 * 1000L
+private const val HEURE = 3600 * 1000L
 private const val TAILLE_MAX = 200L * 1024 * 1024
 
 /**
- * Nouvelle version sur GitHub : cherchée une fois par jour au plus, téléchargée et installée seulement à la demande.
+ * Nouvelle version sur GitHub : cherchée à l'ouverture (une fois par heure au plus), téléchargée et installée seulement à la demande.
  * Android refuse lui-même un fichier signé par une autre clé que celle de l'application installée.
  */
 object MiseAJour {
@@ -44,11 +44,11 @@ object MiseAJour {
 
     fun prevenir(c: Context, oui: Boolean) = c.prefs().edit().putBoolean("maj", oui).apply()
 
-    /** À l'ouverture de l'application. */
-    fun chaqueJour(c: Context) {
+    /** À chaque ouverture ou retour dans l'application. */
+    fun ouverture(c: Context) {
         val p = c.prefs()
         val ecart = System.currentTimeMillis() - p.getLong("maj_le", 0)
-        if (p.getBoolean("maj", true) && !c.packageName.endsWith(".essai") && ecart !in 0..JOUR) chercher(c, false)
+        if (p.getBoolean("maj", true) && !c.packageName.endsWith(".essai") && ecart !in 0..HEURE) chercher(c, false)
     }
 
     /** `demande` : la personne attend une réponse, même s'il n'y a rien de neuf. */

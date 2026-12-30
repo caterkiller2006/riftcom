@@ -156,7 +156,7 @@ The phone has its own identity: for the server it is one more person, who needs 
 
 A phone shortcut on the **volume keys** (torch or camera on a double press) may not respond while Riftcom is connected: Honor and Huawei, for example, then keep these keys for adjusting the sound, as during a call or music. It comes back as soon as you leave the server.
 
-**Updates**: the app asks GitHub at most once a day whether there is a new version. It shows it in *My servers* and *Settings*, and installs nothing without your consent. It has its own version numbers: see its [changelog](https://github.com/caterkiller2006/riftcom/blob/main/apps/android/CHANGELOG.md) (in French).
+**Updates**: the app asks GitHub, on opening and at most once an hour, whether there is a new version. It shows it in *My servers* and *Settings*, and installs nothing without your consent. It has its own version numbers: see its [changelog](https://github.com/caterkiller2006/riftcom/blob/main/apps/android/CHANGELOG.md) (in French).
 
 ### Command-line server
 
@@ -461,11 +461,11 @@ Uninstalling **never** deletes these folders.
 - Facing another version, the application shows "server too old: update it" or "server newer: update your client" instead of staying silent.
 - **Always update the server before the clients.** The client version is shown under the logo (hover: protocol version), the server's in the header.
 - To update, click *Update* in the client (from 0.27.0 on) or in the server application (from 0.28.0 on), or run the new installer: your data is not touched.
-- **New-version notification**: at launch (at most once a day) the client asks GitHub for the latest published version.
+- **New-version notification**: at launch (at most once an hour), then once a day while it stays open, the client asks GitHub for the latest published version.
   If it is newer, a **banner inside the application** (never a window over your game) offers *Update*, *Skip this version* or *Later*.
   On Windows, *Update* downloads the installer, checks its signature, then closes, installs and restarts the application. If you are connected to a server, nothing is interrupted until you click *Install and restart*. If something fails, the *Download* button opens the release page.
   No information about you is sent, and nothing is installed without you. Settings → *Tell me when a new version is available* to turn it off, or *Check now* to test on demand. The answer opens in a window inside the application.
-- **The server application warns too**: a banner at the top of the dashboard (*Update* / *Skip this version* / *Later*). Once the installer is downloaded and verified, it shows **how many people are connected** and waits for your go-ahead before interrupting the server; if nobody is there, it installs right away. The server restarts by itself, then the clients reconnect. Since the server runs for weeks without being opened, it re-checks every hour (at most one call to GitHub per day). The checkbox is in the dashboard settings and applies immediately, without restarting the server. The command-line server checks nothing.
+- **The server application warns too**: a banner at the top of the dashboard (*Update* / *Skip this version* / *Later*). Once the installer is downloaded and verified, it shows **how many people are connected** and waits for your go-ahead before interrupting the server; if nobody is there, it installs right away. The server restarts by itself, then the clients reconnect. Since the server runs for weeks without being opened, it re-checks every hour whether a day has passed since the last call to GitHub. The checkbox is in the dashboard settings and applies immediately, without restarting the server. The command-line server checks nothing.
 - Coming from **OpenVox** (the project's former name)? At first launch, Riftcom **copies** (deleting nothing) the identity, settings, known servers and, on the server side, the key, channels, roles and identities: fingerprint and roles are kept.
   The installers uninstall OpenVox. Once everything works, you can delete `%APPDATA%\OpenVox` and `%APPDATA%\OpenVox Server` by hand (first keep `identity.key` and `openvox_server.key`).
 

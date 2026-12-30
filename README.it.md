@@ -156,7 +156,7 @@ Il telefono ha una propria identità: per il server è una persona in più, a cu
 
 Una scorciatoia del telefono sui **tasti del volume** (torcia o fotocamera con doppia pressione) può non rispondere mentre Riftcom è connesso: Honor e Huawei, per esempio, riservano allora quei tasti alla regolazione dell'audio, come durante una chiamata o con la musica. Torna a funzionare appena esci dal server.
 
-**Aggiornamenti**: l'app chiede a GitHub al massimo una volta al giorno se c'è una nuova versione. La segnala in *I miei server* e *Impostazioni*, e non installa nulla senza il tuo consenso. Ha una numerazione propria: vedi il suo [registro delle modifiche](https://github.com/caterkiller2006/riftcom/blob/main/apps/android/CHANGELOG.md) (in francese).
+**Aggiornamenti**: l'app chiede a GitHub, all'apertura e al massimo una volta all'ora, se c'è una nuova versione. La segnala in *I miei server* e *Impostazioni*, e non installa nulla senza il tuo consenso. Ha una numerazione propria: vedi il suo [registro delle modifiche](https://github.com/caterkiller2006/riftcom/blob/main/apps/android/CHANGELOG.md) (in francese).
 
 ### Server da riga di comando
 
@@ -461,11 +461,11 @@ La disinstallazione **non elimina mai** queste cartelle.
 - Di fronte a un'altra versione, l'applicazione mostra «server troppo vecchio: aggiornalo» o «server più recente: aggiorna il tuo client» invece di restare in silenzio.
 - **Aggiorna sempre il server prima dei client.** La versione del client è mostrata sotto il logo (al passaggio del mouse: versione del protocollo), quella del server nell'intestazione.
 - Per aggiornare, fai clic su *Aggiorna* nel client (dalla 0.27.0) o nell'applicazione server (dalla 0.28.0), oppure esegui il nuovo installer: i tuoi dati non vengono toccati.
-- **Avviso di nuova versione**: all'avvio (al massimo una volta al giorno) il client chiede a GitHub qual è l'ultima versione pubblicata.
+- **Avviso di nuova versione**: all'avvio (al massimo una volta all'ora), poi una volta al giorno finché resta aperto, il client chiede a GitHub qual è l'ultima versione pubblicata.
   Se è più recente, un **banner all'interno dell'applicazione** (mai una finestra sopra il tuo gioco) propone *Aggiorna*, *Ignora questa versione* o *Più tardi*.
   Su Windows, *Aggiorna* scarica l'installer, ne verifica la firma, poi chiude, installa e riavvia l'applicazione. Se sei connesso a un server, nulla viene interrotto finché non fai clic su *Installa e riavvia*. In caso di errore, il pulsante *Scarica* apre la pagina della versione.
   Non viene inviata alcuna informazione su di te e nulla viene installato senza il tuo consenso. Impostazioni → *Avvisami quando è disponibile una nuova versione* per disattivarlo, o *Controlla ora* per provarlo su richiesta. La risposta si apre in una finestra dell'applicazione.
-- **Anche l'applicazione server avvisa**: un banner in cima al pannello di controllo (*Aggiorna* / *Ignora questa versione* / *Più tardi*). Una volta scaricato e verificato l'installer, mostra **quante persone sono connesse** e attende la tua conferma prima di interrompere il server; se non c'è nessuno, installa subito. Il server si riavvia da solo, poi i client si riconnettono. Poiché il server funziona per settimane senza essere aperto, ricontrolla ogni ora (al massimo una chiamata a GitHub al giorno). La casella è nelle impostazioni del pannello e si applica subito, senza riavviare il server. Il server da riga di comando non controlla nulla.
+- **Anche l'applicazione server avvisa**: un banner in cima al pannello di controllo (*Aggiorna* / *Ignora questa versione* / *Più tardi*). Una volta scaricato e verificato l'installer, mostra **quante persone sono connesse** e attende la tua conferma prima di interrompere il server; se non c'è nessuno, installa subito. Il server si riavvia da solo, poi i client si riconnettono. Poiché il server funziona per settimane senza essere aperto, ricontrolla ogni ora se è passato un giorno dall'ultima chiamata a GitHub. La casella è nelle impostazioni del pannello e si applica subito, senza riavviare il server. Il server da riga di comando non controlla nulla.
 - Vieni da **OpenVox** (il vecchio nome del progetto)? Al primo avvio, Riftcom **copia** (senza eliminare nulla) identità, impostazioni, server noti e, lato server, chiave, canali, ruoli e identità: impronta digitale e ruoli vengono mantenuti.
   Gli installer disinstallano OpenVox. Quando tutto funziona, puoi eliminare a mano `%APPDATA%\OpenVox` e `%APPDATA%\OpenVox Server` (prima conserva `identity.key` e `openvox_server.key`).
 

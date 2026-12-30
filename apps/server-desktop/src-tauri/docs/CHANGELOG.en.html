@@ -20,10 +20,14 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.34.2</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
+<header class="top"><strong>Riftcom 0.34.3</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
 <h1 id="changelog">Changelog</h1>
 <p>Numbering: <code>0.&lt;milestone&gt;.&lt;fix&gt;</code>. The network <strong>protocol</strong> number is independent: a client and a server only understand each other if it is identical.
 When the protocol changes, <strong>update the server before the clients</strong>. The full guide is in <code>README</code>.</p>
+<h2 id="0343--new-versions-announced-sooner-protocol-10-unchanged">0.34.3 — new versions announced sooner (protocol 10, unchanged)</h2>
+<ul>
+<li><strong>New version</strong>: the client and the server application check on every opening (at most once an hour), then once a day while they stay open. Before, the announcement could wait until the next day.</li>
+</ul>
 <h2 id="0342--a-visible-answer-to-check-now-protocol-10-unchanged">0.34.2 — a visible answer to “Check now” (protocol 10, unchanged)</h2>
 <ul>
 <li><strong>Check now</strong> (client and server application): a new version is announced in a window inside the application. Before, the banner appeared at the top, out of sight. The automatic check keeps its discreet banner.</li>

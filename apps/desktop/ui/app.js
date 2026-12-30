@@ -2008,15 +2008,15 @@
     return false;
   }
 
-  /** Interroge GitHub pour la dernière version publiée. Automatique : au plus une fois par jour ; manuel : toujours. */
-  async function checkUpdates(manual) {
+  /** Interroge GitHub pour la dernière version publiée. À l'ouverture : une fois par heure au plus ; ensuite une fois par jour ; manuel : toujours. */
+  async function checkUpdates(manual, hours = 23) {
     const out = $('set-update-result');
     const say = (m) => { if (manual) out.textContent = m; };
     if (!manual) {
       if (S.settings.check_updates === false) return;
       try {
         const last = Number(localStorage.getItem('riftcom.updateCheck') || 0);
-        if (Date.now() - last < 23 * 3600 * 1000) return;
+        if (Date.now() - last < hours * 3600 * 1000) return;
       } catch (_) { /* pas de stockage : on vérifie à chaque lancement */ }
     }
     say('Vérification…');
@@ -3866,7 +3866,7 @@
     $('in-nick').value = S.settings.nick || '';
     renderConnect();
     render();
-    setTimeout(() => checkUpdates(false), 4000); // sans gêner le démarrage
+    setTimeout(() => checkUpdates(false, 1), 4000); // sans gêner le démarrage
     setInterval(() => checkUpdates(false), 3600 * 1000); // l'application reste ouverte longtemps : on re-vérifie (au plus une fois par jour)
     if (!S.state.connected) ($('in-address').value ? $('in-password') : $('in-address')).focus();
     // Serveur préféré : connexion automatique au lancement (le Server Hub reste utilisable si elle échoue).

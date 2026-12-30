@@ -3,6 +3,10 @@
 Numbering: `0.<milestone>.<fix>`. The network **protocol** number is independent: a client and a server only understand each other if it is identical.
 When the protocol changes, **update the server before the clients**. The full guide is in `README`.
 
+## 0.34.3 — new versions announced sooner (protocol 10, unchanged)
+
+- **New version**: the client and the server application check on every opening (at most once an hour), then once a day while they stay open. Before, the announcement could wait until the next day.
+
 ## 0.34.2 — a visible answer to “Check now” (protocol 10, unchanged)
 
 - **Check now** (client and server application): a new version is announced in a window inside the application. Before, the banner appeared at the top, out of sight. The automatic check keeps its discreet banner.
