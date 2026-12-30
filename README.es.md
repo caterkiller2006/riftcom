@@ -152,6 +152,8 @@ La voz continúa con la pantalla apagada. Con *Mantener para hablar*, la notific
 
 El teléfono tiene su propia identidad: para el servidor es una persona más, a la que hay que dar sus roles.
 
+Un atajo del teléfono en las **teclas de volumen** (linterna o cámara con doble pulsación) puede no responder mientras Riftcom está conectado: Honor y Huawei, por ejemplo, reservan entonces esas teclas para ajustar el sonido, como durante una llamada o con música. Vuelve en cuanto sales del servidor.
+
 **Actualizaciones**: la aplicación pregunta a GitHub como máximo una vez al día si hay una versión nueva. La muestra en *Mis servidores* y *Ajustes*, y no instala nada sin tu permiso. Tiene su propia numeración: consulta su [registro de cambios](https://github.com/caterkiller2006/riftcom/blob/main/apps/android/CHANGELOG.md) (en francés).
 
 ### Servidor en línea de comandos

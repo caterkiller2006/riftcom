@@ -152,6 +152,8 @@ La voix continue écran éteint. Avec *Maintenir pour parler*, la notification d
 
 Le téléphone a sa propre identité : pour le serveur, c'est une personne de plus, à qui donner ses rôles.
 
+Un raccourci du téléphone sur les **touches de volume** (lampe torche, appareil photo par double appui) peut ne pas répondre tant que Riftcom est connecté : Honor et Huawei, par exemple, réservent alors ces touches au réglage du son, comme pendant un appel ou de la musique. Il revient dès que tu quittes le serveur.
+
 **Mises à jour** : l'application demande à GitHub une fois par jour au plus s'il existe une nouvelle version. Elle la signale dans *Mes serveurs* et *Réglages*, et n'installe rien sans ton accord. Sa numérotation est à part : voir son [journal des changements](https://github.com/caterkiller2006/riftcom/blob/main/apps/android/CHANGELOG.md).
 
 ### Serveur en ligne de commande

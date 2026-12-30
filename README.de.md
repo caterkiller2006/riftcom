@@ -152,6 +152,8 @@ Die Sprachverbindung läuft bei ausgeschaltetem Bildschirm weiter. Mit *Halten z
 
 Das Telefon hat eine eigene Identität: Für den Server ist es eine weitere Person, die ihre Rollen braucht.
 
+Ein Kurzbefehl des Telefons auf den **Lautstärketasten** (Taschenlampe oder Kamera per Doppeldruck) reagiert möglicherweise nicht, solange Riftcom verbunden ist: Honor und Huawei zum Beispiel reservieren diese Tasten dann für die Lautstärke, wie bei einem Anruf oder bei Musik. Er funktioniert wieder, sobald du den Server verlässt.
+
 **Updates**: Die App fragt höchstens einmal am Tag bei GitHub nach einer neuen Version. Sie zeigt sie unter *Meine Server* und *Einstellungen* an und installiert nichts ohne deine Zustimmung. Sie hat eigene Versionsnummern: siehe ihr [Änderungsprotokoll](https://github.com/caterkiller2006/riftcom/blob/main/apps/android/CHANGELOG.md) (auf Französisch).
 
 ### Server auf der Kommandozeile

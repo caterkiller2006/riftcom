@@ -152,6 +152,8 @@ La voce continua a schermo spento. Con *Tieni premuto per parlare*, la notifica 
 
 Il telefono ha una propria identità: per il server è una persona in più, a cui assegnare i ruoli.
 
+Una scorciatoia del telefono sui **tasti del volume** (torcia o fotocamera con doppia pressione) può non rispondere mentre Riftcom è connesso: Honor e Huawei, per esempio, riservano allora quei tasti alla regolazione dell'audio, come durante una chiamata o con la musica. Torna a funzionare appena esci dal server.
+
 **Aggiornamenti**: l'app chiede a GitHub al massimo una volta al giorno se c'è una nuova versione. La segnala in *I miei server* e *Impostazioni*, e non installa nulla senza il tuo consenso. Ha una numerazione propria: vedi il suo [registro delle modifiche](https://github.com/caterkiller2006/riftcom/blob/main/apps/android/CHANGELOG.md) (in francese).
 
 ### Server da riga di comando

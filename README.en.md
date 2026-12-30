@@ -152,6 +152,8 @@ Voice keeps working with the screen off. With *Hold to talk*, the Riftcom notifi
 
 The phone has its own identity: for the server it is one more person, who needs their own roles.
 
+A phone shortcut on the **volume keys** (torch or camera on a double press) may not respond while Riftcom is connected: Honor and Huawei, for example, then keep these keys for adjusting the sound, as during a call or music. It comes back as soon as you leave the server.
+
 **Updates**: the app asks GitHub at most once a day whether there is a new version. It shows it in *My servers* and *Settings*, and installs nothing without your consent. It has its own version numbers: see its [changelog](https://github.com/caterkiller2006/riftcom/blob/main/apps/android/CHANGELOG.md) (in French).
 
 ### Command-line server
