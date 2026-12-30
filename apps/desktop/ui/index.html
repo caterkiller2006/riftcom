@@ -937,6 +937,19 @@
     </form>
   </div>
 
+  <!-- Réponse à « Vérifier maintenant » : le bandeau serait caché derrière les réglages -->
+  <div id="modal-update" class="hidden fixed inset-0 z-40 bg-black/60 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="update-win-title">
+    <div class="w-full max-w-md bg-bg-surface border border-border-strong rounded-2xl p-6 shadow-2xl">
+      <h2 id="update-win-title" class="text-base font-semibold text-ink mb-1">Nouvelle version</h2>
+      <p id="update-win-message" class="text-xs text-slate-300 mb-4"></p>
+      <div class="flex justify-end gap-2 mt-6">
+        <button id="update-win-skip" data-action="update-skip" class="px-4 py-2 rounded-lg bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-xs font-medium text-slate-200">Ignorer cette version</button>
+        <button id="update-win-later" data-action="update-later" class="px-4 py-2 rounded-lg bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-xs font-medium text-slate-200">Plus tard</button>
+        <button id="update-win-go" data-action="update-open" class="px-4 py-2 rounded-lg bg-accent-blue hover:brightness-110 text-on-accent text-xs font-semibold">Télécharger</button>
+      </div>
+    </div>
+  </div>
+
   <div id="modal-welcome" class="hidden fixed inset-0 z-40 bg-black/60 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
     <div class="w-full max-w-md bg-bg-surface border border-border-strong rounded-2xl p-6 shadow-2xl">
       <h2 id="welcome-title" class="text-base font-semibold text-ink">Message du serveur</h2>

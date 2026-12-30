@@ -36,3 +36,5 @@ a.lnk{color:var(--acc);cursor:pointer;text-decoration:underline}
 .srv .grow>div:last-child{color:var(--mute);font-size:12px}
 .srv>button{white-space:nowrap;flex:none}
 .cut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+dialog{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(460px,calc(100% - 32px))}dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog .msg.ok{background:none;color:var(--text);padding:0;justify-content:flex-end}dialog .msg.ok .grow{flex:1 0 100%;margin-bottom:8px}

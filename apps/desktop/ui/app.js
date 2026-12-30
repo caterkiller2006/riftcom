@@ -2039,32 +2039,50 @@
       say(`La version ${version} est disponible.`);
       if (manual || S.settings.skipped_version !== version) {
         renderUpdate();
-        $('update-banner').classList.remove('hidden');
+        if (manual) { // réponse à un clic dans les réglages, qui cachent le bandeau
+          $('update-banner').classList.add('hidden');
+          show('modal-update');
+          $('update-win-go').focus();
+        } else showUpdateBanner();
       }
     } catch (_) {
       say('Impossible de vérifier (pas de connexion ?).');
     }
   }
 
-  /** Bandeau selon l'étape : rien (proposée), « download », « ready » (attend l'accord) ou « install ». */
+  const updateWindow = () => !$('modal-update').classList.contains('hidden');
+  const showUpdateBanner = () => { if (!updateWindow()) $('update-banner').classList.remove('hidden'); };
+  /** « Plus tard » ; pendant un téléchargement, la fenêtre laisse la place au bandeau, qui montre la suite. */
+  function closeUpdate() {
+    hide('modal-update');
+    $('update-banner').classList.toggle('hidden', !(S.update && S.update.step === 'download'));
+  }
+
+  /** Bandeau et fenêtre selon l'étape : rien (proposée), « download », « ready » (attend l'accord) ou « install ». */
   function renderUpdate() {
     const u = S.update;
     if (!u) return;
     const current = $('app-version').textContent.replace(/^v/i, '');
     const busy = u.step === 'download' || u.step === 'install';
-    $('update-message').textContent =
+    const text =
       u.step === 'download' ? `Téléchargement de Riftcom ${u.version} : ${u.percent || 0} %`
       : u.step === 'ready' ? `Riftcom ${u.version} est prêt. L'installation te déconnecte et relance l'application.`
       : u.step === 'install' ? `Installation de Riftcom ${u.version}…`
       : `Riftcom ${u.version} est disponible (tu as la ${current}).`;
-    const go = $('update-go');
-    go.textContent = u.step === 'ready' ? 'Installer et redémarrer' : S.autoUpdate && !u.failed ? 'Mettre à jour' : 'Télécharger';
-    go.classList.toggle('hidden', busy);
-    $('update-skip').classList.toggle('hidden', !!u.step);
-    $('update-later').classList.toggle('hidden', busy);
+    for (const id of ['update', 'update-win']) {
+      $(`${id}-message`).textContent = text;
+      const go = $(`${id}-go`);
+      go.textContent = u.step === 'ready' ? 'Installer et redémarrer' : S.autoUpdate && !u.failed ? 'Mettre à jour' : 'Télécharger';
+      go.classList.toggle('hidden', busy);
+      $(`${id}-skip`).classList.toggle('hidden', !!u.step);
+      $(`${id}-later`).classList.toggle('hidden', busy);
+    }
+    const later = $('update-win-later');
+    later.textContent = u.step === 'download' ? 'Continuer en arrière-plan' : 'Plus tard';
+    later.classList.toggle('hidden', u.step === 'install');
   }
 
-  /** Bouton principal du bandeau : télécharge puis installe ; si on est connecté à un serveur, on demande avant de couper. */
+  /** Bouton principal du bandeau et de la fenêtre : télécharge puis installe ; si on est connecté à un serveur, on demande avant de couper. */
   async function runUpdate() {
     const u = S.update;
     if (u && (u.step === 'download' || u.step === 'install')) return;
@@ -2080,7 +2098,7 @@
         u.version = await invoke('update_download');
         u.step = 'ready';
         renderUpdate();
-        $('update-banner').classList.remove('hidden');
+        showUpdateBanner();
         if (S.state.connected) return;
       }
       u.step = 'install';
@@ -2329,10 +2347,10 @@
       case 'nav-toggle': toggleNav(); break;
       case 'insp-toggle': toggleInspector(); break;
       case 'update-open': runUpdate(); break;
-      case 'update-later': $('update-banner').classList.add('hidden'); break;
+      case 'update-later': closeUpdate(); break;
       case 'update-skip':
         if (S.update) invoke('save_settings', { settings: { ...S.settings, skipped_version: S.update.version } }).then(() => invoke('get_settings')).then((cfg) => { S.settings = cfg; }).catch(() => {});
-        $('update-banner').classList.add('hidden');
+        closeUpdate();
         break;
       case 'update-check-now': checkUpdates(true); break;
       case 'themes-open': invoke('open_themes_dir').then((dir) => toast('Dossier des thèmes', `Dépose un dossier de thème dans : ${dir}`, 'info')).catch(errToast); break;
@@ -2841,6 +2859,7 @@
 
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
+    if (updateWindow()) { closeUpdate(); return; } // les réglages restent ouverts dessous
     endCrop(null);
     closeCtx();
     if (!$('modal-settings').classList.contains('hidden')) { applyTheme(S.settings.theme); invoke('preview_mic_gain', { percent: S.settings.mic_gain ?? 100 }).catch(() => {}); invoke('preview_noise_suppression', { on: !!S.settings.noise_suppression }).catch(() => {}); }

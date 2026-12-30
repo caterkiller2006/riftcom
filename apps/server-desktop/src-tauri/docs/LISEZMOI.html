@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.34.1</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
+<header class="top"><strong>Riftcom 0.34.2</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom est une alternative <strong>libre, légère et auto-hébergeable</strong> à TeamSpeak 3 : salons vocaux, chat, messages privés, chuchotements, annonces,
 rôles et permissions, le tout chiffré. Il est écrit en Rust et distribué sous licence MPL-2.0.</p>
@@ -52,6 +52,10 @@ rôles et permissions, le tout chiffré. Il est écrit en Rust et distribué sou
 <tr>
 <td><strong>Riftcom</strong> (client)</td>
 <td>L'application de bureau : se connecter, parler, écrire, administrer.</td>
+</tr>
+<tr>
+<td><strong>Riftcom pour Android</strong></td>
+<td>Le client sur téléphone : salons, voix, chat et messages privés, même écran éteint.</td>
 </tr>
 <tr>
 <td><strong>Riftcom Server</strong></td>
@@ -127,6 +131,18 @@ docker compose logs
    Si elle change plus tard, Riftcom te prévient et <strong>ne l'accepte jamais automatiquement</strong>.</li>
 <li>Pour devenir administrateur (ou recevoir un rôle) : saisis la <strong>clé de privilège</strong> dans le champ prévu. Elle ne sert qu'une fois.</li>
 </ol>
+<h3 id="installer-le-client-sur-android">Installer le client sur Android</h3>
+<p>Il faut Android 8 ou plus récent, avec un processeur 64 bits (presque tous les téléphones depuis 2017).</p>
+<ol>
+<li>Sur le téléphone, télécharge <a href="https://github.com/caterkiller2006/riftcom/releases/download/android/riftcom-android.apk"><code>riftcom-android.apk</code></a>, puis ouvre le fichier.</li>
+<li>Android demande d'<strong>autoriser ton navigateur à installer des applications</strong> : accepte, puis reviens en arrière. Play Protect peut aussi prévenir que l'application lui est inconnue : elle ne vient pas du Play Store.</li>
+<li>Ajoute ton serveur avec son adresse, puis <strong>compare l'empreinte</strong> affichée avec celle que donne l'administrateur. Autorise le micro et les notifications.</li>
+</ol>
+<p>La voix continue écran éteint. Avec <em>Maintenir pour parler</em>, la notification de Riftcom ouvre un grand bouton, même sur l'écran verrouillé. L'administration du serveur et le Soundboard restent sur PC.</p>
+<p><strong>Chuchoter</strong> : touche une personne ou un salon, puis <em>Chuchoter</em>. Une barre violette apparaît au-dessus du micro : maintiens-la pour parler, le <strong>+</strong> ajoute des personnes, des salons ou des rôles. Quand on te chuchote, elle propose de répondre. Ton rôle doit avoir la permission <code>whisper</code>.</p>
+<p>Le téléphone a sa propre identité : pour le serveur, c'est une personne de plus, à qui donner ses rôles.</p>
+<p>Un raccourci du téléphone sur les <strong>touches de volume</strong> (lampe torche, appareil photo par double appui) peut ne pas répondre tant que Riftcom est connecté : Honor et Huawei, par exemple, réservent alors ces touches au réglage du son, comme pendant un appel ou de la musique. Il revient dès que tu quittes le serveur.</p>
+<p><strong>Mises à jour</strong> : l'application demande à GitHub une fois par jour au plus s'il existe une nouvelle version. Elle la signale dans <em>Mes serveurs</em> et <em>Réglages</em>, et n'installe rien sans ton accord. Sa numérotation est à part : voir son <a href="https://github.com/caterkiller2006/riftcom/blob/main/apps/android/CHANGELOG.md">journal des changements</a>.</p>
 <h3 id="serveur-en-ligne-de-commande">Serveur en ligne de commande</h3>
 <pre><code>set RIFTCOM_PASSWORD=monsecret            (PowerShell : $env:RIFTCOM_PASSWORD="monsecret")
 riftcom-server                            (ou --no-password pour un serveur ouvert ; --help pour tout voir)
@@ -525,7 +541,7 @@ Les couleurs d'état (vert connecté, ambre attention, rouge erreur) gardent leu
 <li><strong>Notification de nouvelle version</strong> : au lancement (une fois par jour au plus), le client demande à GitHub quelle est la dernière version publiée.
   Si elle est plus récente, un <strong>bandeau dans l'application</strong> (jamais une fenêtre par-dessus ton jeu) propose <em>Mettre à jour</em>, <em>Ignorer cette version</em> ou <em>Plus tard</em>.
   Sous Windows, <em>Mettre à jour</em> télécharge l'installeur, vérifie sa signature, puis ferme, installe et relance l'application. Si tu es connecté à un serveur, rien n'est coupé avant que tu cliques sur <em>Installer et redémarrer</em>. En cas d'échec, le bouton <em>Télécharger</em> ouvre la page de la version.
-  Aucune information sur toi n'est envoyée, et rien n'est installé sans toi. Réglages → <em>Prévenir quand une nouvelle version est disponible</em> pour désactiver, ou <em>Vérifier maintenant</em> pour tester à la demande.</li>
+  Aucune information sur toi n'est envoyée, et rien n'est installé sans toi. Réglages → <em>Prévenir quand une nouvelle version est disponible</em> pour désactiver, ou <em>Vérifier maintenant</em> pour tester à la demande. La réponse s'ouvre dans une fenêtre de l'application.</li>
 <li><strong>L'application serveur prévient aussi</strong> : un bandeau en haut du tableau de bord (<em>Mettre à jour</em> / <em>Ignorer cette version</em> / <em>Plus tard</em>). Une fois l'installeur téléchargé et vérifié, elle affiche <strong>combien de personnes sont connectées</strong> et attend ton accord avant de couper le serveur ; s'il n'y a personne, elle installe directement. Le serveur redémarre tout seul, puis les clients se reconnectent. Comme le serveur tourne des semaines sans être ouvert, il vérifie toutes les heures (au plus un appel à GitHub par jour). La case se trouve dans les réglages du tableau de bord et s'applique tout de suite, sans redémarrer le serveur. Le serveur en ligne de commande, lui, ne vérifie rien.</li>
 <li>Venant de <strong>OpenVox</strong> (ancien nom du projet) ? Au premier lancement, Riftcom <strong>copie</strong> (sans rien supprimer) l'identité, les réglages, les serveurs connus et, côté serveur, la clé, les salons, les rôles et les identités : empreinte et rôles sont conservés.
   Les installeurs désinstallent OpenVox. Une fois que tout fonctionne, tu peux effacer à la main <code>%APPDATA%\OpenVox</code> et <code>%APPDATA%\OpenVox Server</code> (garde d'abord <code>identity.key</code> et <code>openvox_server.key</code>).</li>

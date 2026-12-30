@@ -3,6 +3,10 @@
 Numeración: `0.<hito>.<corrección>`. El número de **protocolo** de red es independiente: un cliente y un servidor solo se entienden si coincide.
 Cuando cambia el protocolo, **actualiza el servidor antes que los clientes**. La guía completa está en `README`.
 
+## 0.34.2 — respuesta visible a «Comprobar ahora» (protocolo 10, sin cambios)
+
+- **Comprobar ahora** (cliente y aplicación de servidor): una versión nueva se anuncia en una ventana de la aplicación. Antes, el aviso aparecía arriba, fuera de la vista. La comprobación automática conserva su aviso discreto.
+
 ## 0.34.1 — pestañas más claras, doble clic (protocolo 10, sin cambios)
 
 - Pestañas: el micrófono y los auriculares cortados se ven en cada pestaña, aunque no sea la mostrada.

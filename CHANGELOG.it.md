@@ -3,6 +3,10 @@
 Numerazione: `0.<tappa>.<correzione>`. Il numero di **protocollo** di rete è indipendente: un client e un server si capiscono solo se coincide.
 Quando il protocollo cambia, **aggiorna il server prima dei client**. La guida completa è nel `README`.
 
+## 0.34.2 — risposta visibile al controllo manuale (protocollo 10, invariato)
+
+- **Controllo manuale degli aggiornamenti** (client e applicazione server): una nuova versione viene annunciata in una finestra dell'applicazione. Prima, il banner appariva in alto, fuori dalla vista. Il controllo automatico mantiene il suo banner discreto.
+
 ## 0.34.1 — schede più chiare, doppio clic (protocollo 10, invariato)
 
 - Schede: microfono e cuffie disattivati si vedono su ogni scheda, anche se non è quella visualizzata.

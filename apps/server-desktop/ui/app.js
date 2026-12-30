@@ -438,7 +438,8 @@ async function checkUpdates(manual) {
     say(t(`La version ${version} est disponible.`));
     if (manual || S.updPrefs.skipped !== version) {
       renderUpdate();
-      $('d-update').classList.remove('hide');
+      show($('d-update'), true);
+      if (manual && !$('d-update-win').open) { $('d-update-win').append($('d-update'), $('d-update-err')); renderUpdate(); $('d-update-win').showModal(); }
     }
   } catch (e) {
     say('Impossible de vérifier (pas de connexion ?).');
@@ -464,7 +465,9 @@ function renderUpdate() {
   $('d-update-go').textContent = t(u.step === 'ready' ? 'Installer et redémarrer' : canAutoUpdate() ? 'Mettre à jour' : 'Télécharger');
   show($('d-update-go'), !busy);
   show($('d-update-skip'), !u.step);
-  show($('d-update-later'), !busy);
+  const win = $('d-update-win').contains($('d-update'));
+  $('d-update-later').textContent = t(win && u.step === 'download' ? 'Continuer en arrière-plan' : 'Plus tard');
+  show($('d-update-later'), !busy || (win && u.step === 'download'));
 }
 const canAutoUpdate = () => !!(S.info && S.info.auto_update && !(S.update && S.update.failed));
 /** Bouton principal : télécharge puis installe ; si des personnes sont connectées, on demande avant de couper. */
@@ -500,13 +503,19 @@ $('d-checkupd').addEventListener('change', () => {
 });
 $('d-checkupd-now').addEventListener('click', () => checkUpdates(true));
 $('d-update-go').addEventListener('click', runUpdate);
-$('d-update-later').addEventListener('click', () => { show($('d-update'), false); msg($('d-update-err'), ''); });
+// Fenêtre fermée (bouton ou Échap) : le bandeau reprend sa place en haut de la page.
+$('d-update-win').addEventListener('close', () => { $('d-update-slot').append($('d-update'), $('d-update-err')); renderUpdate(); });
+$('d-update-later').addEventListener('click', () => {
+  if (S.update && S.update.step !== 'download') { show($('d-update'), false); msg($('d-update-err'), ''); }
+  $('d-update-win').close();
+});
 $('d-update-skip').addEventListener('click', () => {
   if (S.update) {
     S.updPrefs = { ...S.updPrefs, skipped: S.update.version };
     invoke('update_prefs_set', { check: S.updPrefs.check !== false, skipped: S.update.version }).catch(() => {});
   }
-  $('d-update').classList.add('hide');
+  show($('d-update'), false);
+  $('d-update-win').close();
 });
 
 (async function boot() {

@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.34.1</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
+<header class="top"><strong>Riftcom 0.34.2</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom is a <strong>free, lightweight, self-hostable</strong> alternative to TeamSpeak 3: voice channels, chat, private messages, whispers, announcements,
 roles and permissions, all encrypted. It is written in Rust and released under the MPL-2.0 licence.</p>
@@ -52,6 +52,10 @@ roles and permissions, all encrypted. It is written in Rust and released under t
 <tr>
 <td><strong>Riftcom</strong> (client)</td>
 <td>The desktop application: connect, talk, chat, administer.</td>
+</tr>
+<tr>
+<td><strong>Riftcom for Android</strong></td>
+<td>The client on your phone: channels, voice, chat and private messages, even with the screen off.</td>
 </tr>
 <tr>
 <td><strong>Riftcom Server</strong></td>
@@ -127,6 +131,18 @@ docker compose logs
    If it changes later, Riftcom warns you and <strong>never accepts it automatically</strong>.</li>
 <li>To become an administrator (or receive a role): enter the <strong>privilege key</strong> in its field. It works only once.</li>
 </ol>
+<h3 id="install-the-client-on-android">Install the client on Android</h3>
+<p>You need Android 8 or later and a 64-bit processor (almost every phone since 2017).</p>
+<ol>
+<li>On the phone, download <a href="https://github.com/caterkiller2006/riftcom/releases/download/android/riftcom-android.apk"><code>riftcom-android.apk</code></a>, then open the file.</li>
+<li>Android asks you to <strong>allow your browser to install apps</strong>: accept, then go back. Play Protect may also warn that it does not know the app: it does not come from the Play Store.</li>
+<li>Add your server with its address, then <strong>compare the fingerprint</strong> shown with the one given by the administrator. Allow the microphone and notifications.</li>
+</ol>
+<p>Voice keeps working with the screen off. With <em>Hold to talk</em>, the Riftcom notification opens a large button, even on the lock screen. Server administration and the Soundboard remain on PC.</p>
+<p><strong>Whispering</strong>: tap a person or a channel, then <em>Whisper</em>. A purple bar appears above the microphone: hold it to talk; <strong>+</strong> adds people, channels or roles. When someone whispers to you, it offers to reply. Your role needs the <code>whisper</code> permission.</p>
+<p>The phone has its own identity: for the server it is one more person, who needs their own roles.</p>
+<p>A phone shortcut on the <strong>volume keys</strong> (torch or camera on a double press) may not respond while Riftcom is connected: Honor and Huawei, for example, then keep these keys for adjusting the sound, as during a call or music. It comes back as soon as you leave the server.</p>
+<p><strong>Updates</strong>: the app asks GitHub at most once a day whether there is a new version. It shows it in <em>My servers</em> and <em>Settings</em>, and installs nothing without your consent. It has its own version numbers: see its <a href="https://github.com/caterkiller2006/riftcom/blob/main/apps/android/CHANGELOG.md">changelog</a> (in French).</p>
 <h3 id="command-line-server">Command-line server</h3>
 <pre><code>set RIFTCOM_PASSWORD=mysecret             (PowerShell: $env:RIFTCOM_PASSWORD="mysecret")
 riftcom-server                            (or --no-password for an open server; --help for everything)
@@ -525,7 +541,7 @@ The status colours (green connected, amber warning, red error) keep their meanin
 <li><strong>New-version notification</strong>: at launch (at most once a day) the client asks GitHub for the latest published version.
   If it is newer, a <strong>banner inside the application</strong> (never a window over your game) offers <em>Update</em>, <em>Skip this version</em> or <em>Later</em>.
   On Windows, <em>Update</em> downloads the installer, checks its signature, then closes, installs and restarts the application. If you are connected to a server, nothing is interrupted until you click <em>Install and restart</em>. If something fails, the <em>Download</em> button opens the release page.
-  No information about you is sent, and nothing is installed without you. Settings → <em>Tell me when a new version is available</em> to turn it off, or <em>Check now</em> to test on demand.</li>
+  No information about you is sent, and nothing is installed without you. Settings → <em>Tell me when a new version is available</em> to turn it off, or <em>Check now</em> to test on demand. The answer opens in a window inside the application.</li>
 <li><strong>The server application warns too</strong>: a banner at the top of the dashboard (<em>Update</em> / <em>Skip this version</em> / <em>Later</em>). Once the installer is downloaded and verified, it shows <strong>how many people are connected</strong> and waits for your go-ahead before interrupting the server; if nobody is there, it installs right away. The server restarts by itself, then the clients reconnect. Since the server runs for weeks without being opened, it re-checks every hour (at most one call to GitHub per day). The checkbox is in the dashboard settings and applies immediately, without restarting the server. The command-line server checks nothing.</li>
 <li>Coming from <strong>OpenVox</strong> (the project's former name)? At first launch, Riftcom <strong>copies</strong> (deleting nothing) the identity, settings, known servers and, on the server side, the key, channels, roles and identities: fingerprint and roles are kept.
   The installers uninstall OpenVox. Once everything works, you can delete <code>%APPDATA%\OpenVox</code> and <code>%APPDATA%\OpenVox Server</code> by hand (first keep <code>identity.key</code> and <code>openvox_server.key</code>).</li>

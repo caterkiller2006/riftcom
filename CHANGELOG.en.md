@@ -3,6 +3,10 @@
 Numbering: `0.<milestone>.<fix>`. The network **protocol** number is independent: a client and a server only understand each other if it is identical.
 When the protocol changes, **update the server before the clients**. The full guide is in `README`.
 
+## 0.34.2 — a visible answer to “Check now” (protocol 10, unchanged)
+
+- **Check now** (client and server application): a new version is announced in a window inside the application. Before, the banner appeared at the top, out of sight. The automatic check keeps its discreet banner.
+
 ## 0.34.1 — clearer tabs, double-click (protocol 10, unchanged)
 
 - Tabs: a muted microphone or headset now shows on each tab, even when it is not the one displayed.

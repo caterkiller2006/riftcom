@@ -330,7 +330,7 @@ function drawServers() {
     + `<div class="pad"><button class="big" data-a="edit">${icon('plus')}Ajouter un serveur</button></div>`;
 }
 
-// Nouvelle version : une ligne à toucher, jamais une fenêtre qui s'impose.
+// Nouvelle version trouvée toute seule : une ligne à toucher, jamais une fenêtre qui s'impose.
 function updateRow() {
   const m = get('maj');
   if (!m.version) return '';
@@ -375,10 +375,17 @@ window.apparence = () => {
 window.avatarChange = error => { if (view === 'set') drawSettings(); toast(error || 'Avatar changé.'); };
 
 // Android a trouvé, téléchargé ou refusé une mise à jour.
+let askedUpdate = false; // « Vérifier maintenant » : la réponse s'ouvre dans une fenêtre
 window.majChange = notice => {
+  const m = get('maj');
+  if ($('dl')) { if (m.etape === 'charge') $('dl').textContent = `${m.pourcent} %`; else shut(); }
+  if (askedUpdate && !m.etape) {
+    askedUpdate = false;
+    if (!notice && m.version && $('sheet').hidden) actions.update();
+  }
   if (view === 'set') drawSettings();
   if (view === 'srv') drawServers();
-  hasUpdate = !!get('maj').version;
+  hasUpdate = !!m.version;
   drawDock();
   if (notice) toast(notice);
 };
@@ -512,9 +519,9 @@ const actions = {
   dropAvatar: () => { shut(); call('retirerAvatar'); drawSettings(); },
   link: () => state.link && sheet(`<h3>Ouvrir cette page ?</h3><p>Le serveur propose ce lien. Il s'ouvre dans ton navigateur.</p><code translate="no">${esc(state.link)}</code><button class="big" data-a="openLink">Ouvrir</button><button class="big alt" data-a="shut">Annuler</button>`),
   openLink: () => { shut(); call('ouvrirLien', state.link); },
-  update: () => sheet(`<h3>Installer la mise à jour ?</h3><p>Android peut demander de confirmer et, la première fois, d'autoriser Riftcom à installer des applications. Riftcom se ferme ensuite : une notification te propose de le rouvrir.</p>${state ? '<p>Tu seras déconnecté pendant l\'installation.</p>' : ''}<button class="big" data-a="install">Télécharger et installer</button><button class="big alt" data-a="shut">Plus tard</button>`),
-  install: () => { shut(); call('installerMaj'); },
-  checkUpdate: () => call('chercherMaj'),
+  update: () => sheet(`<h3>Mise à jour disponible</h3><p><b>Version ${esc(get('maj').version)}</b></p><p>Android peut demander de confirmer et, la première fois, d'autoriser Riftcom à installer des applications. Riftcom se ferme ensuite : une notification te propose de le rouvrir.</p>${state ? '<p>Tu seras déconnecté pendant l\'installation.</p>' : ''}<button class="big" data-a="install">Télécharger et installer</button><button class="big alt" data-a="shut">Plus tard</button>`),
+  install: () => { sheet('<h3>Téléchargement…</h3><p><b id="dl">0 %</b></p><button class="big alt" data-a="shut">Continuer en arrière-plan</button>'); call('installerMaj'); },
+  checkUpdate: () => { askedUpdate = true; call('chercherMaj'); },
   notifyUpdate: () => { call('prevenirMaj', !get('maj').prevenir); drawSettings(); },
   lockhelp: lockHelp, android: d => call('ouvrirReglages', d.v),
   log: () => sheet(`<h3>Journal</h3><pre translate="no">${esc(Pont.journal() || 'Rien pour le moment.')}</pre><button class="big alt" data-a="copy">Copier</button>`),

@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.34.1</strong> &nbsp;·&nbsp; <a href="README.es.html">Guía (README)</a><a href="CHANGELOG.es.html">Historial de cambios</a></header>
+<header class="top"><strong>Riftcom 0.34.2</strong> &nbsp;·&nbsp; <a href="README.es.html">Guía (README)</a><a href="CHANGELOG.es.html">Historial de cambios</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom es una alternativa <strong>gratuita, ligera y autoalojable</strong> a TeamSpeak 3: canales de voz, chat, mensajes privados, susurros, anuncios,
 roles y permisos, todo cifrado. Está escrito en Rust y se distribuye bajo la licencia MPL-2.0.</p>
@@ -52,6 +52,10 @@ roles y permisos, todo cifrado. Está escrito en Rust y se distribuye bajo la li
 <tr>
 <td><strong>Riftcom</strong> (cliente)</td>
 <td>La aplicación de escritorio: conectarse, hablar, chatear, administrar.</td>
+</tr>
+<tr>
+<td><strong>Riftcom para Android</strong></td>
+<td>El cliente en el teléfono: canales, voz, chat y mensajes privados, incluso con la pantalla apagada.</td>
 </tr>
 <tr>
 <td><strong>Riftcom Server</strong></td>
@@ -127,6 +131,18 @@ docker compose logs
    Si más adelante cambia, Riftcom te avisa y <strong>no la acepta nunca automáticamente</strong>.</li>
 <li>Para ser administrador (o recibir un rol): introduce la <strong>clave de privilegio</strong> en su campo. Solo funciona una vez.</li>
 </ol>
+<h3 id="instalar-el-cliente-en-android">Instalar el cliente en Android</h3>
+<p>Se necesita Android 8 o posterior y un procesador de 64 bits (casi todos los teléfonos desde 2017).</p>
+<ol>
+<li>En el teléfono, descarga <a href="https://github.com/caterkiller2006/riftcom/releases/download/android/riftcom-android.apk"><code>riftcom-android.apk</code></a> y abre el archivo.</li>
+<li>Android pide <strong>permitir que tu navegador instale aplicaciones</strong>: acepta y vuelve atrás. Play Protect también puede avisar de que no conoce la aplicación: no viene de Play Store.</li>
+<li>Añade tu servidor con su dirección y <strong>compara la huella digital</strong> mostrada con la que da el administrador. Permite el micrófono y las notificaciones.</li>
+</ol>
+<p>La voz continúa con la pantalla apagada. Con <em>Mantener para hablar</em>, la notificación de Riftcom abre un botón grande, incluso en la pantalla de bloqueo. La administración del servidor y la Soundboard siguen en el PC.</p>
+<p><strong>Susurrar</strong>: toca a una persona o un canal y luego <em>Susurrar</em>. Aparece una barra violeta encima del micrófono: mantenla pulsada para hablar; el <strong>+</strong> añade personas, canales o roles. Cuando alguien te susurra, te propone responder. Tu rol necesita el permiso <code>whisper</code>.</p>
+<p>El teléfono tiene su propia identidad: para el servidor es una persona más, a la que hay que dar sus roles.</p>
+<p>Un atajo del teléfono en las <strong>teclas de volumen</strong> (linterna o cámara con doble pulsación) puede no responder mientras Riftcom está conectado: Honor y Huawei, por ejemplo, reservan entonces esas teclas para ajustar el sonido, como durante una llamada o con música. Vuelve en cuanto sales del servidor.</p>
+<p><strong>Actualizaciones</strong>: la aplicación pregunta a GitHub como máximo una vez al día si hay una versión nueva. La muestra en <em>Mis servidores</em> y <em>Ajustes</em>, y no instala nada sin tu permiso. Tiene su propia numeración: consulta su <a href="https://github.com/caterkiller2006/riftcom/blob/main/apps/android/CHANGELOG.md">registro de cambios</a> (en francés).</p>
 <h3 id="servidor-en-línea-de-comandos">Servidor en línea de comandos</h3>
 <pre><code>set RIFTCOM_PASSWORD=mysecret             (PowerShell: $env:RIFTCOM_PASSWORD="mysecret")
 riftcom-server                            (o --no-password para un servidor abierto; --help para ver todo)
@@ -525,7 +541,7 @@ Los colores de estado (verde conectado, ámbar advertencia, rojo error) conserva
 <li><strong>Aviso de nueva versión</strong>: al iniciar (como máximo una vez al día) el cliente pregunta a GitHub cuál es la última versión publicada.
   Si es más reciente, un <strong>aviso dentro de la aplicación</strong> (nunca una ventana sobre tu juego) ofrece <em>Actualizar</em>, <em>Omitir esta versión</em> o <em>Más tarde</em>.
   En Windows, <em>Actualizar</em> descarga el instalador, comprueba su firma y después cierra, instala y reinicia la aplicación. Si estás conectado a un servidor, nada se interrumpe hasta que pulses <em>Instalar y reiniciar</em>. Si algo falla, el botón <em>Descargar</em> abre la página de la versión.
-  No se envía ninguna información sobre ti y no se instala nada sin tu consentimiento. Ajustes → <em>Avisar cuando haya una nueva versión disponible</em> para desactivarlo, o <em>Comprobar ahora</em> para probarlo a demanda.</li>
+  No se envía ninguna información sobre ti y no se instala nada sin tu consentimiento. Ajustes → <em>Avisar cuando haya una nueva versión disponible</em> para desactivarlo, o <em>Comprobar ahora</em> para probarlo a demanda. La respuesta se abre en una ventana de la aplicación.</li>
 <li><strong>La aplicación de servidor también avisa</strong>: un aviso en la parte superior del panel de control (<em>Actualizar</em> / <em>Omitir esta versión</em> / <em>Más tarde</em>). Una vez descargado y verificado el instalador, muestra <strong>cuántas personas están conectadas</strong> y espera tu confirmación antes de interrumpir el servidor; si no hay nadie, instala directamente. El servidor se reinicia solo y después los clientes se vuelven a conectar. Como el servidor funciona durante semanas sin abrirse, vuelve a comprobarlo cada hora (como máximo una llamada a GitHub al día). La casilla está en los ajustes del panel y se aplica al instante, sin reiniciar el servidor. El servidor de línea de comandos no comprueba nada.</li>
 <li>¿Vienes de <strong>OpenVox</strong> (el antiguo nombre del proyecto)? En el primer inicio, Riftcom <strong>copia</strong> (sin borrar nada) la identidad, los ajustes, los servidores conocidos y, en el servidor, la clave, los canales, los roles y las identidades: la huella digital y los roles se conservan.
   Los instaladores desinstalan OpenVox. Cuando todo funcione, puedes borrar a mano <code>%APPDATA%\OpenVox</code> y <code>%APPDATA%\OpenVox Server</code> (guarda antes <code>identity.key</code> y <code>openvox_server.key</code>).</li>

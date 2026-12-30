@@ -8,7 +8,7 @@
 /// Mise à jour en un clic : le même module que le client (une seule vérification de signature à maintenir).
 #[path = "../../../desktop/src-tauri/src/update.rs"]
 mod update;
-#[path = "../../../../crates/app/src/b64.rs"]
+#[path = "../../../../crates/client/src/b64.rs"]
 #[allow(dead_code)]
 mod b64;
 

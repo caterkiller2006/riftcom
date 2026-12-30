@@ -3,6 +3,10 @@
 Nummerierung: `0.<Meilenstein>.<Korrektur>`. Die Nummer des Netzwerk-**Protokolls** ist unabhängig: Ein Client und ein Server verstehen sich nur, wenn sie übereinstimmt.
 Ändert sich das Protokoll, **aktualisiere zuerst den Server, dann die Clients**. Die vollständige Anleitung steht in der `README`.
 
+## 0.34.2 — sichtbare Antwort auf „Jetzt prüfen“ (Protokoll 10, unverändert)
+
+- **Jetzt prüfen** (Client und Server-Anwendung): Eine neue Version wird in einem Fenster der Anwendung angezeigt. Vorher erschien das Banner oben, außer Sichtweite. Die automatische Prüfung behält ihr dezentes Banner.
+
 ## 0.34.1 — klarere Tabs, Doppelklick (Protokoll 10, unverändert)
 
 - Tabs: Stummgeschaltetes Mikrofon oder Headset ist auf jedem Tab zu sehen, auch wenn er nicht angezeigt wird.

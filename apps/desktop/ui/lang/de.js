@@ -590,6 +590,8 @@ window.OV_LANGS.de = {
   'Télécharger': 'Herunterladen',
   'Ignorer cette version': 'Diese Version überspringen',
   'Plus tard': 'Später',
+  'Continuer en arrière-plan': 'Im Hintergrund fortsetzen',
+  'Nouvelle version': 'Neue Version',
   'Prévenir quand une nouvelle version est disponible': 'Benachrichtigen, wenn eine neue Version verfügbar ist',
   'Une fois par jour au plus, Riftcom interroge github.com pour connaître la dernière version publiée (aucune information sur toi n\'est envoyée). Rien n\'est installé sans toi.': 'Höchstens einmal am Tag fragt Riftcom bei github.com die zuletzt veröffentlichte Version ab (es werden keine Informationen über dich gesendet). Ohne dein Zutun wird nichts installiert.',
   'Vérifier maintenant': 'Jetzt prüfen',

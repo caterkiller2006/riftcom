@@ -141,6 +141,8 @@ window.OV_LANGS.es = {
   'Télécharger': 'Descargar',
   'Ignorer cette version': 'Omitir esta versión',
   'Plus tard': 'Más tarde',
+  'Continuer en arrière-plan': 'Continuar en segundo plano',
+  'Nouvelle version': 'Versión nueva',
   'Prévenir quand une nouvelle version est disponible': 'Avisar cuando haya una nueva versión disponible',
   'Une fois par jour au plus, interroge github.com pour connaître la dernière version publiée (aucune information sur toi ou sur tes utilisateurs n\'est envoyée). Rien n\'est installé sans toi. S\'enregistre tout de suite, sans redémarrer le serveur.': 'Como máximo una vez al día, consulta github.com para conocer la última versión publicada (no se envía ninguna información sobre ti ni sobre tus usuarios). No se instala nada sin tu consentimiento. Se guarda al instante, sin reiniciar el servidor.',
   'Vérifier maintenant': 'Comprobar ahora',

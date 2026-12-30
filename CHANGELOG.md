@@ -3,6 +3,10 @@
 Numérotation : `0.<jalon>.<correctif>`. Le numéro de **protocole** réseau est indépendant : un client et un serveur ne se comprennent que s'il est identique.
 Quand le protocole change, **mets le serveur à jour avant les clients**. Le guide complet est dans `README`.
 
+## 0.34.2 — réponse visible à « Vérifier maintenant » (protocole 10, inchangé)
+
+- **Vérifier maintenant** (client et application serveur) : une nouvelle version s'annonce dans une fenêtre de l'application. Avant, le bandeau apparaissait en haut, hors de vue. La recherche automatique garde son bandeau discret.
+
 ## 0.34.1 — onglets plus clairs, double-clic (protocole 10, inchangé)
 
 - Onglets : le micro et le casque coupés se voient sur chaque onglet, même quand il n'est pas affiché.

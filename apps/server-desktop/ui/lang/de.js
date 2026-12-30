@@ -141,6 +141,8 @@ window.OV_LANGS.de = {
   'Télécharger': 'Herunterladen',
   'Ignorer cette version': 'Diese Version überspringen',
   'Plus tard': 'Später',
+  'Continuer en arrière-plan': 'Im Hintergrund fortsetzen',
+  'Nouvelle version': 'Neue Version',
   'Prévenir quand une nouvelle version est disponible': 'Benachrichtigen, wenn eine neue Version verfügbar ist',
   'Une fois par jour au plus, interroge github.com pour connaître la dernière version publiée (aucune information sur toi ou sur tes utilisateurs n\'est envoyée). Rien n\'est installé sans toi. S\'enregistre tout de suite, sans redémarrer le serveur.': 'Höchstens einmal am Tag wird bei github.com die zuletzt veröffentlichte Version abgefragt (es werden keine Informationen über dich oder deine Benutzer gesendet). Ohne dein Zutun wird nichts installiert. Wird sofort gespeichert, ohne den Server neu zu starten.',
   'Vérifier maintenant': 'Jetzt prüfen',

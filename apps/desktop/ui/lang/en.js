@@ -590,6 +590,8 @@ window.OV_LANGS.en = {
   'Télécharger': 'Download',
   'Ignorer cette version': 'Skip this version',
   'Plus tard': 'Later',
+  'Continuer en arrière-plan': 'Continue in the background',
+  'Nouvelle version': 'New version',
   'Prévenir quand une nouvelle version est disponible': 'Tell me when a new version is available',
   'Une fois par jour au plus, Riftcom interroge github.com pour connaître la dernière version publiée (aucune information sur toi n\'est envoyée). Rien n\'est installé sans toi.': 'At most once a day, Riftcom asks github.com for the latest published version (no information about you is sent). Nothing is installed without you.',
   'Vérifier maintenant': 'Check now',
