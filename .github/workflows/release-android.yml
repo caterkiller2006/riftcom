@@ -1,0 +1,88 @@
+# Publie l'application Android : git tag android-v0.1.0 && git push origin android-v0.1.0
+# Lancé à la main (Actions > Android > Run workflow) : fabrique l'APK pour vérifier que tout va bien, sans rien publier.
+name: Android
+on:
+  push:
+    tags: ['android-v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: android
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    env:
+      PUBLIER: ${{ startsWith(github.ref, 'refs/tags/android-v') }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Version et clé de signature
+        env:
+          CLE: ${{ secrets.ANDROID_KEYSTORE }}
+          MOT_DE_PASSE: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          VERSION=$(sed -n 's/^val versionAndroid = "\([0-9]*\.[0-9]*\.[0-9]*\)"$/\1/p' apps/android/app/build.gradle.kts)
+          [ -n "$VERSION" ] || { echo "::error::Version Android illisible."; exit 1; }
+          if [ "$PUBLIER" = true ] && [ "$GITHUB_REF_NAME" != "android-v$VERSION" ]; then
+            echo "::error::Le tag $GITHUB_REF_NAME ne correspond pas à la version $VERSION."; exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          if [ -n "$CLE" ] && [ -n "$MOT_DE_PASSE" ]; then
+            printf '%s' "$CLE" | base64 -d > "$RUNNER_TEMP/riftcom-android.jks"
+            echo "RIFTCOM_KEYSTORE=$RUNNER_TEMP/riftcom-android.jks" >> "$GITHUB_ENV"
+          elif [ "$PUBLIER" = true ]; then
+            echo "::error::Secrets ANDROID_KEYSTORE et ANDROID_KEYSTORE_PASSWORD absents : voir apps/android/README.md."; exit 1
+          fi
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '9.9.4'
+      - name: Outils Android
+        run: |
+          set +o pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358" > /dev/null
+      - name: Essais du moteur, face à un vrai serveur
+        run: cargo test --locked -p riftcom-mobile
+      - name: Fabriquer l'APK
+        env:
+          RIFTCOM_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: bash apps/android/construire.sh release
+      - name: Vérifier la signature et décrire la version
+        run: |
+          mkdir -p sortie
+          cp apps/android/app/build/outputs/apk/release/*.apk sortie/riftcom-android.apk
+          cd sortie
+          if [ -n "${RIFTCOM_KEYSTORE:-}" ]; then
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs riftcom-android.apk
+          fi
+          bash ../apps/android/description.sh "$VERSION" riftcom-android.apk > latest-android.json
+          cat latest-android.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: riftcom-android-${{ env.VERSION }}
+          path: sortie/
+          retention-days: 14
+      # Une seule page « android », mise à jour à chaque fois : le lien de téléchargement ne change jamais.
+      # --prerelease : elle ne doit JAMAIS devenir la « dernière version » du dépôt, que lisent les applications Windows et install.sh.
+      - name: Publier
+        if: env.PUBLIER == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          { echo "**Version $VERSION**"; echo
+            echo "Télécharge \`riftcom-android.apk\` sur ton téléphone, puis ouvre-le. / Download \`riftcom-android.apk\` on your phone, then open it."; echo
+            echo "Android 8 ou plus récent, processeur 64 bits. / Android 8 or later, 64-bit processor."; echo
+            awk '/^## /{ if (n++) exit } n' apps/android/CHANGELOG.md; echo
+            echo "[Code de cette version / Source code](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_REF_NAME)"
+          } > notes.md
+          gh release view android > /dev/null 2>&1 ||
+            gh release create android --target "$GITHUB_SHA" --prerelease --latest=false --title "Riftcom pour Android" --notes-file notes.md
+          # L'application d'abord : sa description, lue par les téléphones, ne doit pas l'annoncer avant qu'elle soit là.
+          gh release upload android sortie/riftcom-android.apk --clobber
+          gh release upload android sortie/latest-android.json --clobber
+          gh release edit android --prerelease --latest=false --title "Riftcom pour Android $VERSION" --notes-file notes.md

@@ -5,8 +5,8 @@
 //! (état complet, chat, notices, demandes de confiance). Le shell Tauri n'est qu'un adaptateur
 //! entre ces appels et la page web.
 
-pub mod avatars;
-pub mod b64;
+pub use riftcom_client::avatars;
+pub use riftcom_client::b64;
 pub mod dto;
 pub mod engine;
 pub mod ptt;

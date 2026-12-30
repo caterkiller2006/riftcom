@@ -1455,6 +1455,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "riftcom-mobile"
+version = "0.34.1"
+dependencies = [
+ "jni",
+ "riftcom-client",
+ "riftcom-protocol",
+ "riftcom-server",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "riftcom-protocol"
 version = "0.34.1"
 dependencies = [

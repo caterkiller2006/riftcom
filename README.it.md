@@ -8,6 +8,7 @@
   <a href="https://github.com/caterkiller2006/riftcom/actions/workflows/ci.yml"><img src="https://github.com/caterkiller2006/riftcom/actions/workflows/ci.yml/badge.svg" alt="Test"></a>
   <img src="https://img.shields.io/badge/Windows-client%20%2B%20server-2f7fd6" alt="Windows">
   <img src="https://img.shields.io/badge/Linux-server-2f7fd6" alt="Linux">
+  <img src="https://img.shields.io/badge/Android-client-2f7fd6" alt="Android">
 </p>
 <p align="center"><a href="README.md">Français</a> · <a href="README.en.md">English</a> · <a href="README.es.md">Español</a> · <a href="README.it.md">Italiano</a> · <a href="README.de.md">Deutsch</a> · <a href="CHANGELOG.it.md">Registro delle modifiche</a></p>
 
@@ -23,6 +24,7 @@
 - 🎵 **Soundboard**: i tuoi suoni con un clic o un tasto, verso il tuo canale o un profilo di sussurro.
 - 🖼️ **Server personalizzabile**: nome, icona, banner e messaggio di benvenuto.
 - 🐧 **Server Windows o Linux**, con uno script di installazione o Docker (PC e ARM a 64 bit).
+- 📱 **App Android**: voce a schermo spento, chat, messaggi privati e pulsante *Tieni premuto* sulla schermata di blocco.
 - 🔌 **API REST** (HTTPS) e riga di comando per l'automazione.
 - 🎨 **Temi** (Riftcom scuro, Cendre, Indigo, Clair…), interfaccia in **francese, inglese, spagnolo, italiano e tedesco**.
 
@@ -36,6 +38,8 @@
 Windows mostrerà un avviso di SmartScreen (gli installer non sono ancora firmati): «Ulteriori informazioni», poi «Esegui comunque».
 
 Il server Linux si installa con uno script o Docker: vedi [Installare un server su Linux](#installare-un-server-su-linux).
+
+**Android**: [scarica l'app](https://github.com/caterkiller2006/riftcom/releases/download/android/riftcom-android.apk) (Android 8 o successivo), poi segui [questi passaggi](#installare-il-client-su-android).
 <!-- gh:end -->
 
 # Riftcom
@@ -66,6 +70,7 @@ Questo documento è rivolto a chi **usa** Riftcom e a chi lo **ospita**. Le modi
 | Programma | Scopo |
 |---|---|
 | **Riftcom** (client) | L'applicazione desktop: connettersi, parlare, chattare, amministrare. |
+| **Riftcom per Android** | Il client sul telefono: canali, voce, chat e messaggi privati, anche a schermo spento. |
 | **Riftcom Server** | Il server per Windows come applicazione: icona nell'area di notifica, procedura guidata al primo avvio, pannello di controllo, regola del firewall automatica, API REST integrata. |
 | **Server Linux** | Lo stesso server per un VPS, un Raspberry Pi o un PC Linux: servizio systemd o immagine Docker (x86_64 e ARM a 64 bit). |
 | `riftcom-server` | Lo stesso server da riga di comando (Windows, Linux), per script e macchine senza schermo. |
@@ -134,6 +139,20 @@ Ogni server si imposta, si arresta e si avvia separatamente. Ricorda di inoltrar
 3. **Prima connessione**: l'applicazione mostra l'**impronta digitale** del server. **Confrontala con quella che ti ha dato l'amministratore**, poi conferma: viene memorizzata.
    Se in seguito cambia, Riftcom ti avvisa e **non la accetta mai automaticamente**.
 4. Per diventare amministratore (o ricevere un ruolo): inserisci la **chiave di privilegio** nell'apposito campo. Funziona una sola volta.
+
+### Installare il client su Android
+
+Servono Android 8 o successivo e un processore a 64 bit (quasi tutti i telefoni dal 2017).
+
+1. Sul telefono, scarica [`riftcom-android.apk`](https://github.com/caterkiller2006/riftcom/releases/download/android/riftcom-android.apk), poi apri il file.
+2. Android chiede di **consentire al browser di installare app**: accetta, poi torna indietro. Play Protect può anche avvisare che non conosce l'app: non proviene dal Play Store.
+3. Aggiungi il tuo server con il suo indirizzo, poi **confronta l'impronta digitale** mostrata con quella fornita dall'amministratore. Consenti il microfono e le notifiche.
+
+La voce continua a schermo spento. Con *Tieni premuto per parlare*, la notifica di Riftcom apre un grande pulsante, anche sulla schermata di blocco. L'amministrazione del server, la Soundboard e i sussurri restano sul PC.
+
+Il telefono ha una propria identità: per il server è una persona in più, a cui assegnare i ruoli.
+
+**Aggiornamenti**: l'app chiede a GitHub al massimo una volta al giorno se c'è una nuova versione. La segnala in *I miei server* e *Impostazioni*, e non installa nulla senza il tuo consenso. Ha una numerazione propria: vedi il suo [registro delle modifiche](https://github.com/caterkiller2006/riftcom/blob/main/apps/android/CHANGELOG.md) (in francese).
 
 ### Server da riga di comando
 

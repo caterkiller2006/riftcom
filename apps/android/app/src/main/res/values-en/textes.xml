@@ -1,0 +1,22 @@
+<resources>
+    <string name="canal_appel">Active connection</string>
+    <string name="canal_prive">Private messages</string>
+    <string name="connecte">Connected</string>
+    <string name="reconnexion">Reconnecting…</string>
+    <string name="micro_coupe">mic muted</string>
+    <string name="micro_actif">mic on</string>
+    <string name="toucher_ici">tap here for the Hold button</string>
+    <string name="tu_parles_fort">YOU ARE TALKING</string>
+    <string name="parler">Talk</string>
+    <string name="arreter">Stop</string>
+    <string name="activer_micro">Unmute</string>
+    <string name="couper_micro">Mute</string>
+    <string name="quitter">Leave</string>
+    <string name="nouveau_message">New private message</string>
+    <string name="tu_parles">Talking</string>
+    <string name="maintenir">Hold</string>
+    <string name="reste_verrouille">The phone stays locked.</string>
+    <string name="fermer">Close</string>
+    <string name="parle">%1$s is talking</string>
+    <string name="parlent">%1$s are talking</string>
+</resources>

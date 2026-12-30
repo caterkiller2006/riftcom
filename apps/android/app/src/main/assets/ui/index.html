@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<title>Riftcom</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header id="head"></header>
+<main id="main"></main>
+<form id="send" class="send" hidden>
+<textarea id="txt" rows="1" aria-label="Message" enterkeyhint="send" autocomplete="off"></textarea>
+<button id="go" aria-label="Envoyer"></button>
+</form>
+<div id="dock" hidden></div>
+<nav id="nav" aria-label="Navigation" hidden></nav>
+<div id="veil" hidden></div>
+<div id="sheet" role="dialog" aria-modal="true" hidden></div>
+<div id="toast" role="status" hidden></div>
+<!-- Dictionnaires de l'application PC (messages du serveur compris), puis les textes propres au téléphone. -->
+<script src="pc-en.js"></script><script src="pc-es.js"></script><script src="pc-it.js"></script><script src="pc-de.js"></script>
+<script src="langues.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

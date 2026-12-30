@@ -1,0 +1,22 @@
+<resources>
+    <string name="canal_appel">Aktive Verbindung</string>
+    <string name="canal_prive">Private Nachrichten</string>
+    <string name="connecte">Verbunden</string>
+    <string name="reconnexion">Verbindung wird wiederhergestellt…</string>
+    <string name="micro_coupe">Mikrofon stumm</string>
+    <string name="micro_actif">Mikrofon an</string>
+    <string name="toucher_ici">hier tippen für die Halten-Taste</string>
+    <string name="tu_parles_fort">DU SPRICHST</string>
+    <string name="parler">Sprechen</string>
+    <string name="arreter">Stopp</string>
+    <string name="activer_micro">Mikrofon einschalten</string>
+    <string name="couper_micro">Mikrofon stummschalten</string>
+    <string name="quitter">Verlassen</string>
+    <string name="nouveau_message">Neue private Nachricht</string>
+    <string name="tu_parles">Du sprichst</string>
+    <string name="maintenir">Halten</string>
+    <string name="reste_verrouille">Das Telefon bleibt gesperrt.</string>
+    <string name="fermer">Schließen</string>
+    <string name="parle">%1$s spricht</string>
+    <string name="parlent">%1$s sprechen</string>
+</resources>
