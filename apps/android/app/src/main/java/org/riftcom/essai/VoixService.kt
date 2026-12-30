@@ -59,7 +59,8 @@ class VoixService : Service() {
     private var affiche = ""
     private var reconnexions = 0
     private var statut = "online"
-    private var sortieChoisie = -1
+    @Volatile var sortieChoisie = -1
+        private set
     private var finParole = 0L
     private val suivi = Minuterie(500) { suivre() }
 

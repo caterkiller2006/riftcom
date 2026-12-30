@@ -69,30 +69,34 @@ fn heard(from: &Phone, to: &Phone) -> f64 {
 fn an_unknown_server_is_refused_until_its_fingerprint_is_accepted() {
     let (addr, fp, _rt) = start_server("127.0.0.1:0");
     let d = dir();
-    assert_eq!(Phone::connect(d.clone(), &addr, "Alex", PASSWORD, "").err(), Some(Failure::Unknown(fp.clone())));
-    assert!(matches!(Phone::connect(d.clone(), &addr, "Alex", PASSWORD, "AAAA-BBBB").err(), Some(Failure::Unknown(_))));
-    drop(Phone::connect(d.clone(), &addr, "Alex", PASSWORD, &fp).ok().expect("empreinte approuvée"));
-    drop(Phone::connect(d.clone(), &addr, "Alex", PASSWORD, "").ok().expect("empreinte mémorisée"));
-    let e = Phone::connect(d, &addr, "Alex", "faux", "").err();
-    assert_eq!(e, Some(Failure::Other("Mot de passe refusé.".into())));
+    assert_eq!(Phone::connect(d.clone(), &addr, "Alex", PASSWORD, "", "").err(), Some(Failure::Unknown(fp.clone())));
+    assert!(matches!(Phone::connect(d.clone(), &addr, "Alex", PASSWORD, "AAAA-BBBB", "").err(), Some(Failure::Unknown(_))));
+    drop(Phone::connect(d.clone(), &addr, "Alex", PASSWORD, &fp, "").ok().expect("empreinte approuvée"));
+    drop(Phone::connect(d.clone(), &addr, "Alex", PASSWORD, "", "").ok().expect("empreinte mémorisée"));
+    let e = Phone::connect(d, &addr, "Alex", "faux", "", "").err();
+    assert_eq!(e, Some(Failure::Password));
 }
 
 #[test]
-fn a_changed_fingerprint_is_never_accepted() {
+fn a_changed_fingerprint_needs_the_typed_word() {
     let (addr, fp, rt) = start_server("127.0.0.1:0");
     let d = dir();
-    drop(Phone::connect(d.clone(), &addr, "Alex", PASSWORD, &fp).ok().unwrap());
+    drop(Phone::connect(d.clone(), &addr, "Alex", PASSWORD, &fp, "").ok().unwrap());
     rt.shutdown_timeout(Duration::from_secs(2));
     let (_, new_fp, _rt) = start_server(&addr);
-    let e = Phone::connect(d, &addr, "Alex", PASSWORD, &new_fp).err();
-    assert_eq!(e, Some(Failure::Changed { expected: fp, got: new_fp }), "même en redonnant la nouvelle empreinte");
+    let changed = Some(Failure::Changed { expected: fp.clone(), got: new_fp.clone() });
+    for (accepted, typed) in [("", ""), (new_fp.as_str(), ""), (new_fp.as_str(), "oui"), ("", "REMPLACER"), (fp.as_str(), "REMPLACER")] {
+        assert_eq!(Phone::connect(d.clone(), &addr, "Alex", PASSWORD, accepted, typed).err(), changed, "{accepted} / {typed}");
+    }
+    drop(Phone::connect(d.clone(), &addr, "Alex", PASSWORD, &new_fp, "remplacer").ok().expect("mot tapé et bonne empreinte"));
+    drop(Phone::connect(d, &addr, "Alex", PASSWORD, "", "").ok().expect("nouvelle empreinte mémorisée"));
 }
 
 #[test]
 fn voice_goes_through_and_the_buttons_really_cut_it() {
     let (addr, fp, _rt) = start_server("127.0.0.1:0");
-    let a = Phone::connect(dir(), &addr, "Alex", PASSWORD, &fp).ok().unwrap();
-    let b = Phone::connect(dir(), &addr, "Camille", PASSWORD, &fp).ok().unwrap();
+    let a = Phone::connect(dir(), &addr, "Alex", PASSWORD, &fp, "").ok().unwrap();
+    let b = Phone::connect(dir(), &addr, "Camille", PASSWORD, &fp, "").ok().unwrap();
     // Un son pur n'est pas une voix : la réduction de bruit l'effacerait.
     a.set_noise(false);
     assert!(heard(&a, &b) > 1000.0, "la voix passe");
@@ -113,8 +117,8 @@ fn voice_goes_through_and_the_buttons_really_cut_it() {
 #[test]
 fn changing_network_reconnects_and_keeps_everything() {
     let (addr, fp, _rt) = start_server("127.0.0.1:0");
-    let a = Phone::connect(dir(), &addr, "Alex", PASSWORD, &fp).ok().unwrap();
-    let b = Phone::connect(dir(), &addr, "Camille", PASSWORD, &fp).ok().unwrap();
+    let a = Phone::connect(dir(), &addr, "Alex", PASSWORD, &fp, "").ok().unwrap();
+    let b = Phone::connect(dir(), &addr, "Camille", PASSWORD, &fp, "").ok().unwrap();
     a.set_noise(false);
     for p in [&a, &b] {
         p.join(JEUX as u32, "");
@@ -135,4 +139,39 @@ fn changing_network_reconnects_and_keeps_everything() {
     a.hold(true);
     assert_eq!(a.state()["held"], true);
     assert!(heard(&a, &b) > 1000.0, "la voix repasse");
+}
+
+#[test]
+fn a_volume_follows_the_person_and_survives_reconnections() {
+    let (addr, fp, _rt) = start_server("127.0.0.1:0");
+    let (da, db) = (dir(), dir());
+    let a = Phone::connect(da.clone(), &addr, "Alex", PASSWORD, &fp, "").ok().unwrap();
+    a.set_noise(false);
+    let b = Phone::connect(db.clone(), &addr, "Camille", PASSWORD, &fp, "").ok().unwrap();
+    // Alex vu par `p` : (numéro de session, volume, coupé)
+    let seen = |p: &Phone| {
+        let s = p.state();
+        let all: Vec<_> = s["channels"].as_array().unwrap().iter().flat_map(|c| c["users"].as_array().unwrap().clone()).collect();
+        let u = all.iter().find(|u| u["nick"] == "Alex")?.clone();
+        Some((u["id"].as_u64()? as u32, u["volume"].as_u64()?, u["cut"].as_bool()?))
+    };
+    wait("Alex visible", || seen(&b).is_some());
+    let id = seen(&b).unwrap().0;
+    let normal = heard(&a, &b);
+    b.set_volume(id, 0);
+    assert!(heard(&a, &b) < 50.0, "volume à zéro");
+    // Une nouvelle connexion, donc un autre numéro de session et un autre `Phone` : le volume est retrouvé.
+    drop(b);
+    let b = Phone::connect(db, &addr, "Camille", PASSWORD, "", "").ok().unwrap();
+    assert_eq!(seen(&b).unwrap().1, 0);
+    assert!(heard(&a, &b) < 50.0, "volume retrouvé");
+    b.set_volume(id, 100);
+    assert!(heard(&a, &b) > normal / 2.0, "volume rétabli");
+    b.mute_user(id, true);
+    a.network_changed();
+    wait("Alex revient", || seen(&b).is_some_and(|s| s.0 != id));
+    wait("reconnexion", || a.state()["status"] == "online" && a.state()["reconnections"] == 1);
+    assert!(heard(&a, &b) < 50.0, "toujours coupé après sa reconnexion");
+    assert!(seen(&b).unwrap().2);
+    drop(da);
 }

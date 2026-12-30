@@ -27,18 +27,19 @@ fn give(env: &JNIEnv, s: String) -> jstring {
 
 #[no_mangle]
 pub extern "system" fn Java_org_riftcom_essai_Moteur_connecter(
-    mut env: JNIEnv, _: JClass, dir: JString, server: JString, nick: JString, password: JString, accepted: JString,
+    mut env: JNIEnv, _: JClass, dir: JString, server: JString, nick: JString, password: JString, accepted: JString, typed: JString,
 ) -> jstring {
-    let [dir, server, nick, password, accepted] = [dir, server, nick, password, accepted].map(|s| text(&mut env, &s));
+    let [dir, server, nick, password, accepted, typed] = [dir, server, nick, password, accepted, typed].map(|s| text(&mut env, &s));
     let old = lock(&PHONE).take();
     drop(old);
-    let answer = match Phone::connect(dir.into(), &server, &nick, &password, &accepted) {
+    let answer = match Phone::connect(dir.into(), &server, &nick, &password, &accepted, &typed) {
         Ok(p) => {
             *lock(&PHONE) = Some(Arc::new(p));
             json!({"result": "ok"})
         }
         Err(Failure::Unknown(fp)) => json!({"result": "unknown", "fingerprint": fp}),
         Err(Failure::Changed { expected, got }) => json!({"result": "changed", "expected": expected, "fingerprint": got}),
+        Err(Failure::Password) => json!({"result": "password"}),
         Err(Failure::Other(m)) => json!({"result": "error", "message": m}),
     };
     give(&env, answer.to_string())
@@ -87,6 +88,20 @@ pub extern "system" fn Java_org_riftcom_essai_Moteur_salon(mut env: JNIEnv, _: J
 pub extern "system" fn Java_org_riftcom_essai_Moteur_reseauChange(_: JNIEnv, _: JClass) {
     if let Some(p) = phone() {
         p.network_changed();
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_org_riftcom_essai_Moteur_volume(_: JNIEnv, _: JClass, id: jint, percent: jint) {
+    if let Some(p) = phone() {
+        p.set_volume(id as u32, percent.clamp(0, 200) as u32);
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_org_riftcom_essai_Moteur_couperPersonne(_: JNIEnv, _: JClass, id: jint, on: jboolean) {
+    if let Some(p) = phone() {
+        p.mute_user(id as u32, on != 0);
     }
 }
 

@@ -12,7 +12,7 @@ object Moteur {
     init { System.loadLibrary("riftcom_mobile") }
 
     /** Bloquant : jamais sur le fil de l'écran. */
-    @JvmStatic external fun connecter(dossier: String, serveur: String, pseudo: String, motDePasse: String, empreinte: String): String
+    @JvmStatic external fun connecter(dossier: String, serveur: String, pseudo: String, motDePasse: String, empreinte: String, mot: String): String
     /** Bloquant aussi (ferme proprement la connexion). */
     @JvmStatic external fun quitter()
     @JvmStatic external fun etat(): String
@@ -24,6 +24,8 @@ object Moteur {
     @JvmStatic external fun couperCasque(oui: Boolean)
     @JvmStatic external fun modeMaintenir(oui: Boolean)
     @JvmStatic external fun maintenir(oui: Boolean)
+    @JvmStatic external fun volume(personne: Int, pourcent: Int)
+    @JvmStatic external fun couperPersonne(personne: Int, oui: Boolean)
     @JvmStatic external fun reductionBruit(oui: Boolean)
 
     /** Fermeture en cours : à attendre avant de se reconnecter, sinon elle fermerait la nouvelle connexion. */

@@ -4,7 +4,9 @@
 //! ce qu'il faut jouer (`fill`). Tout le reste (chiffrement, codec, salons) est le même code que sur ordinateur.
 
 mod jni_api;
+mod volumes;
 
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::thread::{self, JoinHandle};
@@ -18,9 +20,13 @@ use riftcom_client::identity_store;
 use riftcom_protocol::{fingerprint, DenyReason, Identity};
 use serde_json::{json, Value};
 
+use crate::volumes::Volumes;
+
 /// Fréquence demandée à Android pour le micro et la lecture (celle du codec : aucune conversion).
 pub const RATE: u32 = 48_000;
 const VAD: f32 = 0.01;
+/// À taper pour remplacer une empreinte mémorisée (même mot que le client console).
+pub const REPLACE_WORD: &str = "REMPLACER";
 /// Attente avant chaque nouvel essai de connexion ; la dernière valeur se répète.
 const RETRY_SECS: [u64; 5] = [0, 1, 2, 5, 10];
 
@@ -32,7 +38,9 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 pub enum Failure {
     /// Serveur jamais vu : son empreinte est à comparer, puis à redonner dans `accepted`.
     Unknown(String),
-    /// L'empreinte n'est plus celle qui est mémorisée : jamais accepté ici.
+    /// Mot de passe du serveur absent ou refusé.
+    Password,
+    /// L'empreinte n'est plus celle qui est mémorisée : remplacée seulement si l'utilisateur tape `REPLACE_WORD`.
     Changed { expected: String, got: String },
     Other(String),
 }
@@ -59,6 +67,14 @@ struct Live {
     tx: Transmitter,
 }
 
+/// Réglages par personne, retrouvés par identifiant stable (le numéro de session change à chaque connexion).
+struct People {
+    volumes: Volumes,
+    muted: HashSet<u64>,
+    /// Ce qui est déjà appliqué à la session en cours : session -> (volume, coupé).
+    applied: HashMap<u32, (u32, bool)>,
+}
+
 struct Status {
     state: &'static str,
     detail: String,
@@ -70,6 +86,9 @@ struct Shared {
     live: Mutex<Option<Live>>,
     wish: Mutex<Wish>,
     status: Mutex<Status>,
+    people: Mutex<People>,
+    /// Dernier avertissement du serveur, numéroté pour que l'écran ne le montre qu'une fois.
+    notice: Mutex<(u32, String)>,
     reconnections: Mutex<u32>,
     /// (arrêt demandé, le réseau vient de changer)
     signal: Mutex<(bool, bool)>,
@@ -84,6 +103,7 @@ pub struct Phone {
 fn message(e: &ConnectError) -> String {
     match e {
         ConnectError::Denied(DenyReason::BadPassword) => "Mot de passe refusé.".into(),
+        ConnectError::Denied(DenyReason::Banned) => "Tu es banni de ce serveur.".into(),
         e => e.to_string(),
     }
 }
@@ -106,7 +126,28 @@ impl Shared {
         identity_store::load_or_create(&self.dir.join("identity.key")).map_err(|e| format!("identité illisible : {e}"))
     }
 
-    fn open(&self, accepted: &str) -> Result<Live, (Failure, bool)> {
+    /// Applique volume et sourdine de chacun, y compris à ceux qui viennent d'arriver.
+    fn apply_people(&self, s: &Session) {
+        let users: Vec<(u32, u64)> = s.snapshot().users.values().map(|u| (u.session, u.uid)).collect();
+        let mut p = lock(&self.people);
+        p.applied.retain(|id, _| users.iter().any(|u| u.0 == *id));
+        for (id, uid) in users {
+            if id == s.id() {
+                continue;
+            }
+            let want = (p.volumes.get(s.server_fingerprint(), uid), p.muted.contains(&uid));
+            let had = p.applied.get(&id).copied().unwrap_or((100, false));
+            if want.0 != had.0 {
+                s.set_user_volume(id, want.0);
+            }
+            if want.1 != had.1 {
+                s.set_user_muted_locally(id, want.1);
+            }
+            p.applied.insert(id, want);
+        }
+    }
+
+    fn open(&self, accepted: &str, typed: &str) -> Result<Live, (Failure, bool)> {
         let other = |m: String| (Failure::Other(m), true);
         let identity = self.identity().map_err(other)?;
         let known = KnownServers::at(self.dir.join("known_servers.txt"));
@@ -123,6 +164,10 @@ impl Shared {
                     refused = Some(Failure::Unknown(fp));
                     false
                 }
+                // L'empreinte approuvée doit être exactement celle qui a été affichée, en plus du mot tapé.
+                Trust::Mismatch { .. } if typed.trim().eq_ignore_ascii_case(REPLACE_WORD) && fp.eq_ignore_ascii_case(accepted) => {
+                    known.replace(host, &fp).is_ok()
+                }
                 Trust::Mismatch { expected } => {
                     refused = Some(Failure::Changed { expected, got: fp });
                     false
@@ -134,6 +179,7 @@ impl Shared {
         let conn = net::connect(&t.server, &t.nick, channel, &t.password, &identity, "", &mut trust);
         let conn = conn.map_err(|e| match refused.take() {
             Some(f) => (f, true),
+            None if matches!(e, ConnectError::Denied(DenyReason::BadPassword)) => (Failure::Password, true),
             None => (Failure::Other(message(&e)), is_final(&e)),
         })?;
         let session = Arc::new(Session::start(conn, false).map_err(|e| (Failure::Other(e.to_string()), false))?);
@@ -147,6 +193,8 @@ impl Shared {
         }
         apply(&session, &w);
         drop(w);
+        lock(&self.people).applied.clear();
+        self.apply_people(&session);
         Ok(Live { session, tx })
     }
 
@@ -169,6 +217,10 @@ impl Shared {
             let current = lock(&self.live).as_ref().map(|l| l.session.clone());
             if let Some(s) = current {
                 while let Some(ev) = s.next_event(Duration::ZERO) {
+                    if let Event::Notice(text) = &ev {
+                        let mut n = lock(&self.notice);
+                        *n = (n.0 + 1, text.clone());
+                    }
                     if let Event::Kicked { reason, banned } = ev {
                         lock(&self.live).take();
                         let what = if banned { "Tu as été banni du serveur." } else { "Tu as été exclu du serveur." };
@@ -176,6 +228,7 @@ impl Shared {
                     }
                 }
                 s.apply_channel_bitrate();
+                self.apply_people(&s);
                 if !moved && !s.is_lost() {
                     continue;
                 }
@@ -192,7 +245,7 @@ impl Shared {
             if Instant::now() < next_try {
                 continue;
             }
-            match self.open("") {
+            match self.open("", "") {
                 Ok(live) => {
                     if lock(&self.signal).0 {
                         return; // l'utilisateur a quitté pendant l'essai
@@ -207,7 +260,8 @@ impl Shared {
                 Err((f, last)) => {
                     let text = match f {
                         Failure::Other(m) => m,
-                        _ => "l'identité du serveur a changé".into(),
+                        Failure::Password => "Le mot de passe du serveur a changé.".into(),
+                        _ => "L'identité du serveur a changé.".into(),
                     };
                     if last {
                         return self.set_status("ended", text);
@@ -232,9 +286,12 @@ fn apply(s: &Session, w: &Wish) {
 }
 
 impl Phone {
-    /// Se connecte (appel bloquant). `dir` : dossier privé de l'application ; `accepted` : empreinte que l'utilisateur vient d'approuver.
-    pub fn connect(dir: PathBuf, server: &str, nick: &str, password: &str, accepted: &str) -> Result<Phone, Failure> {
+    /// Se connecte (appel bloquant). `dir` : dossier privé de l'application ; `accepted` : empreinte que l'utilisateur vient
+    /// d'approuver ; `typed` : le mot qu'il a tapé pour remplacer une empreinte qui a changé.
+    pub fn connect(dir: PathBuf, server: &str, nick: &str, password: &str, accepted: &str, typed: &str) -> Result<Phone, Failure> {
         let shared = Arc::new(Shared {
+            people: Mutex::new(People { volumes: Volumes::load(dir.join("volumes.json")), muted: HashSet::new(), applied: HashMap::new() }),
+            notice: Mutex::new((0, String::new())),
             dir,
             target: Target { server: server.trim().into(), nick: nick.trim().into(), password: password.into() },
             live: Mutex::new(None),
@@ -244,7 +301,7 @@ impl Phone {
             signal: Mutex::new((false, false)),
             wake: Condvar::new(),
         });
-        let live = shared.open(accepted).map_err(|(f, _)| f)?;
+        let live = shared.open(accepted, typed).map_err(|(f, _)| f)?;
         lock(&shared.wish).channel = live.session.snapshot().current_channel().unwrap_or(0);
         *lock(&shared.live) = Some(live);
         let s = shared.clone();
@@ -299,6 +356,27 @@ impl Phone {
         });
     }
 
+    /// Volume d'une personne pour moi seul (0 à 200 %), retenu d'une fois sur l'autre.
+    pub fn set_volume(&self, session: u32, percent: u32) {
+        self.person(session, |p, server, uid| p.volumes.set(server, uid, percent));
+    }
+
+    /// Coupe une personne pour moi seul, jusqu'à la déconnexion.
+    pub fn mute_user(&self, session: u32, on: bool) {
+        self.person(session, |p, _, uid| {
+            if on { p.muted.insert(uid) } else { p.muted.remove(&uid) };
+        });
+    }
+
+    fn person(&self, session: u32, f: impl FnOnce(&mut People, &str, u64)) {
+        let Some(s) = lock(&self.shared.live).as_ref().map(|l| l.session.clone()) else { return };
+        let uid = s.snapshot().uid_of(session);
+        if uid != 0 {
+            f(&mut lock(&self.shared.people), s.server_fingerprint(), uid);
+            self.shared.apply_people(&s);
+        }
+    }
+
     /// « Maintenir pour parler » : rien ne part tant que `hold(true)` n'est pas appelé.
     pub fn set_ptt(&self, on: bool) {
         lock(&self.shared.wish).ptt = on;
@@ -329,8 +407,14 @@ impl Phone {
         let mut w = lock(&self.shared.wish);
         let mut channels = Vec::new();
         let (mut rtt, mut level, mut talking, mut loss, mut me, mut held) = (0, 0.0, false, 0.0, 0, false);
+        let (mut name, mut slots, mut count) = (String::new(), 0, 0);
         if let Some(s) = &session {
             let st = s.snapshot();
+            if let Some(p) = &st.server_profile {
+                (name, slots) = (p.name.clone(), p.slots);
+            }
+            count = st.users.len();
+            let people = lock(&self.shared.people);
             // Le salon réel fait foi (un administrateur a pu nous déplacer) : c'est lui qu'on retrouvera après une coupure.
             w.channel = st.current_channel().unwrap_or(w.channel);
             let speaking = s.speaking();
@@ -343,17 +427,35 @@ impl Phone {
                 }
             }
             walk(&st, None, 0, &mut |id, depth| {
-                let users: Vec<Value> =
-                    st.users_in(id).iter().map(|u| json!({"id": u.session, "nick": u.nick, "speaking": speaking.contains(&u.session)})).collect();
-                channels.push(json!({"id": id, "name": st.channel_name(id), "depth": depth, "users": users}));
+                let users: Vec<Value> = st
+                    .users_in(id)
+                    .iter()
+                    .map(|u| {
+                        let role = u.groups.iter().filter_map(|g| st.groups.get(g)).max_by_key(|g| g.priority);
+                        json!({
+                            "id": u.session, "nick": u.nick, "speaking": speaking.contains(&u.session),
+                            "muted": u.muted, "deafened": u.deafened, "silenced": st.silenced.contains(&u.session),
+                            "role": role.map_or("", |g| if g.display.is_empty() { &g.name } else { &g.display }),
+                            "color": role.map_or("", |g| &g.color),
+                            "volume": people.volumes.get(s.server_fingerprint(), u.uid), "cut": people.muted.contains(&u.uid),
+                        })
+                    })
+                    .collect();
+                let c = &st.channels[&id];
+                channels.push(json!({
+                    "id": id, "name": c.name, "depth": depth, "users": users,
+                    "max": c.max_users, "password": c.has_password, "restricted": c.restricted,
+                }));
             });
             let c = s.tx_controls();
             (rtt, level, talking, me, held) = (s.rtt_ms(), c.level(), c.is_speaking(), st.me, c.ptt_held());
             loss = lock(&s.playout()).average_loss_percent();
         }
         let status = lock(&self.shared.status);
+        let notice = lock(&self.shared.notice);
         json!({
-            "status": status.state, "detail": status.detail, "server": self.shared.target.server, "me": me,
+            "status": status.state, "detail": status.detail, "server": self.shared.target.server, "name": name, "slots": slots, "count": count,
+            "me": me, "notice": notice.0, "notice_text": notice.1,
             "channel": w.channel, "channels": channels, "muted": w.muted, "deafened": w.deafened, "ptt": w.ptt, "noise": w.noise,
             "talking": talking, "held": held, "level": level, "rtt": rtt, "loss": loss, "reconnections": *lock(&self.shared.reconnections),
         })
