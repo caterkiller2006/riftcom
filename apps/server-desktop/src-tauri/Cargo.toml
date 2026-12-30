@@ -1,6 +1,6 @@
 [package]
 name = "riftcom-server-desktop"
-version = "0.34.3"
+version = "0.35.0"
 edition = "2021"
 license = "MPL-2.0"
 description = "Application serveur Riftcom pour Windows (icône dans la zone de notifications)"

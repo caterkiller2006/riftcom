@@ -1232,12 +1232,15 @@
   }
 
   // Le navigateur intégré sait lire WAV, MP3, OGG… : il convertit le fichier en 48 kHz mono, le moteur n'a plus qu'à le jouer.
-  async function readSoundFile(file, maxSeconds = SOUND_MAX_S) {
+  async function readSoundFile(file, maxSeconds = SOUND_MAX_S, check = null) {
     const bad = 'Ce fichier ne contient pas de son lisible.';
-    if (file.size > 20 * 1024 * 1024) throw new Error(bad);
+    const tooLong = () => new Error(maxSeconds < 60 ? `Ce son est trop long (${maxSeconds} secondes au plus).` : `Ce son est trop long (${maxSeconds / 60} minutes au plus).`);
+    // Taille limitée avant de décoder : un fichier compressé de 20 Mo dure déjà bien plus que 5 minutes, un WAV beaucoup moins.
+    if (file.size > (maxSeconds > 60 && /\.(wav|flac|aiff?)$/i.test(file.name) ? 100 : 20) * 1024 * 1024) throw tooLong();
     let buf;
     try { buf = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(await file.arrayBuffer()); } catch { throw new Error(bad); }
-    if (buf.duration > maxSeconds) throw new Error(`Ce son est trop long (${maxSeconds} secondes au plus).`);
+    if (buf.duration > maxSeconds) throw tooLong();
+    if (check) check(buf.duration);
     const ctx = new OfflineAudioContext(1, Math.max(1, Math.min(maxSeconds * 48000, Math.ceil(buf.duration * 48000))), 48000);
     const src = ctx.createBufferSource();
     src.buffer = buf;
@@ -1827,7 +1830,15 @@
   }
 
   // ---- soundboard. La grille est dans le moteur (soundboard.json) ; chaque modification est enregistrée tout de suite.
-  const BOARD_MAX_S = 30;
+  const BOARD_MAX_S = 30; // sans le droit « Sons longs »
+  const BOARD_LONG_S = 300;
+  /** Au-delà de 30 secondes, il faut un droit que les serveurs trop anciens ne connaissent pas. */
+  function checkLongSound(seconds) {
+    if (seconds <= BOARD_MAX_S || can('long_sounds')) return;
+    throw new Error(isNewerVersion(PERM_SINCE.long_sounds, S.state.server_version || '0')
+      ? `Ce son dépasse 30 secondes : ce serveur doit d'abord passer à la version ${PERM_SINCE.long_sounds}.`
+      : 'Ce son dépasse 30 secondes : ton rôle sur ce serveur n\'a pas le droit « Sons longs ».');
+  }
   const DEST_NONE = 255;
   const padAt = (row, col) => S.board && S.board.pads.find((p) => p.row === row && p.col === col);
   const selectedPad = () => S.boardSel && padAt(S.boardSel.row, S.boardSel.col);
@@ -1857,7 +1868,7 @@
   async function setPadFile(file) {
     const sel = S.boardSel;
     try {
-      const sound = await invoke('add_board_sound', { data: await readSoundFile(file, BOARD_MAX_S) });
+      const sound = await invoke('add_board_sound', { data: await readSoundFile(file, BOARD_LONG_S, checkLongSound) });
       if (S.boardSel !== sel) return; // une autre case a été choisie pendant la lecture du fichier
       await editPad((p) => { p.sound = sound; p.file = file.name; if (!p.name) p.name = file.name.replace(/\.[^.]+$/, '').slice(0, 30); });
       S.boardFormSig = '';
@@ -2890,12 +2901,13 @@
     mute_users: ['Réduire au silence', 'Couper la parole à une personne, un salon ou un rôle.'],
     edit_welcome: ['Message d\'arrivée', 'Modifier le message montré à la connexion.'],
     soundboard: ['Soundboard', 'Afficher le menu Soundboard et envoyer des sons.'],
+    long_sounds: ['Sons longs', 'Envoyer avec le Soundboard des sons de plus de 30 secondes (5 minutes au plus).'],
     double_connection: ['Connexion en double', 'Ouvrir une deuxième connexion à ce serveur, dans un autre onglet.'],
     edit_server: ['Personnaliser le serveur', 'Modifier son nom, son icône, sa bannière et son nombre de places.'],
     reserved_slot: ['Places réservées', 'Entrer quand il ne reste que des places réservées.'],
   };
   // Un serveur plus ancien ne connaît pas les droits récents : ne pas les proposer, ni les exiger pour « Tous les droits ».
-  const PERM_SINCE = { edit_welcome: '0.30.0', soundboard: '0.31.0', double_connection: '0.32.0', edit_server: '0.33.0', reserved_slot: '0.33.0' };
+  const PERM_SINCE = { edit_welcome: '0.30.0', soundboard: '0.31.0', double_connection: '0.32.0', edit_server: '0.33.0', reserved_slot: '0.33.0', long_sounds: '0.35.0' };
   const permOrder = () => Object.keys(PERM_LABELS).filter((p) => !PERM_SINCE[p] || !isNewerVersion(PERM_SINCE[p], S.state.server_version || '0'));
   const ALL_PERMS = '*';
 

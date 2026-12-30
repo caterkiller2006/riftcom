@@ -20,10 +20,15 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.34.3</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
+<header class="top"><strong>Riftcom 0.35.0</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
 <h1 id="journal-des-changements">Journal des changements</h1>
 <p>Numérotation : <code>0.&lt;jalon&gt;.&lt;correctif&gt;</code>. Le numéro de <strong>protocole</strong> réseau est indépendant : un client et un serveur ne se comprennent que s'il est identique.
 Quand le protocole change, <strong>mets le serveur à jour avant les clients</strong>. Le guide complet est dans <code>README</code>.</p>
+<h2 id="0350--sons-longs-au-soundboard-protocole-10-inchangé">0.35.0 — sons longs au soundboard (protocole 10, inchangé)</h2>
+<ul>
+<li><strong>Nouvelle permission</strong> <code>long_sounds</code> (<em>Sons longs</em>) : les rôles qui l'ont envoient des sons de 5 minutes au plus, par exemple un hymne avant une course. Sans elle, la limite reste de 30 secondes. Les rôles qui ont tous les droits l'ont déjà.</li>
+<li><strong>Mets le serveur à jour d'abord</strong>, puis les clients qui envoient ces sons. Ceux qui écoutent n'ont rien à faire.</li>
+</ul>
 <h2 id="0343--nouvelles-versions-annoncées-plus-tôt-protocole-10-inchangé">0.34.3 — nouvelles versions annoncées plus tôt (protocole 10, inchangé)</h2>
 <ul>
 <li><strong>Nouvelle version</strong> : le client et l'application serveur la cherchent à chaque ouverture (une fois par heure au plus), puis une fois par jour s'ils restent ouverts. Avant, l'annonce pouvait attendre le lendemain.</li>

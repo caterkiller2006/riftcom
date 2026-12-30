@@ -3,6 +3,11 @@
 Numerazione: `0.<tappa>.<correzione>`. Il numero di **protocollo** di rete è indipendente: un client e un server si capiscono solo se coincide.
 Quando il protocollo cambia, **aggiorna il server prima dei client**. La guida completa è nel `README`.
 
+## 0.35.0 — suoni lunghi nel soundboard (protocollo 10, invariato)
+
+- **Nuovo permesso** `long_sounds` (*Suoni lunghi*): i ruoli che lo hanno inviano suoni fino a 5 minuti, per esempio un inno prima di una gara. Senza, il limite resta di 30 secondi. I ruoli con tutti i permessi lo hanno già.
+- **Aggiorna prima il server**, poi i client che inviano questi suoni. Chi ascolta non deve fare nulla.
+
 ## 0.34.3 — nuove versioni annunciate prima (protocollo 10, invariato)
 
 - **Nuova versione**: il client e l'applicazione server la cercano a ogni apertura (al massimo una volta all'ora), poi una volta al giorno finché restano aperti. Prima, l'avviso poteva arrivare il giorno dopo.

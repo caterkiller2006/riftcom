@@ -332,7 +332,10 @@ pub fn pcm_within(data: &[u8], max_seconds: usize) -> Result<Vec<f32>, String> {
         return Err("Ce fichier ne contient pas de son lisible.".into());
     }
     if data.len() > max_seconds * SAMPLE_RATE as usize * 2 {
-        return Err(format!("Ce son est trop long ({max_seconds} secondes au plus)."));
+        return Err(match max_seconds {
+            0..60 => format!("Ce son est trop long ({max_seconds} secondes au plus)."),
+            _ => format!("Ce son est trop long ({} minutes au plus).", max_seconds / 60),
+        });
     }
     Ok(data.chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32768.0).collect())
 }

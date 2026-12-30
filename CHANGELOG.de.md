@@ -3,6 +3,11 @@
 Nummerierung: `0.<Meilenstein>.<Korrektur>`. Die Nummer des Netzwerk-**Protokolls** ist unabhängig: Ein Client und ein Server verstehen sich nur, wenn sie übereinstimmt.
 Ändert sich das Protokoll, **aktualisiere zuerst den Server, dann die Clients**. Die vollständige Anleitung steht in der `README`.
 
+## 0.35.0 — lange Töne im Soundboard (Protokoll 10, unverändert)
+
+- **Neue Berechtigung** `long_sounds` (*Lange Töne*): Rollen mit dieser Berechtigung senden Töne von bis zu 5 Minuten, zum Beispiel eine Hymne vor einem Rennen. Ohne sie bleibt die Grenze bei 30 Sekunden. Rollen mit allen Berechtigungen haben sie bereits.
+- **Zuerst den Server aktualisieren**, dann die Clients, die solche Töne senden. Wer nur zuhört, muss nichts tun.
+
 ## 0.34.3 — neue Versionen früher angekündigt (Protokoll 10, unverändert)
 
 - **Neue Version**: Client und Server-Anwendung suchen bei jedem Öffnen danach (höchstens einmal pro Stunde) und danach einmal am Tag, solange sie geöffnet bleiben. Vorher konnte der Hinweis bis zum nächsten Tag dauern.

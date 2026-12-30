@@ -13,8 +13,10 @@ use crate::avatars::{hash_to_hex, hex_to_hash};
 use crate::settings::{WhisperProfileCfg, MAX_PROFILES};
 use crate::sounds;
 
-/// Durée maximale d'un son.
+/// Durée maximale d'un son envoyé sans le droit « Sons longs ».
 pub const MAX_SECONDS: usize = 30;
+/// Avec ce droit. C'est aussi la limite de ce que la grille accepte de garder : le droit dépend du serveur, pas la grille.
+pub const MAX_LONG_SECONDS: usize = 300;
 /// La grille va de 1 × 1 à 8 × 8.
 pub const MAX_SIDE: u8 = 8;
 /// Destination à choisir : le profil visé n'existe plus, ou la grille vient de quelqu'un d'autre.
@@ -152,7 +154,7 @@ fn path(config: &Path, id: &str) -> Option<PathBuf> {
 
 /// Enregistre un son (48 kHz mono 16 bits) et renvoie son empreinte.
 pub fn add_sound(config: &Path, pcm: &[u8]) -> Result<String, String> {
-    sounds::pcm_within(pcm, MAX_SECONDS)?;
+    sounds::pcm_within(pcm, MAX_LONG_SECONDS)?;
     let id = hash_to_hex(&riftcom_protocol::avatar_hash(pcm));
     let path = path(config, &id).ok_or("Son illisible.")?;
     if !path.exists() {
@@ -172,7 +174,12 @@ pub fn samples(config: &Path, pad: &Pad) -> Result<Vec<f32>, String> {
         return Err("Cette case n'a pas encore de son.".into());
     }
     let pcm = read_pcm(config, &pad.sound).ok_or("Le fichier de ce son est introuvable : choisis-le de nouveau.")?;
-    Ok(sounds::at_volume(sounds::pcm_within(&pcm, MAX_SECONDS)?, pad.volume))
+    Ok(sounds::at_volume(sounds::pcm_within(&pcm, MAX_LONG_SECONDS)?, pad.volume))
+}
+
+/// Ce son demande-t-il le droit « Sons longs » ?
+pub fn is_long(samples: usize) -> bool {
+    samples > MAX_SECONDS * SAMPLE_RATE as usize
 }
 
 pub fn seconds(samples: usize) -> f32 {
@@ -237,7 +244,7 @@ pub fn import(config: &Path, text: &str, profiles: &[WhisperProfileCfg]) -> Resu
     for p in &shared.pads {
         let pcm = crate::b64::decode(&p.pcm).ok_or(BAD)?;
         if !pcm.is_empty() {
-            sounds::pcm_within(&pcm, MAX_SECONDS)?;
+            sounds::pcm_within(&pcm, MAX_LONG_SECONDS)?;
         }
         sounds.push(pcm);
     }
@@ -300,7 +307,7 @@ mod tests {
         fs::write(d.join(DIR).join("notes.txt"), "à moi").unwrap();
         forget_unused(&d, &b);
         assert!(read_pcm(&d, &id).is_some() && read_pcm(&d, &other).is_none() && d.join(DIR).join("notes.txt").exists());
-        assert!(add_sound(&d, &vec![0; MAX_SECONDS * 96_000 + 2]).is_err() && add_sound(&d, &[]).is_err());
+        assert!(add_sound(&d, &vec![0; MAX_LONG_SECONDS * 96_000 + 2]).unwrap_err().contains("5 minutes") && add_sound(&d, &[]).is_err());
         let _ = fs::remove_dir_all(&d);
     }
 

@@ -3,6 +3,11 @@
 Numbering: `0.<milestone>.<fix>`. The network **protocol** number is independent: a client and a server only understand each other if it is identical.
 When the protocol changes, **update the server before the clients**. The full guide is in `README`.
 
+## 0.35.0 — long soundboard sounds (protocol 10, unchanged)
+
+- **New permission** `long_sounds` (*Long sounds*): roles that have it can send sounds of up to 5 minutes, for example an anthem before a race. Without it, the limit stays at 30 seconds. Roles with every permission already have it.
+- **Update the server first**, then the clients that send these sounds. Listeners have nothing to do.
+
 ## 0.34.3 — new versions announced sooner (protocol 10, unchanged)
 
 - **New version**: the client and the server application check on every opening (at most once an hour), then once a day while they stay open. Before, the announcement could wait until the next day.

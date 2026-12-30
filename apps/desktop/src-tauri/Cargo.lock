@@ -3282,7 +3282,7 @@ dependencies = [
 
 [[package]]
 name = "riftcom-app"
-version = "0.34.3"
+version = "0.35.0"
 dependencies = [
  "cpal",
  "device_query",
@@ -3295,7 +3295,7 @@ dependencies = [
 
 [[package]]
 name = "riftcom-client"
-version = "0.34.3"
+version = "0.35.0"
 dependencies = [
  "cpal",
  "ctrlc",
@@ -3306,7 +3306,7 @@ dependencies = [
 
 [[package]]
 name = "riftcom-desktop"
-version = "0.34.3"
+version = "0.35.0"
 dependencies = [
  "riftcom-app",
  "serde",
@@ -3319,7 +3319,7 @@ dependencies = [
 
 [[package]]
 name = "riftcom-protocol"
-version = "0.34.3"
+version = "0.35.0"
 dependencies = [
  "chacha20poly1305",
  "ed25519-dalek",

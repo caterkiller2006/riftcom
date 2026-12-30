@@ -1149,6 +1149,64 @@ fn the_soundboard_needs_its_right_and_reaches_the_channel_or_a_whisper_profile()
     assert_eq!((got.pads[0].sound.clone(), got.pads[0].dest, got.pads[1].dest), (saved.pads[0].sound.clone(), 0, 255));
 }
 
+/// `secs` secondes de son dans la case (0, 0), vers le salon.
+fn board_with(h: &Harness, secs: usize) {
+    use riftcom_app::{Board, Pad};
+    let pcm: Vec<u8> = (0..48_000 * secs).flat_map(|i| (((i as f32 * 0.06).sin() * 9000.0) as i16).to_le_bytes()).collect();
+    let sound = h.engine.add_board_sound(&riftcom_app::b64::encode(&pcm)).unwrap();
+    h.engine.save_board(Board { pads: vec![Pad { name: "Hymne".into(), sound, ..Default::default() }], ..Default::default() }).unwrap();
+}
+
+#[test]
+fn a_long_sound_needs_its_own_right_even_while_it_plays() {
+    let srv = start_server();
+    let admin = harness("long-admin");
+    admin.connect_trusting_with(&srv, "root", &mint(&srv, "admin"));
+    admin.engine.save_group(true, "dj", "DJ", "#ff8800", 40, vec!["soundboard".into()]).unwrap();
+    admin.wait_state(|s| s.groups.iter().any(|g| g.name == "dj")).expect("rôle créé");
+    let bob = harness("long-bob");
+    let me = bob.connect_trusting(&srv, "bob").me;
+    admin.wait_state(|s| s.users.iter().any(|u| u.session == me)).expect("bob visible");
+    admin.engine.set_group(me, "dj", true).unwrap();
+    bob.wait_state(|s| s.permissions.contains(&"soundboard".to_string())).expect("droit reçu");
+
+    // Trente secondes pile : permis. Une de plus : refusé, sauf pour soi seul.
+    board_with(&bob, 30);
+    bob.engine.play_pad(0, 0, false).unwrap();
+    bob.engine.stop_sound();
+    board_with(&bob, 31);
+    assert!(bob.engine.play_pad(0, 0, false).unwrap_err().contains("Sons longs"));
+    bob.engine.play_pad(0, 0, true).unwrap();
+    bob.engine.stop_sound();
+
+    // Avec le droit : le son part. Droit retiré pendant le son : il s'arrête.
+    admin.engine.save_group(false, "dj", "DJ", "#ff8800", 40, vec!["soundboard".into(), "long_sounds".into()]).unwrap();
+    bob.wait_state(|s| s.permissions.contains(&"long_sounds".to_string())).expect("droit reçu");
+    while bob.rx.try_recv().is_ok() {}
+    bob.engine.play_pad(0, 0, false).unwrap();
+    admin.wait_state(|s| s.users.iter().any(|u| u.session == me && u.speaking)).expect("le salon entend le son");
+    admin.engine.save_group(false, "dj", "DJ", "#ff8800", 40, vec!["soundboard".into()]).unwrap();
+    bob.wait(Duration::from_secs(4), |e| matches!(e, UiEvent::Sound(None))).expect("arrêté avec le droit");
+    assert!(bob.engine.state().permissions.contains(&"soundboard".to_string()));
+}
+
+/// Trois minutes en vrai : `cargo test -p riftcom-app --test engine -- --ignored`.
+#[test]
+#[ignore = "dure trois minutes"]
+fn a_three_minute_sound_goes_to_its_end() {
+    let srv = start_server();
+    let admin = harness("hymn-admin");
+    admin.connect_trusting_with(&srv, "root", &mint(&srv, "admin"));
+    let bob = harness("hymn-bob");
+    bob.connect_trusting(&srv, "bob");
+    board_with(&admin, 180);
+    let start = Instant::now();
+    admin.engine.play_pad(0, 0, false).unwrap();
+    bob.wait_state(|s| s.users.iter().any(|u| u.speaking)).expect("bob entend le son");
+    admin.wait(Duration::from_secs(190), |e| matches!(e, UiEvent::Sound(None))).expect("fin signalée");
+    assert!((179.0..184.0).contains(&start.elapsed().as_secs_f32()), "{:?}", start.elapsed());
+}
+
 impl Harness {
     /// Attend un événement du deuxième onglet (les questions d'empreinte sont acceptées).
     fn wait1(&self, mut pred: impl FnMut(&UiEvent) -> bool) -> Option<UiEvent> {

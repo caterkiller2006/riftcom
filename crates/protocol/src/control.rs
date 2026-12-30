@@ -36,7 +36,9 @@ pub mod perm {
     pub const EDIT_SERVER: &str = "edit_server";
     /// Entrer sur les places réservées quand les autres sont prises.
     pub const RESERVED_SLOT: &str = "reserved_slot";
-    pub const ALL: &[&str] = &[KICK, BAN, RENAME_USERS, MANAGE_GROUPS, MANAGE_CHANNELS, WHISPER, WHISPER_FORCED, BYPASS_CHANNEL_ACCESS, MOVE_USERS, MUTE_USERS, EDIT_WELCOME, SOUNDBOARD, DOUBLE_CONNECTION, EDIT_SERVER, RESERVED_SLOT];
+    /// Envoyer au soundboard des sons de plus de 30 secondes. Vérifié par l'application, comme « soundboard ».
+    pub const LONG_SOUNDS: &str = "long_sounds";
+    pub const ALL: &[&str] = &[KICK, BAN, RENAME_USERS, MANAGE_GROUPS, MANAGE_CHANNELS, WHISPER, WHISPER_FORCED, BYPASS_CHANNEL_ACCESS, MOVE_USERS, MUTE_USERS, EDIT_WELCOME, SOUNDBOARD, DOUBLE_CONNECTION, EDIT_SERVER, RESERVED_SLOT, LONG_SOUNDS];
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

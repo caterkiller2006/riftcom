@@ -137,8 +137,8 @@ struct Shared {
     /// Volume choisi pour chaque personne, par serveur.
     volumes: Arc<Mutex<Volumes>>,
     board: Arc<Mutex<Board>>,
-    /// Son du soundboard en cours : (onglet, envoyé aux autres ?, fin prévue).
-    board_playing: Arc<Mutex<Option<(usize, bool, Instant)>>>,
+    /// Son du soundboard en cours : (onglet, envoyé aux autres ?, fin prévue, droit « Sons longs » nécessaire ?).
+    board_playing: Arc<Mutex<Option<(usize, bool, Instant, bool)>>>,
     player: Arc<sounds::Player>,
     played: Arc<sounds::Played>,
     // Propre à cet onglet.
@@ -1568,6 +1568,10 @@ fn play_pad(shared: &Shared, session: &Session, row: u8, col: u8, solo: bool) ->
         }
     }
     let samples = Arc::new(soundboard::samples(&shared.cfg.config_dir, &pad)?);
+    let long = !solo && soundboard::is_long(samples.len());
+    if long && !st.can(perm::LONG_SOUNDS) {
+        return Err(format!("« {} » dépasse 30 secondes : ton rôle sur ce serveur n'a pas le droit « Sons longs ».", pad.name));
+    }
     let seconds = soundboard::seconds(samples.len());
     let mut playing = lock(&shared.board_playing);
     if let Some(before) = playing.and_then(|(tab, ..)| shared.tabs.session(tab)) {
@@ -1577,7 +1581,7 @@ fn play_pad(shared: &Shared, session: &Session, row: u8, col: u8, solo: bool) ->
     if !solo {
         session.tx_controls().start_sound(samples, pad.dest, pad.cut_mic);
     }
-    *playing = Some((shared.tab, !solo, Instant::now() + Duration::from_secs_f32(seconds)));
+    *playing = Some((shared.tab, !solo, Instant::now() + Duration::from_secs_f32(seconds), long));
     (shared.emit)(UiEvent::Sound(Some(SoundPlayingDto { row, col, solo, seconds })));
     Ok(())
 }
@@ -1623,7 +1627,7 @@ fn switch_tab(shared: &Shared) {
 
 /// Fin d'un son : terminé, arrêté par le micro coupé, ou droit retiré entre-temps.
 fn watch_board(shared: &Shared, r: &Running) {
-    let Some((tab, sent, end)) = *lock(&shared.board_playing) else { return };
+    let Some((tab, sent, end, long)) = *lock(&shared.board_playing) else { return };
     if tab != shared.tab {
         return; // son onglet s'en occupe
     }
@@ -1631,7 +1635,8 @@ fn watch_board(shared: &Shared, r: &Running) {
     // Un son envoyé suit l'horloge de la carte son : on attend qu'il soit vraiment parti (avec une limite, si elle s'est arrêtée).
     let done = if sent { !r.controls.sound_active() && over || Instant::now() >= end + Duration::from_secs(2) } else { over };
     let cut = sent && (r.session.is_muted() || (!r.controls.sound_active() && !over && Instant::now() + Duration::from_millis(500) < end));
-    if done || cut || !r.session.snapshot().can(perm::SOUNDBOARD) {
+    let st = r.session.snapshot();
+    if done || cut || !st.can(perm::SOUNDBOARD) || long && !st.can(perm::LONG_SOUNDS) {
         stop_board(shared, Some(&r.session));
     }
 }
