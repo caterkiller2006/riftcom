@@ -1,4 +1,4 @@
-package org.riftcom.essai
+package org.riftcom.client
 
 import android.content.ContentResolver
 import android.graphics.Bitmap

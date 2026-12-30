@@ -16,6 +16,13 @@ ui/_shot.html
 /build.bat
 /salon.json
 /publier.bat
+/publier-android.bat
 
 # Archives du serveur Linux, à essayer avant une publication
 /dist/
+
+# Clés de signature et applications Android
+*.jks
+*.keystore
+*.p12
+*.apk

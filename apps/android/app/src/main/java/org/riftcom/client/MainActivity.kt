@@ -1,4 +1,4 @@
-package org.riftcom.essai
+package org.riftcom.client
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -65,6 +65,7 @@ class MainActivity : Activity() {
         habiller()
         marges(cadre)
         aOuvrir = intent.getStringExtra(CONVERSATION)
+        MiseAJour.change = { avis -> runOnUiThread { js("majChange(${JSONObject.quote(avis)})") } }
     }
 
     private fun clair() = when (serveurs.theme) {
@@ -142,7 +143,7 @@ class MainActivity : Activity() {
 
     private fun js(code: String) { if (prete) page.evaluateJavascript(code, null) }
 
-    override fun onStart() { super.onStart(); visible = true; VoixService.ecranVisible = true; js("visible(true)"); ouvrirConversation() }
+    override fun onStart() { super.onStart(); visible = true; VoixService.ecranVisible = true; js("visible(true)"); ouvrirConversation(); MiseAJour.chaqueJour(applicationContext) }
     override fun onStop() {
         visible = false
         VoixService.ecranVisible = false
@@ -150,7 +151,7 @@ class MainActivity : Activity() {
         if (VoixService.actif != null) { Moteur.maintenir(false); Moteur.regarder("") }
         super.onStop()
     }
-    override fun onDestroy() { prete = false; page.destroy(); super.onDestroy() }
+    override fun onDestroy() { prete = false; if (isFinishing) MiseAJour.change = null; page.destroy(); super.onDestroy() }
 
     @Deprecated("Remplacé par OnBackInvokedCallback, absent des anciens Android")
     override fun onBackPressed() {
@@ -290,6 +291,10 @@ class MainActivity : Activity() {
         @JavascriptInterface fun choisirSortie(id: Int) {
             runOnUiThread { VoixService.actif?.let { v -> v.sorties().firstOrNull { it.id == id }?.let(v::choisir) } }
         }
+        @JavascriptInterface fun maj() = MiseAJour.etat(applicationContext).toString()
+        @JavascriptInterface fun chercherMaj() = MiseAJour.chercher(applicationContext, true)
+        @JavascriptInterface fun installerMaj() = MiseAJour.installer(applicationContext)
+        @JavascriptInterface fun prevenirMaj(oui: Boolean) = MiseAJour.prevenir(applicationContext, oui)
         @JavascriptInterface fun journal() = Journal.tout()
         @JavascriptInterface fun copierJournal() {
             runOnUiThread { getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Riftcom", Journal.tout())) }

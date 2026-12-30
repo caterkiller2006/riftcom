@@ -1,4 +1,4 @@
-//! Passerelle avec la partie Android, écrite en Kotlin (classe `org.riftcom.essai.Moteur`).
+//! Passerelle avec la partie Android, écrite en Kotlin (classe `org.riftcom.client.Moteur`).
 //! Une seule connexion à la fois ; aucune erreur ne remonte sous forme de plantage.
 
 use std::sync::{Arc, Mutex};
@@ -26,7 +26,7 @@ fn give(env: &JNIEnv, s: String) -> jstring {
 }
 
 #[no_mangle]
-pub extern "system" fn Java_org_riftcom_essai_Moteur_connecter(
+pub extern "system" fn Java_org_riftcom_client_Moteur_connecter(
     mut env: JNIEnv, _: JClass, dir: JString, server: JString, nick: JString, password: JString, accepted: JString, typed: JString,
 ) -> jstring {
     let [dir, server, nick, password, accepted, typed] = [dir, server, nick, password, accepted, typed].map(|s| text(&mut env, &s));
@@ -46,19 +46,19 @@ pub extern "system" fn Java_org_riftcom_essai_Moteur_connecter(
 }
 
 #[no_mangle]
-pub extern "system" fn Java_org_riftcom_essai_Moteur_quitter(_: JNIEnv, _: JClass) {
+pub extern "system" fn Java_org_riftcom_client_Moteur_quitter(_: JNIEnv, _: JClass) {
     let old = lock(&PHONE).take();
     drop(old);
 }
 
 /// État à afficher, en JSON ; chaîne vide si l'on n'est pas connecté.
 #[no_mangle]
-pub extern "system" fn Java_org_riftcom_essai_Moteur_etat(env: JNIEnv, _: JClass) -> jstring {
+pub extern "system" fn Java_org_riftcom_client_Moteur_etat(env: JNIEnv, _: JClass) -> jstring {
     give(&env, phone().map(|p| p.state().to_string()).unwrap_or_default())
 }
 
 #[no_mangle]
-pub extern "system" fn Java_org_riftcom_essai_Moteur_micro(env: JNIEnv, _: JClass, pcm: JShortArray, n: jint) {
+pub extern "system" fn Java_org_riftcom_client_Moteur_micro(env: JNIEnv, _: JClass, pcm: JShortArray, n: jint) {
     let Some(p) = phone() else { return };
     let len = env.get_array_length(&pcm).unwrap_or(0).min(n).max(0);
     let mut buf = vec![0i16; len as usize];
@@ -68,7 +68,7 @@ pub extern "system" fn Java_org_riftcom_essai_Moteur_micro(env: JNIEnv, _: JClas
 }
 
 #[no_mangle]
-pub extern "system" fn Java_org_riftcom_essai_Moteur_lire(env: JNIEnv, _: JClass, pcm: JShortArray) {
+pub extern "system" fn Java_org_riftcom_client_Moteur_lire(env: JNIEnv, _: JClass, pcm: JShortArray) {
     let mut buf = vec![0i16; env.get_array_length(&pcm).unwrap_or(0).max(0) as usize];
     if let Some(p) = phone() {
         p.fill(&mut buf);
@@ -77,7 +77,7 @@ pub extern "system" fn Java_org_riftcom_essai_Moteur_lire(env: JNIEnv, _: JClass
 }
 
 #[no_mangle]
-pub extern "system" fn Java_org_riftcom_essai_Moteur_salon(mut env: JNIEnv, _: JClass, id: jint, password: JString) {
+pub extern "system" fn Java_org_riftcom_client_Moteur_salon(mut env: JNIEnv, _: JClass, id: jint, password: JString) {
     let password = text(&mut env, &password);
     if let Some(p) = phone() {
         p.join(id as u32, &password);
@@ -85,21 +85,21 @@ pub extern "system" fn Java_org_riftcom_essai_Moteur_salon(mut env: JNIEnv, _: J
 }
 
 #[no_mangle]
-pub extern "system" fn Java_org_riftcom_essai_Moteur_reseauChange(_: JNIEnv, _: JClass) {
+pub extern "system" fn Java_org_riftcom_client_Moteur_reseauChange(_: JNIEnv, _: JClass) {
     if let Some(p) = phone() {
         p.network_changed();
     }
 }
 
 #[no_mangle]
-pub extern "system" fn Java_org_riftcom_essai_Moteur_volume(_: JNIEnv, _: JClass, id: jint, percent: jint) {
+pub extern "system" fn Java_org_riftcom_client_Moteur_volume(_: JNIEnv, _: JClass, id: jint, percent: jint) {
     if let Some(p) = phone() {
         p.set_volume(id as u32, percent.clamp(0, 200) as u32);
     }
 }
 
 #[no_mangle]
-pub extern "system" fn Java_org_riftcom_essai_Moteur_couperPersonne(_: JNIEnv, _: JClass, id: jint, on: jboolean) {
+pub extern "system" fn Java_org_riftcom_client_Moteur_couperPersonne(_: JNIEnv, _: JClass, id: jint, on: jboolean) {
     if let Some(p) = phone() {
         p.mute_user(id as u32, on != 0);
     }
@@ -107,20 +107,20 @@ pub extern "system" fn Java_org_riftcom_essai_Moteur_couperPersonne(_: JNIEnv, _
 
 /// Chaîne vide : envoyé ; sinon la raison du refus.
 #[no_mangle]
-pub extern "system" fn Java_org_riftcom_essai_Moteur_ecrire(mut env: JNIEnv, _: JClass, place: JString, message: JString) -> jstring {
+pub extern "system" fn Java_org_riftcom_client_Moteur_ecrire(mut env: JNIEnv, _: JClass, place: JString, message: JString) -> jstring {
     let (place, message) = (text(&mut env, &place), text(&mut env, &message));
     let answer = phone().map_or(Err("Tu n'es plus connecté.".into()), |p| p.write(&place, &message));
     give(&env, answer.err().unwrap_or_default())
 }
 
 #[no_mangle]
-pub extern "system" fn Java_org_riftcom_essai_Moteur_messages(mut env: JNIEnv, _: JClass, place: JString) -> jstring {
+pub extern "system" fn Java_org_riftcom_client_Moteur_messages(mut env: JNIEnv, _: JClass, place: JString) -> jstring {
     let place = text(&mut env, &place);
     give(&env, phone().map_or("[]".into(), |p| p.lines(&place).to_string()))
 }
 
 #[no_mangle]
-pub extern "system" fn Java_org_riftcom_essai_Moteur_regarder(mut env: JNIEnv, _: JClass, place: JString) {
+pub extern "system" fn Java_org_riftcom_client_Moteur_regarder(mut env: JNIEnv, _: JClass, place: JString) {
     let place = text(&mut env, &place);
     if let Some(p) = phone() {
         p.look(&place);
@@ -128,7 +128,7 @@ pub extern "system" fn Java_org_riftcom_essai_Moteur_regarder(mut env: JNIEnv, _
 }
 
 #[no_mangle]
-pub extern "system" fn Java_org_riftcom_essai_Moteur_oublier(mut env: JNIEnv, _: JClass, place: JString) {
+pub extern "system" fn Java_org_riftcom_client_Moteur_oublier(mut env: JNIEnv, _: JClass, place: JString) {
     let place = text(&mut env, &place);
     if let Some(p) = phone() {
         p.forget(&place);
@@ -136,7 +136,7 @@ pub extern "system" fn Java_org_riftcom_essai_Moteur_oublier(mut env: JNIEnv, _:
 }
 
 #[no_mangle]
-pub extern "system" fn Java_org_riftcom_essai_Moteur_accueilVu(_: JNIEnv, _: JClass) {
+pub extern "system" fn Java_org_riftcom_client_Moteur_accueilVu(_: JNIEnv, _: JClass) {
     if let Some(p) = phone() {
         p.popup_seen();
     }
@@ -144,20 +144,20 @@ pub extern "system" fn Java_org_riftcom_essai_Moteur_accueilVu(_: JNIEnv, _: JCl
 
 /// Image déjà reçue (« data: »), même hors connexion ; vide si elle manque.
 #[no_mangle]
-pub extern "system" fn Java_org_riftcom_essai_Moteur_image(mut env: JNIEnv, _: JClass, dir: JString, hash: JString) -> jstring {
+pub extern "system" fn Java_org_riftcom_client_Moteur_image(mut env: JNIEnv, _: JClass, dir: JString, hash: JString) -> jstring {
     let (dir, hash) = (text(&mut env, &dir), text(&mut env, &hash));
     give(&env, images::cached(dir.as_ref(), &hash))
 }
 
 #[no_mangle]
-pub extern "system" fn Java_org_riftcom_essai_Moteur_monAvatar(mut env: JNIEnv, _: JClass, dir: JString) -> jstring {
+pub extern "system" fn Java_org_riftcom_client_Moteur_monAvatar(mut env: JNIEnv, _: JClass, dir: JString) -> jstring {
     let dir = text(&mut env, &dir);
     give(&env, images::own(dir.as_ref()))
 }
 
 /// Tableau vide : retire l'avatar. Renvoie la raison d'un refus, vide si c'est fait.
 #[no_mangle]
-pub extern "system" fn Java_org_riftcom_essai_Moteur_changerAvatar(mut env: JNIEnv, _: JClass, dir: JString, data: JByteArray) -> jstring {
+pub extern "system" fn Java_org_riftcom_client_Moteur_changerAvatar(mut env: JNIEnv, _: JClass, dir: JString, data: JByteArray) -> jstring {
     let dir = text(&mut env, &dir);
     let answer = env
         .convert_byte_array(&data)
@@ -177,9 +177,9 @@ macro_rules! switch {
     )*};
 }
 switch! {
-    Java_org_riftcom_essai_Moteur_couperMicro => set_muted,
-    Java_org_riftcom_essai_Moteur_couperCasque => set_deafened,
-    Java_org_riftcom_essai_Moteur_modeMaintenir => set_ptt,
-    Java_org_riftcom_essai_Moteur_maintenir => hold,
-    Java_org_riftcom_essai_Moteur_reductionBruit => set_noise,
+    Java_org_riftcom_client_Moteur_couperMicro => set_muted,
+    Java_org_riftcom_client_Moteur_couperCasque => set_deafened,
+    Java_org_riftcom_client_Moteur_modeMaintenir => set_ptt,
+    Java_org_riftcom_client_Moteur_maintenir => hold,
+    Java_org_riftcom_client_Moteur_reductionBruit => set_noise,
 }

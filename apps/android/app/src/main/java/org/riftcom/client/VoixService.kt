@@ -1,4 +1,4 @@
-package org.riftcom.essai
+package org.riftcom.client
 
 import android.app.Notification
 import android.app.NotificationChannel

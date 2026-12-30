@@ -8,6 +8,7 @@
   <a href="https://github.com/caterkiller2006/riftcom/actions/workflows/ci.yml"><img src="https://github.com/caterkiller2006/riftcom/actions/workflows/ci.yml/badge.svg" alt="Tests"></a>
   <img src="https://img.shields.io/badge/Windows-client%20%2B%20server-2f7fd6" alt="Windows">
   <img src="https://img.shields.io/badge/Linux-server-2f7fd6" alt="Linux">
+  <img src="https://img.shields.io/badge/Android-client-2f7fd6" alt="Android">
 </p>
 <p align="center"><a href="README.md">Français</a> · <a href="README.en.md">English</a> · <a href="README.es.md">Español</a> · <a href="README.it.md">Italiano</a> · <a href="README.de.md">Deutsch</a> · <a href="CHANGELOG.en.md">Changelog</a></p>
 
@@ -23,6 +24,7 @@
 - 🎵 **Soundboard**: your sounds by click or hotkey, to your channel or a whisper profile.
 - 🖼️ **Customizable server**: name, icon, banner and welcome message.
 - 🐧 **Windows or Linux server**, with an install script or Docker (PC and 64-bit ARM).
+- 📱 **Android app**: voice with the screen off, chat, private messages and a *Hold* button on the lock screen.
 - 🔌 **REST API** (HTTPS) and command line for automation.
 - 🎨 **Themes** (Riftcom dark, Cendre, Indigo, Clair…), interface in **French, English, Spanish, Italian and German**.
 
@@ -36,6 +38,8 @@
 Windows will show a SmartScreen warning (installers are not signed yet): "More info", then "Run anyway".
 
 The Linux server is installed with a script or Docker: see [Install a server on Linux](#install-a-server-on-linux).
+
+**Android**: [download the app](https://github.com/caterkiller2006/riftcom/releases/download/android/riftcom-android.apk) (Android 8 or later), then follow [these steps](#install-the-client-on-android).
 <!-- gh:end -->
 
 # Riftcom
@@ -66,6 +70,7 @@ This document is for people who **use** Riftcom and people who **run** it. What 
 | Program | Purpose |
 |---|---|
 | **Riftcom** (client) | The desktop application: connect, talk, chat, administer. |
+| **Riftcom for Android** | The client on your phone: channels, voice, chat and private messages, even with the screen off. |
 | **Riftcom Server** | The Windows server as an application: notification-area icon, first-run wizard, dashboard, automatic firewall rule, built-in REST API. |
 | **Linux server** | The same server for a VPS, a Raspberry Pi or a Linux PC: systemd service or Docker image (x86_64 and 64-bit ARM). |
 | `riftcom-server` | The same server on the command line (Windows, Linux), for scripts and headless machines. |
@@ -134,6 +139,20 @@ Each server is configured, stopped and started separately. Remember to forward *
 3. **First connection**: the application shows the server **fingerprint**. **Compare it with the one the administrator gave you**, then confirm: it is remembered.
    If it changes later, Riftcom warns you and **never accepts it automatically**.
 4. To become an administrator (or receive a role): enter the **privilege key** in its field. It works only once.
+
+### Install the client on Android
+
+You need Android 8 or later and a 64-bit processor (almost every phone since 2017).
+
+1. On the phone, download [`riftcom-android.apk`](https://github.com/caterkiller2006/riftcom/releases/download/android/riftcom-android.apk), then open the file.
+2. Android asks you to **allow your browser to install apps**: accept, then go back. Play Protect may also warn that it does not know the app: it does not come from the Play Store.
+3. Add your server with its address, then **compare the fingerprint** shown with the one given by the administrator. Allow the microphone and notifications.
+
+Voice keeps working with the screen off. With *Hold to talk*, the Riftcom notification opens a large button, even on the lock screen. Server administration, the Soundboard and whispers remain on PC.
+
+The phone has its own identity: for the server it is one more person, who needs their own roles.
+
+**Updates**: the app asks GitHub at most once a day whether there is a new version. It shows it in *My servers* and *Settings*, and installs nothing without your consent. It has its own version numbers: see its [changelog](https://github.com/caterkiller2006/riftcom/blob/main/apps/android/CHANGELOG.md) (in French).
 
 ### Command-line server
 

@@ -225,7 +225,7 @@ function drawDock() {
   const where = state.status !== 'online' ? `<span class="er">${esc(state.detail || 'Reconnexion…')}</span>`
     : `Dans <b translate="no">${esc(here()?.name || '…')}</b>${state.deafened ? ' · casque coupé' : names.length ? ` · ${esc(names.join(', '))} parle${names.length > 1 ? 'nt' : ''}` : ''}`;
   if ($('where').dataset.html !== where) $('where').innerHTML = $('where').dataset.html = where;
-  const tabs = [['tree', 'tree', 'Salons', 0], ['chat', 'chat', 'Chat', state.room_unread], ['dms', 'mail', 'Messages', state.privates.reduce((n, p) => n + p.unread, 0)], ['set', 'gear', 'Réglages', 0]];
+  const tabs = [['tree', 'tree', 'Salons', 0], ['chat', 'chat', 'Chat', state.room_unread], ['dms', 'mail', 'Messages', state.privates.reduce((n, p) => n + p.unread, 0)], ['set', 'gear', 'Réglages', hasUpdate ? '!' : 0]];
   const html = tabs.map(([v, i, t, n]) => `<button data-a="go" data-v="${v}" class="${view === v || (v === 'dms' && view === 'dm') ? 'on' : ''}">${icon(i)}${t}${n ? `<span class="pt">${n > 99 ? '99+' : n}</span>` : ''}</button>`).join('');
   if ($('nav').dataset.html !== html) $('nav').innerHTML = $('nav').dataset.html = html;
 }
@@ -295,19 +295,27 @@ function send() {
 
 function drawServers() {
   const list = get('serveurs');
-  $('main').innerHTML = (list.length ? list.map(s => {
+  $('main').innerHTML = updateRow() + (list.length ? list.map(s => {
     const on = state && s.adresse === state.server;
     return `<div class="srv"><button class="row" data-a="open" data-id="${esc(s.id)}">${tile(s.nom || s.adresse, s.icone)}<span class="g" translate="no"><b>${esc(s.nom || s.adresse)}</b><small>${esc(s.nom ? s.adresse : s.pseudo)}</small></span>${on ? '<small class="ok">Connecté</small>' : ''}</button><button class="ib" data-a="more" data-id="${esc(s.id)}" aria-label="Modifier ou supprimer">${icon('more')}</button></div>`;
   }).join('') : '<div class="vide"><b>Aucun serveur</b>Ajoute celui de tes amis avec son adresse.</div>')
     + `<div class="pad"><button class="big" data-a="edit">${icon('plus')}Ajouter un serveur</button></div>`;
 }
 
+// Nouvelle version : une ligne à toucher, jamais une fenêtre qui s'impose.
+function updateRow() {
+  const m = get('maj');
+  if (!m.version) return '';
+  return m.etape === 'charge' ? `<div class="row maj"><span class="g"><b>Téléchargement…</b><small>${m.pourcent} %</small></span></div>`
+    : `<button class="row maj" data-a="update"><span class="g"><b>Mise à jour disponible</b><small>Version ${esc(m.version)}</small></span></button>`;
+}
+
 const THEMES = [['auto', 'Système'], ['sombre', 'Sombre'], ['clair', 'Clair']];
 function drawSettings() {
-  const r = get('reglages'), mine = call('monAvatar');
+  const r = get('reglages'), mine = call('monAvatar'), m = get('maj');
   const toggle = (k, t, d) => `<button class="row" data-a="toggle" data-k="${k}" role="switch" aria-checked="${r[k]}"><span class="g"><b>${t}</b><small>${d}</small></span><span class="sw ${r[k] ? 'on' : ''}"></span></button>`;
   const row = (a, t, d) => `<button class="row" data-a="${a}"><span class="g"><b>${t}</b><small>${d}</small></span></button>`;
-  $('main').innerHTML = `<h2>Mon avatar</h2><button class="row" data-a="avatar"><span class="av" style="width:44px;height:44px;background:var(--strong)">${mine ? `<img src="${esc(mine)}" alt="">` : icon('person', 24)}</span><span class="g"><b>${mine ? 'Changer d\'avatar' : 'Choisir un avatar'}</b><small>Visible par tout le monde sur le serveur</small></span></button>`
+  $('main').innerHTML = updateRow() + `<h2>Mon avatar</h2><button class="row" data-a="avatar"><span class="av" style="width:44px;height:44px;background:var(--strong)">${mine ? `<img src="${esc(mine)}" alt="">` : icon('person', 24)}</span><span class="g"><b>${mine ? 'Changer d\'avatar' : 'Choisir un avatar'}</b><small>Visible par tout le monde sur le serveur</small></span></button>`
     + `<h2>Parler</h2><div class="seg">${[[false, 'Détection de voix'], [true, 'Maintenir pour parler']].map(([v, t]) => `<button data-a="ptt" data-v="${v}" class="${r.maintenir === v ? 'on' : ''}" aria-pressed="${r.maintenir === v}">${t}</button>`).join('')}</div>`
     + toggle('bruit', 'Réduction de bruit', 'Atténue ventilateur, clavier et circulation')
     + `<h2>Apparence</h2><div class="seg">${THEMES.map(([v, t]) => `<button data-a="theme" data-v="${v}" class="${r.theme === v ? 'on' : ''}" aria-pressed="${r.theme === v}">${t}</button>`).join('')}</div>`
@@ -316,13 +324,14 @@ function drawSettings() {
     + '<h2>Écran verrouillé</h2>'
     + row('lockhelp', 'Rien ne s\'affiche, ou il faut déverrouiller ?', 'Les réglages à vérifier, selon la marque')
     + '<h2>Aide</h2>' + row('log', 'Journal', 'Réseau, écran, appels : utile en cas de souci')
-    + `<p class="nb" style="padding:18px 14px">Riftcom ${esc(r.version)}</p>`;
+    + '<h2>Mises à jour</h2>' + `<button class="row" data-a="checkUpdate"><span class="g"><b>Vérifier maintenant</b><small>${m.etape === 'cherche' ? 'Recherche…' : `Version ${esc(r.version)}`}</small></span></button>`
+    + `<button class="row" data-a="notifyUpdate" role="switch" aria-checked="${m.prevenir}"><span class="g"><b>Prévenir quand une nouvelle version est disponible</b><small>Une question à GitHub par jour, sans rien envoyer sur toi</small></span><span class="sw ${m.prevenir ? 'on' : ''}"></span></button>`;
 }
 
 const langName = code => code === 'auto' ? 'Automatique (celle du téléphone)' : `<span translate="no">${OVi18n.langs().find(l => l.code === code)?.name || code}</span>`;
 
 // Thème et langue choisis ; rappelée par Android quand le téléphone passe en mode sombre ou clair.
-let showBanner = true;
+let showBanner = true, hasUpdate = !!get('maj').version;
 window.apparence = () => {
   const r = get('reglages');
   light = r.clair;
@@ -336,6 +345,15 @@ window.apparence = () => {
 };
 // Android a fini de préparer l'image choisie.
 window.avatarChange = error => { if (view === 'set') drawSettings(); toast(error || 'Avatar changé.'); };
+
+// Android a trouvé, téléchargé ou refusé une mise à jour.
+window.majChange = notice => {
+  if (view === 'set') drawSettings();
+  if (view === 'srv') drawServers();
+  hasUpdate = !!get('maj').version;
+  drawDock();
+  if (notice) toast(notice);
+};
 
 function go(v) {
   if (view === 'chat' || view === 'dm') drafts[place()] = $('txt').value;
@@ -442,6 +460,10 @@ const actions = {
   dropAvatar: () => { shut(); call('retirerAvatar'); drawSettings(); },
   link: () => state.link && sheet(`<h3>Ouvrir cette page ?</h3><p>Le serveur propose ce lien. Il s'ouvre dans ton navigateur.</p><code translate="no">${esc(state.link)}</code><button class="big" data-a="openLink">Ouvrir</button><button class="big alt" data-a="shut">Annuler</button>`),
   openLink: () => { shut(); call('ouvrirLien', state.link); },
+  update: () => sheet(`<h3>Installer la mise à jour ?</h3><p>Android te demandera de confirmer. La première fois, il demande aussi d'autoriser Riftcom à installer des applications.</p>${state ? '<p>Tu seras déconnecté pendant l\'installation.</p>' : ''}<button class="big" data-a="install">Télécharger et installer</button><button class="big alt" data-a="shut">Plus tard</button>`),
+  install: () => { shut(); call('installerMaj'); },
+  checkUpdate: () => call('chercherMaj'),
+  notifyUpdate: () => { call('prevenirMaj', !get('maj').prevenir); drawSettings(); },
   lockhelp: lockHelp, android: d => call('ouvrirReglages', d.v),
   log: () => sheet(`<h3>Journal</h3><pre translate="no">${esc(Pont.journal() || 'Rien pour le moment.')}</pre><button class="big alt" data-a="copy">Copier</button>`),
   copy: () => { call('copierJournal'); shut(); toast('Journal copié.'); },
