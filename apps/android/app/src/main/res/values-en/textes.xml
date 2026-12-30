@@ -19,4 +19,12 @@
     <string name="fermer">Close</string>
     <string name="parle">%1$s is talking</string>
     <string name="parlent">%1$s are talking</string>
+    <string name="chuchoter_a">Whisper to %1$s</string>
+    <string name="chuchoter_a_n">Whisper to %1$d recipients</string>
+    <string name="repondre_a">Reply to %1$s</string>
+    <string name="tu_chuchotes">Whispering</string>
+    <string name="te_chuchote">%1$s is whispering to you</string>
+    <string name="canal_maj">Updates</string>
+    <string name="maj_faite">Riftcom is up to date</string>
+    <string name="maj_rouvrir">Tap here to reopen it.</string>
 </resources>

@@ -148,7 +148,9 @@ Servono Android 8 o successivo e un processore a 64 bit (quasi tutti i telefoni 
 2. Android chiede di **consentire al browser di installare app**: accetta, poi torna indietro. Play Protect può anche avvisare che non conosce l'app: non proviene dal Play Store.
 3. Aggiungi il tuo server con il suo indirizzo, poi **confronta l'impronta digitale** mostrata con quella fornita dall'amministratore. Consenti il microfono e le notifiche.
 
-La voce continua a schermo spento. Con *Tieni premuto per parlare*, la notifica di Riftcom apre un grande pulsante, anche sulla schermata di blocco. L'amministrazione del server, la Soundboard e i sussurri restano sul PC.
+La voce continua a schermo spento. Con *Tieni premuto per parlare*, la notifica di Riftcom apre un grande pulsante, anche sulla schermata di blocco. L'amministrazione del server e la Soundboard restano sul PC.
+
+**Sussurrare**: tocca una persona o un canale, poi *Sussurra*. Sopra il microfono appare una barra viola: tienila premuta per parlare; il **+** aggiunge persone, canali o ruoli. Quando qualcuno ti sussurra, ti propone di rispondere. Il tuo ruolo deve avere il permesso `whisper`.
 
 Il telefono ha una propria identità: per il server è una persona in più, a cui assegnare i ruoli.
 

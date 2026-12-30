@@ -2,6 +2,13 @@
 
 La numérotation est propre à Android. Le **protocole** réseau, lui, est commun : le téléphone et le serveur ne se comprennent que s'il est identique.
 
+## 0.2.0 — chuchotements (protocole 10)
+
+- **Chuchoter** à une ou plusieurs personnes, à un salon entier ou à un rôle : touche une personne ou un salon, puis *Chuchoter*. Une barre violette apparaît au-dessus du micro : on la maintient pour parler, même en détection de voix. Le **+** ajoute des destinataires (16 au plus). Le rôle doit donner le droit de chuchoter, comme sur PC.
+- **Chuchotement reçu** : la personne est entourée de violet, et la barre propose de lui répondre. La croix ramène au groupe choisi avant.
+- **Écran verrouillé** : le bouton violet s'ajoute au grand bouton *Maintenir*.
+- **Mise à jour plus simple** : à partir d'Android 12, le téléphone peut installer la version suivante sans redemander confirmation. Une notification propose ensuite de rouvrir Riftcom.
+
 ## 0.1.0 — première version (protocole 10)
 
 - **Salons et voix**, avec détection de voix ou *Maintenir pour parler*, réduction de bruit et volume par personne.

@@ -5,18 +5,25 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use riftcom_client::net;
+use riftcom_client::session::Session;
 use riftcom_mobile::{images, set_own_avatar, Failure, Phone, RATE, ROOM};
-use riftcom_protocol::{fingerprint, ServerIdentity};
+use riftcom_protocol::{fingerprint, Identity, ServerIdentity};
+use riftcom_server::store::TokenStore;
 use riftcom_server::{Config, Server};
 
 const PASSWORD: &str = "secret-de-test";
 const JEUX: u64 = 3;
 
 fn start_server(bind: &str) -> (String, String, tokio::runtime::Runtime) {
+    start_with(bind, Config::default())
+}
+
+fn start_with(bind: &str, cfg: Config) -> (String, String, tokio::runtime::Runtime) {
     let rt = tokio::runtime::Runtime::new().unwrap();
     let id = ServerIdentity::generate();
     let fp = fingerprint(&id.public());
-    let cfg = Config { password: Some(PASSWORD.into()), ..Config::default() };
+    let cfg = Config { password: Some(PASSWORD.into()), ..cfg };
     let server = rt.block_on(Server::bind(bind, id, cfg)).unwrap();
     let addr = server.local_addr().unwrap().to_string();
     rt.spawn(async move {
@@ -285,4 +292,125 @@ fn someone_arriving_late_gets_every_avatar() {
             s["channels"].as_array().unwrap().iter().flat_map(|c| c["users"].as_array().unwrap()).map(|u| images::cached(&d, u["avatar"].as_str().unwrap())).filter(|i| !i.is_empty()).collect();
         all.len() == here.len()
     });
+}
+
+fn key(p: &Phone, nick: &str) -> String {
+    let s = p.state();
+    let found = s["channels"].as_array().unwrap().iter().flat_map(|c| c["users"].as_array().unwrap()).find(|u| u["nick"] == nick).cloned();
+    format!("p:{}", found.unwrap_or_else(|| panic!("{nick} absent"))["key"].as_str().unwrap())
+}
+
+fn slot(p: &Phone) -> u8 {
+    p.state()["whisper"]["slot"].as_u64().unwrap() as u8
+}
+
+/// Alex, Camille et Nolan dans le même salon ; Alex et `other` ont un rôle qui permet de chuchoter. L'administrateur est à part.
+struct Trio {
+    a: Phone,
+    b: Phone,
+    c: Phone,
+    _admin: Session,
+    _rt: tokio::runtime::Runtime,
+}
+
+fn trio(other: &str) -> Trio {
+    let d = dir();
+    let tokens = d.join("tokens.json");
+    let cfg = Config { identities_path: Some(d.join("identities.json")), tokens_path: Some(tokens.clone()), ..Config::default() };
+    let (addr, fp, rt) = start_with("127.0.0.1:0", cfg);
+    let token = TokenStore::load(&tokens).unwrap().create("admin").unwrap();
+    let conn = net::connect(&addr, "root", 6, PASSWORD, &Identity::generate(), &token, &mut |_: &str, _: &[u8; 32]| true).unwrap();
+    let admin = Session::start(conn, false).unwrap();
+    let [a, b, c] = ["Alex", "Camille", "Nolan"].map(|n| Phone::connect(dir(), &addr, n, PASSWORD, &fp, "").ok().unwrap());
+    wait("tout le monde se voit", || admin.snapshot().users.len() == 4 && [&a, &b, &c].iter().all(|p| p.state()["count"] == 4));
+    assert_eq!(a.state()["whisper"]["can"], false, "sans rôle, pas de chuchotement");
+    a.whisper_to(&["c:3".into()]);
+    assert_eq!(slot(&a), 0, "rien n'est proposé sans le droit");
+    a.whisper_close();
+    for u in admin.snapshot().users.values().filter(|u| u.nick == "Alex" || u.nick == other) {
+        admin.set_group(u.session, "commissaire", true);
+    }
+    wait("rôle reçu", || a.state()["whisper"]["can"] == true);
+    a.set_noise(false);
+    b.set_noise(false);
+    Trio { a, b, c, _admin: admin, _rt: rt }
+}
+
+/// Comme `heard`, pour deux personnes à la fois.
+fn heard_by(from: &Phone, a: &Phone, b: &Phone) -> (bool, bool) {
+    (heard(from, a) > 1000.0, { heard(from, b); heard(from, b) > 1000.0 })
+}
+
+#[test]
+fn a_whisper_reaches_only_its_targets() {
+    let Trio { a, b, c, _admin, _rt } = trio("Nolan");
+    assert_eq!(a.state()["whisper"]["to"].as_array().unwrap().len(), 0);
+    // Détection de voix : sans chuchotement, tout le salon entend.
+    assert_eq!(heard_by(&a, &b, &c), (true, true));
+    a.whisper_to(&[key(&a, "Camille")]);
+    let first = slot(&a);
+    a.whisper(first);
+    assert_eq!(heard_by(&a, &b, &c), (true, false), "vers Camille seulement");
+    // Changer de destinataire ne vaut qu'à la phrase suivante, et sous un autre numéro.
+    a.whisper_to(&[key(&a, "Nolan")]);
+    assert_eq!(slot(&a), first);
+    a.whisper(0);
+    heard(&a, &c);
+    wait("nouveau destinataire", || slot(&a) != first);
+    a.whisper(slot(&a));
+    assert_eq!(heard_by(&a, &b, &c), (false, true), "vers Nolan seulement");
+    a.hold(false);
+    assert_eq!(a.state()["whisper"]["held"], false, "tout relâcher referme aussi le chuchotement");
+    assert_eq!(heard_by(&a, &b, &c), (true, true), "retour au salon");
+    // Un salon entier, sans y être.
+    c.join(JEUX as u32, "");
+    wait("Nolan a changé de salon", || c.state()["channel"] == JEUX);
+    a.whisper_to(&[format!("c:{JEUX}")]);
+    wait("salon choisi", || a.state()["whisper"]["to"][0]["kind"] == "c");
+    a.whisper(slot(&a));
+    assert_eq!(heard_by(&a, &b, &c), (false, true), "le salon visé, pas le mien");
+    a.whisper(0);
+    heard(&a, &b);
+    // Un rôle : Nolan est commissaire, Camille non.
+    let before = slot(&a);
+    a.whisper_to(&["r:commissaire".into()]);
+    wait("rôle choisi", || slot(&a) != before);
+    a.whisper(slot(&a));
+    assert_eq!(heard_by(&a, &b, &c), (false, true), "le rôle visé");
+    a.whisper(0);
+}
+
+#[test]
+fn a_whisper_never_falls_back_to_the_room() {
+    let Trio { a, b, c, _admin, _rt } = trio("personne");
+    a.whisper_to(&[key(&a, "Camille")]);
+    a.whisper(slot(&a));
+    a.network_changed();
+    wait("reconnexion", || a.state()["reconnections"] == 1 && a.state()["status"] == "online");
+    assert_eq!(heard_by(&a, &b, &c), (true, false), "doigt resté posé pendant la coupure");
+    drop(b);
+    wait("Camille est partie", || a.state()["whisper"]["to"].as_array().unwrap().is_empty());
+    assert!(heard(&a, &c) < 50.0, "plus personne à qui chuchoter : le salon n'entend rien");
+    a.whisper(0);
+    heard(&a, &c);
+    wait("barre fermée", || slot(&a) == 0);
+}
+
+#[test]
+fn answering_a_whisper_keeps_the_chosen_group() {
+    let Trio { a, b, c, _admin, _rt } = trio("Camille");
+    a.whisper_to(&[key(&a, "Nolan"), format!("c:{JEUX}")]);
+    b.whisper_to(&[key(&b, "Alex")]);
+    b.whisper(slot(&b));
+    assert!(heard(&b, &a) > 1000.0);
+    wait("réponse proposée", || a.state()["whisper"]["reply"] == true);
+    assert_eq!(a.state()["whisper"]["to"][0]["name"], "Camille");
+    assert_eq!(c.state()["whisper"]["reply"], false, "les autres ne savent rien");
+    b.whisper(0);
+    thread::sleep(Duration::from_millis(600));
+    a.whisper_close();
+    wait("le groupe revient", || a.state()["whisper"]["to"].as_array().unwrap().len() == 2);
+    assert_eq!(a.state()["whisper"]["reply"], false);
+    a.whisper_close();
+    wait("plus rien", || slot(&a) == 0);
 }

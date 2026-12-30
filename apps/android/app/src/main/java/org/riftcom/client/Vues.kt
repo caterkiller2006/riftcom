@@ -11,6 +11,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 val BLEU = Color.rgb(37, 99, 235)
+val VIOLET = Color.rgb(91, 33, 182)
+val VIOLET_VIF = Color.rgb(109, 40, 217)
 val VERT = Color.rgb(4, 120, 87)
 val ROUGE = Color.rgb(159, 18, 57)
 val SURFACE = Color.rgb(30, 34, 46)

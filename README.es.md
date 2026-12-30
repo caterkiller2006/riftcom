@@ -148,7 +148,9 @@ Se necesita Android 8 o posterior y un procesador de 64 bits (casi todos los tel
 2. Android pide **permitir que tu navegador instale aplicaciones**: acepta y vuelve atrás. Play Protect también puede avisar de que no conoce la aplicación: no viene de Play Store.
 3. Añade tu servidor con su dirección y **compara la huella digital** mostrada con la que da el administrador. Permite el micrófono y las notificaciones.
 
-La voz continúa con la pantalla apagada. Con *Mantener para hablar*, la notificación de Riftcom abre un botón grande, incluso en la pantalla de bloqueo. La administración del servidor, la Soundboard y los susurros siguen en el PC.
+La voz continúa con la pantalla apagada. Con *Mantener para hablar*, la notificación de Riftcom abre un botón grande, incluso en la pantalla de bloqueo. La administración del servidor y la Soundboard siguen en el PC.
+
+**Susurrar**: toca a una persona o un canal y luego *Susurrar*. Aparece una barra violeta encima del micrófono: mantenla pulsada para hablar; el **+** añade personas, canales o roles. Cuando alguien te susurra, te propone responder. Tu rol necesita el permiso `whisper`.
 
 El teléfono tiene su propia identidad: para el servidor es una persona más, a la que hay que dar sus roles.
 

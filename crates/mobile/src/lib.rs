@@ -7,6 +7,7 @@ mod jni_api;
 pub mod images;
 mod talks;
 mod volumes;
+mod whispers;
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -24,6 +25,7 @@ use serde_json::{json, Value};
 
 use crate::talks::Talks;
 use crate::volumes::Volumes;
+use crate::whispers::Whispers;
 
 pub use crate::talks::ROOM;
 
@@ -95,6 +97,7 @@ struct Shared {
     status: Mutex<Status>,
     people: Mutex<People>,
     talks: Mutex<Talks>,
+    whispers: Mutex<Whispers>,
     /// (dernier envoi de mon avatar, un changement attend d'être annoncé)
     avatar: Mutex<(Option<Instant>, bool)>,
     /// Dernier avertissement du serveur, numéroté pour que l'écran ne le montre qu'une fois.
@@ -207,6 +210,7 @@ impl Shared {
         }
         apply(&session, &w);
         drop(w);
+        lock(&self.whispers).connected(&session);
         lock(&self.people).applied.clear();
         self.apply_people(&session);
         // Le serveur ne garde pas les avatars : le mien est renvoyé à chaque connexion.
@@ -215,6 +219,10 @@ impl Shared {
             self.send_avatar(&session);
         }
         Ok(Live { session, tx })
+    }
+
+    fn update_whispers(&self, s: &Session) {
+        lock(&self.whispers).update(s, |uid| lock(&self.people).muted.contains(&uid));
     }
 
     fn send_avatar(&self, s: &Session) {
@@ -261,6 +269,7 @@ impl Shared {
                 }
                 s.apply_channel_bitrate();
                 self.apply_people(&s);
+                self.update_whispers(&s);
                 let (sent, waiting) = *lock(&self.avatar);
                 if waiting && sent.is_none_or(|t| t.elapsed() > AVATAR_DELAY) {
                     self.send_avatar(&s);
@@ -291,6 +300,7 @@ impl Shared {
                     *lock(&self.live) = Some(live);
                     // Un bouton touché pendant la reconnexion doit compter (surtout « micro coupé »).
                     apply(&session, &lock(&self.wish));
+                    lock(&self.whispers).connected(&session);
                     asked.clear();
                     *lock(&self.reconnections) += 1;
                     self.set_status("online", "");
@@ -345,6 +355,7 @@ impl Phone {
             people: Mutex::new(People { volumes: Volumes::load(dir.join("volumes.json")), muted: HashSet::new(), applied: HashMap::new() }),
             notice: Mutex::new((0, String::new())),
             talks: Mutex::new(Talks::default()),
+            whispers: Mutex::new(Whispers::default()),
             avatar: Mutex::new((None, false)),
             dir,
             target: Target { server: server.trim().into(), nick: nick.trim().into(), password: password.into() },
@@ -486,8 +497,37 @@ impl Phone {
         });
     }
 
+    /// Relâcher referme tout, chuchotement compris : c'est aussi ce qu'appelle Android quand l'écran est quitté.
     pub fn hold(&self, on: bool) {
         self.with(|s, _| s.tx_controls().set_ptt_held(on));
+        if !on {
+            self.whisper(0);
+        }
+    }
+
+    /// Chuchote tant que `slot` (celui de `state`) n'est pas remis à 0, même en détection de voix.
+    pub fn whisper(&self, slot: u8) {
+        let mut w = lock(&self.shared.whispers);
+        let session = lock(&self.shared.live).as_ref().map(|l| l.session.clone());
+        w.hold(slot, session.as_deref());
+    }
+
+    /// Destinataires des prochains chuchotements (`p:` personne, `c:` salon, `r:` rôle).
+    pub fn whisper_to(&self, keys: &[String]) {
+        lock(&self.shared.whispers).choose(keys);
+        self.refresh_whispers();
+    }
+
+    pub fn whisper_close(&self) {
+        lock(&self.shared.whispers).close();
+        self.refresh_whispers();
+    }
+
+    fn refresh_whispers(&self) {
+        let session = lock(&self.shared.live).as_ref().map(|l| l.session.clone());
+        if let Some(s) = session {
+            self.shared.update_whispers(&s);
+        }
     }
 
     pub fn set_noise(&self, on: bool) {
@@ -520,6 +560,7 @@ impl Phone {
             // Le salon réel fait foi (un administrateur a pu nous déplacer) : c'est lui qu'on retrouvera après une coupure.
             w.channel = st.current_channel().unwrap_or(w.channel);
             let speaking = s.speaking();
+            let whisperers = s.whisperers();
             fn walk(st: &riftcom_client::state::ServerState, parent: Option<u32>, depth: u32, f: &mut dyn FnMut(u32, u32)) {
                 for c in st.children(parent) {
                     f(c.id, depth);
@@ -536,6 +577,7 @@ impl Phone {
                         let role = u.groups.iter().filter_map(|g| st.groups.get(g)).max_by_key(|g| g.priority);
                         json!({
                             "id": u.session, "key": talks::key_of(u.uid), "avatar": images::name(st.avatars.get(&u.session)), "nick": u.nick, "speaking": speaking.contains(&u.session),
+                            "whisper": whisperers.iter().find(|w| w.0 == u.session).map_or("", |w| if w.1 { "annonce" } else { "oui" }),
                             "muted": u.muted, "deafened": u.deafened, "silenced": st.silenced.contains(&u.session),
                             "role": role.map_or("", |g| if g.display.is_empty() { &g.name } else { &g.display }),
                             "color": role.map_or("", |g| &g.color),
@@ -554,6 +596,7 @@ impl Phone {
             loss = lock(&s.playout()).average_loss_percent();
         }
         let snapshot = session.as_ref().map(|s| s.snapshot());
+        let whisper = snapshot.as_ref().map(|st| lock(&self.shared.whispers).state(st));
         let mut talks = lock(&self.shared.talks);
         let (room_unread, privates) = (talks.room_unread(w.channel), talks.list(snapshot.as_ref()));
         let status = lock(&self.shared.status);
@@ -562,7 +605,7 @@ impl Phone {
             "status": status.state, "detail": status.detail, "server": self.shared.target.server, "name": name, "slots": slots, "count": count,
             "icon": icon, "banner": banner, "link": link,
             "me": me, "talks": talks.version, "room_unread": room_unread, "privates": privates, "popup": talks.popup,
-            "notice": notice.0, "notice_text": notice.1,
+            "whisper": whisper, "notice": notice.0, "notice_text": notice.1,
             "channel": w.channel, "channels": channels, "muted": w.muted, "deafened": w.deafened, "ptt": w.ptt, "noise": w.noise,
             "talking": talking, "held": held, "level": level, "rtt": rtt, "loss": loss, "reconnections": *lock(&self.shared.reconnections),
         })

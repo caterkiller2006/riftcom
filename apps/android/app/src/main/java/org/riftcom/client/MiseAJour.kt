@@ -1,5 +1,8 @@
 package org.riftcom.client
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -67,7 +70,11 @@ object MiseAJour {
         var id = -1
         try {
             val d = decrire()
-            val p = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply { setAppPackageName(c.packageName) }
+            val p = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
+                setAppPackageName(c.packageName)
+                // La personne vient d'accepter dans Riftcom : Android 12 et plus peut s'en contenter (il reste libre de redemander).
+                if (Build.VERSION.SDK_INT >= 31) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+            }
             id = outil.createSession(p)
             outil.openSession(id).use { s ->
                 val somme = MessageDigest.getInstance("SHA-256")
@@ -91,6 +98,7 @@ object MiseAJour {
                 if (somme.digest().joinToString("") { "%02x".format(it) } != d.getString("sha256")) throw IOException("fichier incomplet")
                 // Android complète cette réponse : elle doit être modifiable, et ne viser que notre récepteur.
                 val drapeaux = PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
+                c.prefs().edit().putBoolean("maj_lancee", true).commit()
                 s.commit(PendingIntent.getBroadcast(c, 0, Intent(c, Installation::class.java), drapeaux).intentSender)
             }
             ""
@@ -99,6 +107,17 @@ object MiseAJour {
             if (id >= 0) runCatching { outil.abandonSession(id) }
             "Téléchargement impossible : réessaie dans un moment."
         }
+    }
+
+    /** Android ferme l'application pour la remplacer et ne la rouvre pas : une notification le propose. */
+    fun faite(c: Context) {
+        if (!c.prefs().getBoolean("maj_lancee", false)) return
+        c.prefs().edit().remove("maj_lancee").apply()
+        val n = c.getSystemService(NotificationManager::class.java)
+        n.createNotificationChannel(NotificationChannel("maj", c.dit(R.string.canal_maj), NotificationManager.IMPORTANCE_DEFAULT))
+        val ouvrir = PendingIntent.getActivity(c, 6, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        n.notify(3, Notification.Builder(c, "maj").setSmallIcon(R.drawable.ic_micro).setContentTitle(c.dit(R.string.maj_faite))
+            .setContentText(c.dit(R.string.maj_rouvrir)).setAutoCancel(true).setContentIntent(ouvrir).build())
     }
 
     private fun tache(nom: String, travail: () -> String) {
@@ -155,4 +174,9 @@ class Installation : BroadcastReceiver() {
             }
         }
     }
+}
+
+/** L'application vient d'être remplacée par une version plus récente. */
+class Remplacee : BroadcastReceiver() {
+    override fun onReceive(c: Context, i: Intent) { if (i.action == Intent.ACTION_MY_PACKAGE_REPLACED) MiseAJour.faite(c) }
 }

@@ -23,6 +23,9 @@ const ICONS = {
   mail: 'M3 6h18v12H3zm0 1l9 6 9-6',
   send: 'M4 12l16-8-6 16-3-7z',
   more: 'M12 5h.01M12 12h.01M12 19h.01',
+  whis: 'M7 9a5 5 0 0110 0c0 4-4 4.5-4 8a3 3 0 01-5 2M10 9a2 2 0 014 0c0 1-1 1.5-1.5 2',
+  shut: 'M6 6l12 12M18 6L6 18',
+  check: 'M5 12l5 5 9-10',
 };
 const icon = (n, z = 22) => `<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${n === 'more' ? 3 : 2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
 
@@ -86,6 +89,8 @@ let shown = false;     // l'écran est visible
 let state = null;      // dernier état du moteur, null si déconnecté
 let drawn = '';        // ce qui est affiché dans la liste, pour ne la refaire que si elle change
 let holding = false;
+let whispering = false; // doigt posé sur la barre de chuchotement
+let picked = [];        // destinataires cochés, pas encore validés
 let pending = null;    // connexion en cours : ce qui a été demandé, pour la suite (empreinte, mot de passe)
 let lastNotice = null;
 let timer = 0;
@@ -124,7 +129,7 @@ function refresh() {
   const was = !!state;
   state = all.moteur;
   if (!!state !== was) {
-    holding = false;
+    holding = whispering = false;
     drafts = {};
     unreadBefore = 0;
     // En changeant de serveur, l'ancienne connexion se ferme d'abord : la tentative en cours continue.
@@ -142,6 +147,7 @@ function refresh() {
   }
   // `held` peut retomber tout seul (coupure, appel) : le bouton doit alors le montrer.
   if (holding && !state.held) holding = false;
+  if (whispering && !state.whisper?.held) whispering = false;
   if (state.popup) {
     sheet(`<h3 translate="no">${esc(state.name || state.server)}</h3><p translate="no" style="white-space:pre-wrap">${esc(state.popup)}</p><button class="big" data-a="shut">Fermer</button>`);
     call('accueilVu');
@@ -187,7 +193,7 @@ const backButton = () => `<button class="ib" data-a="back" aria-label="Retour" s
 
 function drawTree() {
   // Qui parle change sans cesse : on ne touche alors qu'au contour, pour qu'un appui ne tombe jamais sur une ligne remplacée.
-  const key = JSON.stringify([imagesVersion, state.channel, state.me, state.channels, state.banner, state.link], (k, v) => k === 'speaking' || k === 'volume' ? undefined : v);
+  const key = JSON.stringify([imagesVersion, state.channel, state.me, state.channels, state.banner, state.link], (k, v) => k === 'speaking' || k === 'volume' || k === 'whisper' ? undefined : v);
   if (key !== drawn) {
     drawn = key;
     const banner = showBanner ? image(state.banner) : '';
@@ -195,14 +201,29 @@ function drawTree() {
       const pad = Math.min(c.depth, 4) * 16;
       const people = c.users.map(u => {
         const flags = u.deafened ? 'headoff' : u.muted || u.silenced || u.cut ? 'off' : '';
-        return `<button class="us" data-a="user" data-id="${u.id}" style="padding-left:${10 + pad}px">${avatar(u.nick, u.avatar)}<span class="n" translate="no">${esc(u.nick)}${roleTag(u)}</span>${flags ? `<span class="er">${icon(flags, 18)}</span>` : ''}</button>`;
+        return `<button class="us" data-a="user" data-id="${u.id}" style="padding-left:${10 + pad}px">${avatar(u.nick, u.avatar)}<span class="n" translate="no">${esc(u.nick)}${roleTag(u)}</span><small class="wt"></small>${flags ? `<span class="er">${icon(flags, 18)}</span>` : ''}</button>`;
       }).join('');
       return `<button class="ch ${c.id === state.channel ? 'in' : ''}" data-a="room" data-id="${c.id}" style="padding-left:${10 + pad}px"><span translate="no">${esc(c.name)}</span>${c.password || c.restricted ? icon('lock', 16) : ''}<small>${c.max ? c.users.length + '/' + c.max : c.users.length || ''}</small></button>${people}`;
     }).join('');
   }
   const talking = new Set(everyone().filter(u => u.speaking && !u.cut).map(u => u.id));
   if (state.talking && !isCut()) talking.add(state.me);
-  document.querySelectorAll('.us').forEach(e => e.classList.toggle('sp', talking.has(+e.dataset.id)));
+  const whispers = new Map(everyone().filter(u => u.whisper && !u.cut).map(u => [u.id, u.whisper]));
+  document.querySelectorAll('.us').forEach(e => {
+    const w = whispers.get(+e.dataset.id);
+    e.classList.toggle('sp', !w && talking.has(+e.dataset.id));
+    e.classList.toggle('wsp', !!w);
+    text(e.querySelector('.wt'), w ? w === 'annonce' ? 'fait une annonce' : 'te chuchote' : '');
+  });
+}
+
+// Un salon et un rôle se reconnaissent à leur signe, le même dans toutes les langues.
+const targetName = t => t.kind === 'c' ? `« ${t.name} »` : t.kind === 'r' ? '@' + t.name : t.name;
+const targetNames = () => state.whisper.to.map(targetName).join(', ');
+function whisperLabel() {
+  const w = state.whisper, names = targetNames();
+  if (w.reply) return `Répondre à ${names}`;
+  return w.to.length === 1 || names.length <= 20 ? `Chuchoter à ${names}` : `Chuchoter à ${w.to.length} destinataires`;
 }
 
 // N'écrit que si le texte français change : la traduction remplace ensuite ce qui est affiché.
@@ -212,17 +233,24 @@ function drawDock() {
   $('dock').hidden = $('nav').hidden = !state;
   if (!state) return;
   const cut = isCut(), ptt = state.ptt && !cut;
-  const names = (here()?.users || []).filter(u => u.speaking && !u.cut && u.id !== state.me).map(u => u.nick);
+  const names = (here()?.users || []).filter(u => u.speaking && !u.whisper && !u.cut && u.id !== state.me).map(u => u.nick);
   const label = cut ? 'Micro coupé' : ptt ? (holding || state.held ? 'Tu parles' : 'Maintenir') : 'Micro actif';
   const key = [cut, ptt, state.deafened].join();
   if ($('dock').dataset.key !== key) {
     $('dock').dataset.key = key;
-    $('dock').innerHTML = `<div class="where"><span class="lvl"><i></i></span><span id="where"></span></div><div class="ctl"><button id="mic" class="mic ${cut ? 'off' : ptt ? 'ptt' : ''}" data-a="mic">${icon(cut ? 'off' : 'mic')}<span></span></button><button data-a="deaf" class="${state.deafened ? 'off' : ''}" aria-label="${state.deafened ? 'Rétablir le casque' : 'Couper le casque'}">${icon(state.deafened ? 'headoff' : 'head', 24)}</button><button data-a="out" aria-label="Sortie du son">${icon('spk', 24)}</button><button data-a="exit" class="er" aria-label="Quitter le serveur">${icon('exit', 24)}</button></div>`;
+    $('dock').innerHTML = `<div class="where"><span class="lvl"><i></i></span><span id="where"></span></div><div id="wb" class="wb" hidden><button id="wh" class="wh">${icon('whis')}<span></span></button><button data-a="pickWhisper" aria-label="Choisir les destinataires">${icon('plus')}</button><button data-a="closeWhisper" aria-label="Fermer le chuchotement">${icon('shut')}</button></div><div class="ctl"><button id="mic" class="mic ${cut ? 'off' : ptt ? 'ptt' : ''}" data-a="mic">${icon(cut ? 'off' : 'mic')}<span></span></button><button data-a="deaf" class="${state.deafened ? 'off' : ''}" aria-label="${state.deafened ? 'Rétablir le casque' : 'Couper le casque'}">${icon(state.deafened ? 'headoff' : 'head', 24)}</button><button data-a="out" aria-label="Sortie du son">${icon('spk', 24)}</button><button data-a="exit" class="er" aria-label="Quitter le serveur">${icon('exit', 24)}</button></div>`;
   }
   text($('mic').lastChild, label);
   $('mic').classList.toggle('talk', ptt && (holding || state.held));
   $('dock').querySelector('.lvl i').style.width = Math.min(100, cut ? 0 : state.level * 400) + '%';
+  const w = state.whisper, whisperer = everyone().find(u => u.whisper && !u.cut);
+  // Sous un doigt posé, la barre reste en place même si tous les destinataires sont partis.
+  $('wb').hidden = !whispering && !w?.to.length;
+  $('wh').classList.toggle('talk', whispering);
+  if (w?.to.length) text($('wh').lastChild, whisperLabel());
   const where = state.status !== 'online' ? `<span class="er">${esc(state.detail || 'Reconnexion…')}</span>`
+    : whispering ? `<span class="vi">${w?.to.length ? `Tu chuchotes à ${esc(targetNames())}` : 'Plus personne ne t\'entend'}</span>`
+    : whisperer ? `<span class="vi">${esc(whisperer.nick)} ${whisperer.whisper === 'annonce' ? 'fait une annonce' : 'te chuchote'}</span>`
     : `Dans <b translate="no">${esc(here()?.name || '…')}</b>${state.deafened ? ' · casque coupé' : names.length ? ` · ${esc(names.join(', '))} parle${names.length > 1 ? 'nt' : ''}` : ''}`;
   if ($('where').dataset.html !== where) $('where').innerHTML = $('where').dataset.html = where;
   const tabs = [['tree', 'tree', 'Salons', 0], ['chat', 'chat', 'Chat', state.room_unread], ['dms', 'mail', 'Messages', state.privates.reduce((n, p) => n + p.unread, 0)], ['set', 'gear', 'Réglages', hasUpdate ? '!' : 0]];
@@ -418,15 +446,28 @@ function roomSheet(id) {
   if (!c) return;
   if (id === state.channel) return toast('Tu es déjà dans ce salon.');
   const n = c.users.length;
-  sheet(`<div><h3 translate="no">${esc(c.name)}</h3><small>${n ? n + (c.max ? ' sur ' + c.max : '') + (n > 1 ? ' personnes' : ' personne') : 'Personne pour le moment'}</small>${c.restricted ? '<small>Réservé à certains rôles</small>' : ''}</div>${n ? `<div class="ppl">${c.users.map(u => `<span translate="no">${avatar(u.nick, u.avatar)}${esc(u.nick)}</span>`).join('')}</div>` : ''}${c.password ? '<label class="field">Mot de passe du salon<input id="f-room" type="password" autocomplete="off"></label>' : ''}<button class="big go" data-a="join" data-id="${id}">${icon('spk')}Rejoindre le salon</button>${here() ? `<p class="nb">Tu quitteras « ${esc(here().name)} ».</p>` : ''}`);
+  sheet(`<div><h3 translate="no">${esc(c.name)}</h3><small>${n ? n + (c.max ? ' sur ' + c.max : '') + (n > 1 ? ' personnes' : ' personne') : 'Personne pour le moment'}</small>${c.restricted ? '<small>Réservé à certains rôles</small>' : ''}</div>${n ? `<div class="ppl">${c.users.map(u => `<span translate="no">${avatar(u.nick, u.avatar)}${esc(u.nick)}</span>`).join('')}</div>` : ''}${c.password ? '<label class="field">Mot de passe du salon<input id="f-room" type="password" autocomplete="off"></label>' : ''}<button class="big go" data-a="join" data-id="${id}">${icon('spk')}Rejoindre le salon</button>${whisperButton('c:' + id, 'Chuchoter à ce salon')}${here() ? `<p class="nb">Tu quitteras « ${esc(here().name)} ».</p>` : ''}`);
 }
+
+// Le droit de chuchoter dépend du rôle : sans lui, on l'explique plutôt que de cacher le bouton.
+const whisperButton = (key, label) => `<button class="big wi" data-a="whisperTo" data-key="${esc(key)}">${icon('whis')}${label}</button>`;
+const mayWhisper = () => state.whisper?.can || void sheet('<h3>Chuchoter</h3><p>Ton rôle sur ce serveur ne permet pas de chuchoter. Un administrateur peut te donner ce droit.</p><button class="big" data-a="shut">D\'accord</button>');
+
+function pickSheet() {
+  const row = (key, name, lead) => `<button class="pk" role="checkbox" aria-checked="${picked.includes(key)}" data-a="tick" data-key="${esc(key)}">${lead}<span class="g" translate="no">${esc(name)}</span><span class="bx">${icon('check', 16)}</span></button>`;
+  const sign = i => `<span class="av" style="background:var(--strong);color:var(--t2)">${icon(i, 18)}</span>`;
+  const part = (title, rows) => rows.length ? `<small>${title}</small>${rows.join('')}` : '';
+  sheet(`<h3>Chuchoter à…</h3><div class="pks">${part('Personnes', everyone().filter(u => u.id !== state.me).map(u => row('p:' + u.key, u.nick, avatar(u.nick, u.avatar))))}${part('Salons', state.channels.map(c => row('c:' + c.id, c.name, sign('spk'))))}${part('Rôles', state.whisper.roles.map(r => row(r.key, r.name, sign('person'))))}</div><button id="pk-ok" class="big wi" data-a="whisperSet"></button>`);
+  countPicked();
+}
+const countPicked = () => { $('pk-ok').textContent = picked.length ? `Valider (${picked.length} sur ${state.whisper.max})` : 'Ne plus chuchoter'; };
 
 function userSheet(id) {
   const u = everyone().find(u => u.id === id);
   if (!u) return;
   const me = id === state.me;
   const notes = [u.silenced && 'Réduit au silence par un administrateur', u.deafened ? 'Casque coupé' : u.muted && 'Micro coupé'].filter(Boolean);
-  sheet(`<div class="who">${avatar(u.nick, u.avatar)}<div><h3><span translate="no">${esc(u.nick)}</span>${me ? ' <span>(toi)</span>' : ''}</h3>${roleTag(u)}${notes.map(n => `<small>${n}</small>`).join('')}</div></div>${me ? '' : `<div><div class="lab"><label for="vol">Volume pour moi</label><span id="vol-t">${u.volume} %</span></div><input type="range" id="vol" data-id="${id}" min="0" max="200" step="5" value="${u.volume}"></div><button class="big" data-a="dm" data-key="${esc(u.key)}">${icon('mail')}Message privé</button><div class="two"><button class="big alt" data-a="vol100" data-id="${id}">Remettre à 100 %</button><button class="big alt" data-a="cut" data-id="${id}" data-on="${!u.cut}">${icon(u.cut ? 'spk' : 'off')}${u.cut ? 'Réentendre' : 'Couper'}</button></div>`}`);
+  sheet(`<div class="who">${avatar(u.nick, u.avatar)}<div><h3><span translate="no">${esc(u.nick)}</span>${me ? ' <span>(toi)</span>' : ''}</h3>${roleTag(u)}${notes.map(n => `<small>${n}</small>`).join('')}</div></div>${me ? '' : `<div><div class="lab"><label for="vol">Volume pour moi</label><span id="vol-t">${u.volume} %</span></div><input type="range" id="vol" data-id="${id}" min="0" max="200" step="5" value="${u.volume}"></div><button class="big" data-a="dm" data-key="${esc(u.key)}">${icon('mail')}Message privé</button>${whisperButton('p:' + u.key, 'Chuchoter')}<div class="two"><button class="big alt" data-a="vol100" data-id="${id}">Remettre à 100 %</button><button class="big alt" data-a="cut" data-id="${id}" data-on="${!u.cut}">${icon(u.cut ? 'spk' : 'off')}${u.cut ? 'Réentendre' : 'Couper'}</button></div>`}`);
 }
 
 function lockHelp() {
@@ -448,6 +489,17 @@ const actions = {
   pick: d => { call('choisirSortie', +d.id); shut(); },
   exit: () => sheet(`<h3>Quitter ${esc(state.name || state.server)} ?</h3><button class="big no" data-a="leave">Se déconnecter</button><button class="big alt" data-a="shut">Rester</button>`),
   leave: () => { shut(); call('quitter'); },
+  whisperTo: d => { if (!mayWhisper()) return; shut(); call('destinataires', JSON.stringify([d.key])); refresh(); },
+  pickWhisper: () => { picked = state.whisper.to.map(t => t.key); pickSheet(); },
+  tick: d => {
+    if (picked.includes(d.key)) picked = picked.filter(k => k !== d.key);
+    else if (picked.length < state.whisper.max) picked.push(d.key);
+    else return toast(`${state.whisper.max} destinataires au plus.`);
+    for (const b of $('sheet').querySelectorAll('.pk')) b.setAttribute('aria-checked', picked.includes(b.dataset.key));
+    countPicked();
+  },
+  whisperSet: () => { shut(); call('destinataires', JSON.stringify(picked)); refresh(); },
+  closeWhisper: () => { call('fermerChuchotement'); refresh(); },
   vol100: d => { call('volume', +d.id, 100); refresh(); userSheet(+d.id); },
   cut: d => { call('couperPersonne', +d.id, d.on === 'true'); refresh(); userSheet(+d.id); },
   ptt: d => { call('modeMaintenir', d.v === 'true'); drawSettings(); refresh(); },
@@ -460,7 +512,7 @@ const actions = {
   dropAvatar: () => { shut(); call('retirerAvatar'); drawSettings(); },
   link: () => state.link && sheet(`<h3>Ouvrir cette page ?</h3><p>Le serveur propose ce lien. Il s'ouvre dans ton navigateur.</p><code translate="no">${esc(state.link)}</code><button class="big" data-a="openLink">Ouvrir</button><button class="big alt" data-a="shut">Annuler</button>`),
   openLink: () => { shut(); call('ouvrirLien', state.link); },
-  update: () => sheet(`<h3>Installer la mise à jour ?</h3><p>Android te demandera de confirmer. La première fois, il demande aussi d'autoriser Riftcom à installer des applications.</p>${state ? '<p>Tu seras déconnecté pendant l\'installation.</p>' : ''}<button class="big" data-a="install">Télécharger et installer</button><button class="big alt" data-a="shut">Plus tard</button>`),
+  update: () => sheet(`<h3>Installer la mise à jour ?</h3><p>Android peut demander de confirmer et, la première fois, d'autoriser Riftcom à installer des applications. Riftcom se ferme ensuite : une notification te propose de le rouvrir.</p>${state ? '<p>Tu seras déconnecté pendant l\'installation.</p>' : ''}<button class="big" data-a="install">Télécharger et installer</button><button class="big alt" data-a="shut">Plus tard</button>`),
   install: () => { shut(); call('installerMaj'); },
   checkUpdate: () => call('chercherMaj'),
   notifyUpdate: () => { call('prevenirMaj', !get('maj').prevenir); drawSettings(); },
@@ -494,7 +546,7 @@ const actions = {
 
 document.addEventListener('click', e => {
   const key = e.target.closest('#toast') && $('toast').dataset.key;
-  $('toast').hidden = true;
+  if (!e.target.closest('#wh')) $('toast').hidden = true; // la barre a pu dire pourquoi elle ne chuchote pas
   if (key && state) return openPrivate(key);
   if (e.target.id === 'veil') { if (!pending?.busy) shut(); return; }
   const b = e.target.closest('[data-a]');
@@ -529,8 +581,23 @@ function hold(on) {
   call('maintenir', on);
   refresh();
 }
-document.addEventListener('pointerdown', e => { if (e.target.closest('#mic')) hold(true); });
-for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => hold(false));
+function whisper(on) {
+  if (on === whispering) return;
+  if (on) {
+    if (isCut()) return toast('Ton micro est coupé : personne ne t\'entendrait.');
+    if (everyone().find(u => u.id === state.me)?.silenced) return toast('Un administrateur t\'a réduit au silence.');
+    if (!state.whisper?.slot || state.status !== 'online') return;
+  }
+  whispering = on;
+  // Le numéro affiché, pas « le dernier » : la phrase part vers le nom que l'on a sous le doigt.
+  call('chuchoter', on ? state.whisper.slot : 0);
+  refresh();
+}
+document.addEventListener('pointerdown', e => {
+  if (e.target.closest('#mic')) hold(true);
+  if (e.target.closest('#wh')) whisper(true);
+});
+for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => { hold(false); whisper(false); });
 document.addEventListener('contextmenu', e => { if (!e.target.closest('input,textarea,.msg p,.wel p')) e.preventDefault(); });
 
 // Appelées par Android : écran visible ou non, et bouton Retour (vrai : traité ici).
@@ -539,6 +606,7 @@ window.visible = on => {
   shown = on;
   if (!on) {
     hold(false);
+    whisper(false);
     if (state) call('regarder', ''); // écran éteint : ce qui arrive n'est pas lu
     return;
   }

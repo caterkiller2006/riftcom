@@ -166,6 +166,29 @@ pub extern "system" fn Java_org_riftcom_client_Moteur_changerAvatar(mut env: JNI
     give(&env, answer.err().unwrap_or_default())
 }
 
+/// Tableau JSON de `p:…`, `c:…` et `r:…`.
+#[no_mangle]
+pub extern "system" fn Java_org_riftcom_client_Moteur_destinataires(mut env: JNIEnv, _: JClass, keys: JString) {
+    let keys: Vec<String> = serde_json::from_str(&text(&mut env, &keys)).unwrap_or_default();
+    if let Some(p) = phone() {
+        p.whisper_to(&keys);
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_org_riftcom_client_Moteur_fermerChuchotement(_: JNIEnv, _: JClass) {
+    if let Some(p) = phone() {
+        p.whisper_close();
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_org_riftcom_client_Moteur_chuchoter(_: JNIEnv, _: JClass, slot: jint) {
+    if let Some(p) = phone() {
+        p.whisper(slot.clamp(0, 8) as u8);
+    }
+}
+
 macro_rules! switch {
     ($($name:ident => $call:ident),* $(,)?) => {$(
         #[no_mangle]

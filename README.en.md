@@ -148,7 +148,9 @@ You need Android 8 or later and a 64-bit processor (almost every phone since 201
 2. Android asks you to **allow your browser to install apps**: accept, then go back. Play Protect may also warn that it does not know the app: it does not come from the Play Store.
 3. Add your server with its address, then **compare the fingerprint** shown with the one given by the administrator. Allow the microphone and notifications.
 
-Voice keeps working with the screen off. With *Hold to talk*, the Riftcom notification opens a large button, even on the lock screen. Server administration, the Soundboard and whispers remain on PC.
+Voice keeps working with the screen off. With *Hold to talk*, the Riftcom notification opens a large button, even on the lock screen. Server administration and the Soundboard remain on PC.
+
+**Whispering**: tap a person or a channel, then *Whisper*. A purple bar appears above the microphone: hold it to talk; **+** adds people, channels or roles. When someone whispers to you, it offers to reply. Your role needs the `whisper` permission.
 
 The phone has its own identity: for the server it is one more person, who needs their own roles.
 

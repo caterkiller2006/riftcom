@@ -249,6 +249,12 @@ class MainActivity : Activity() {
             Moteur.maintenir(oui)
             if (oui) runOnUiThread { page.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) }
         }
+        @JavascriptInterface fun destinataires(json: String) = Moteur.destinataires(json)
+        @JavascriptInterface fun fermerChuchotement() = Moteur.fermerChuchotement()
+        @JavascriptInterface fun chuchoter(numero: Int) {
+            Moteur.chuchoter(numero)
+            if (numero != 0) runOnUiThread { page.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) }
+        }
         @JavascriptInterface fun ecrire(ou: String, message: String) = Moteur.ecrire(ou, message)
         @JavascriptInterface fun messages(ou: String) = Moteur.messages(ou)
         @JavascriptInterface fun regarder(ou: String) = Moteur.regarder(ou)

@@ -148,7 +148,9 @@ Nötig sind Android 8 oder neuer und ein 64-Bit-Prozessor (fast alle Telefone se
 2. Android bittet darum, **deinem Browser das Installieren von Apps zu erlauben**: Stimme zu und gehe dann zurück. Play Protect warnt eventuell auch, dass es die App nicht kennt: Sie stammt nicht aus dem Play Store.
 3. Füge deinen Server mit seiner Adresse hinzu und **vergleiche den angezeigten Fingerabdruck** mit dem des Administrators. Erlaube Mikrofon und Benachrichtigungen.
 
-Die Sprachverbindung läuft bei ausgeschaltetem Bildschirm weiter. Mit *Halten zum Sprechen* öffnet die Riftcom-Benachrichtigung eine große Taste, auch auf dem Sperrbildschirm. Serververwaltung, Soundboard und Flüstern bleiben dem PC vorbehalten.
+Die Sprachverbindung läuft bei ausgeschaltetem Bildschirm weiter. Mit *Halten zum Sprechen* öffnet die Riftcom-Benachrichtigung eine große Taste, auch auf dem Sperrbildschirm. Serververwaltung und Soundboard bleiben dem PC vorbehalten.
+
+**Flüstern**: Tippe auf eine Person oder einen Kanal, dann auf *Flüstern*. Über dem Mikrofon erscheint eine violette Leiste: Halte sie zum Sprechen gedrückt; mit **+** fügst du Personen, Kanäle oder Rollen hinzu. Flüstert dir jemand zu, bietet sie an zu antworten. Deine Rolle braucht die Berechtigung `whisper`.
 
 Das Telefon hat eine eigene Identität: Für den Server ist es eine weitere Person, die ihre Rollen braucht.
 
