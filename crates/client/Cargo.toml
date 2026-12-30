@@ -11,17 +11,23 @@ path = "src/lib.rs"
 [[bin]]
 name = "riftcom-client"
 path = "src/main.rs"
+required-features = ["audio"]
 
 [[bin]]
 name = "riftcom-ctl"
 path = "src/ctl.rs"
+
+[features]
+default = ["audio"]
+# Micro et haut-parleurs de l'ordinateur. Sans lui (téléphone), c'est l'application qui fournit et joue le son.
+audio = ["dep:cpal"]
 
 [dependencies]
 riftcom-protocol = { path = "../protocol" }
 # Opus en Rust pur : rien d'autre à installer (pas de CMake ni de libopus système).
 unsafe-libopus = "0.2"
 nnnoiseless = { version = "0.5", default-features = false }
-cpal = "=0.15.3"
+cpal = { version = "=0.15.3", optional = true }
 ctrlc = "3"
 
 [dev-dependencies]

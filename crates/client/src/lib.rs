@@ -3,6 +3,7 @@
 //! Tout ce qui ne touche pas aux cartes son vit dans des modules purs et testables
 //! (`codec`, `resample`, `reorder`, `playout`, `net`) ; seul `audio` parle à `cpal`.
 
+#[cfg(feature = "audio")]
 pub mod audio;
 pub mod codec;
 pub mod control;

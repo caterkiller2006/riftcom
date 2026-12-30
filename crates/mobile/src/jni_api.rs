@@ -1,0 +1,109 @@
+//! Passerelle avec la partie Android, écrite en Kotlin (classe `org.riftcom.essai.Moteur`).
+//! Une seule connexion à la fois ; aucune erreur ne remonte sous forme de plantage.
+
+use std::sync::{Arc, Mutex};
+
+use jni::objects::{JClass, JShortArray, JString};
+use jni::sys::{jboolean, jint, jstring};
+use jni::JNIEnv;
+use serde_json::json;
+
+use crate::{lock, Failure, Phone};
+
+static PHONE: Mutex<Option<Arc<Phone>>> = Mutex::new(None);
+
+/// Copie de la connexion : le verrou n'est jamais gardé pendant un appel au moteur.
+fn phone() -> Option<Arc<Phone>> {
+    lock(&PHONE).clone()
+}
+
+fn text(env: &mut JNIEnv, s: &JString) -> String {
+    env.get_string(s).map(|s| s.into()).unwrap_or_default()
+}
+
+fn give(env: &JNIEnv, s: String) -> jstring {
+    env.new_string(s).map(|s| s.into_raw()).unwrap_or(std::ptr::null_mut())
+}
+
+#[no_mangle]
+pub extern "system" fn Java_org_riftcom_essai_Moteur_connecter(
+    mut env: JNIEnv, _: JClass, dir: JString, server: JString, nick: JString, password: JString, accepted: JString,
+) -> jstring {
+    let [dir, server, nick, password, accepted] = [dir, server, nick, password, accepted].map(|s| text(&mut env, &s));
+    let old = lock(&PHONE).take();
+    drop(old);
+    let answer = match Phone::connect(dir.into(), &server, &nick, &password, &accepted) {
+        Ok(p) => {
+            *lock(&PHONE) = Some(Arc::new(p));
+            json!({"result": "ok"})
+        }
+        Err(Failure::Unknown(fp)) => json!({"result": "unknown", "fingerprint": fp}),
+        Err(Failure::Changed { expected, got }) => json!({"result": "changed", "expected": expected, "fingerprint": got}),
+        Err(Failure::Other(m)) => json!({"result": "error", "message": m}),
+    };
+    give(&env, answer.to_string())
+}
+
+#[no_mangle]
+pub extern "system" fn Java_org_riftcom_essai_Moteur_quitter(_: JNIEnv, _: JClass) {
+    let old = lock(&PHONE).take();
+    drop(old);
+}
+
+/// État à afficher, en JSON ; chaîne vide si l'on n'est pas connecté.
+#[no_mangle]
+pub extern "system" fn Java_org_riftcom_essai_Moteur_etat(env: JNIEnv, _: JClass) -> jstring {
+    give(&env, phone().map(|p| p.state().to_string()).unwrap_or_default())
+}
+
+#[no_mangle]
+pub extern "system" fn Java_org_riftcom_essai_Moteur_micro(env: JNIEnv, _: JClass, pcm: JShortArray, n: jint) {
+    let Some(p) = phone() else { return };
+    let len = env.get_array_length(&pcm).unwrap_or(0).min(n).max(0);
+    let mut buf = vec![0i16; len as usize];
+    if env.get_short_array_region(&pcm, 0, &mut buf).is_ok() {
+        p.mic(&buf);
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_org_riftcom_essai_Moteur_lire(env: JNIEnv, _: JClass, pcm: JShortArray) {
+    let mut buf = vec![0i16; env.get_array_length(&pcm).unwrap_or(0).max(0) as usize];
+    if let Some(p) = phone() {
+        p.fill(&mut buf);
+    }
+    let _ = env.set_short_array_region(&pcm, 0, &buf);
+}
+
+#[no_mangle]
+pub extern "system" fn Java_org_riftcom_essai_Moteur_salon(mut env: JNIEnv, _: JClass, id: jint, password: JString) {
+    let password = text(&mut env, &password);
+    if let Some(p) = phone() {
+        p.join(id as u32, &password);
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_org_riftcom_essai_Moteur_reseauChange(_: JNIEnv, _: JClass) {
+    if let Some(p) = phone() {
+        p.network_changed();
+    }
+}
+
+macro_rules! switch {
+    ($($name:ident => $call:ident),* $(,)?) => {$(
+        #[no_mangle]
+        pub extern "system" fn $name(_: JNIEnv, _: JClass, on: jboolean) {
+            if let Some(p) = phone() {
+                p.$call(on != 0);
+            }
+        }
+    )*};
+}
+switch! {
+    Java_org_riftcom_essai_Moteur_couperMicro => set_muted,
+    Java_org_riftcom_essai_Moteur_couperCasque => set_deafened,
+    Java_org_riftcom_essai_Moteur_modeMaintenir => set_ptt,
+    Java_org_riftcom_essai_Moteur_maintenir => hold,
+    Java_org_riftcom_essai_Moteur_reductionBruit => set_noise,
+}

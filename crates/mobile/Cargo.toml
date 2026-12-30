@@ -1,0 +1,20 @@
+[package]
+name = "riftcom-mobile"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "riftcom_mobile"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+riftcom-protocol = { path = "../protocol" }
+# Sans « audio » : sur un téléphone, le son passe par Android (qui apporte l'anti-écho et la sortie écouteur ou Bluetooth).
+riftcom-client = { path = "../client", default-features = false }
+serde_json = "1"
+jni = "0.21"
+
+[dev-dependencies]
+riftcom-server = { path = "../server" }
+tokio = { version = "1", features = ["rt-multi-thread", "net"] }
