@@ -1,0 +1,315 @@
+package org.riftcom.essai
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ServiceInfo
+import android.graphics.drawable.Icon
+import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
+import android.media.AudioFocusRequest
+import android.media.AudioFormat
+import android.media.AudioManager
+import android.media.AudioRecord
+import android.media.AudioTrack
+import android.media.MediaRecorder
+import android.media.audiofx.AcousticEchoCanceler
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.wifi.WifiManager
+import android.os.Build
+import android.os.IBinder
+import android.os.PowerManager
+import android.os.Process
+import kotlin.concurrent.thread
+
+private const val FREQ = 48_000
+private const val TRAME = FREQ / 50 // 20 ms
+
+/** Garde le son et la connexion vivants écran éteint, avec la notification permanente qu'Android exige. */
+class VoixService : Service() {
+    companion object {
+        const val MICRO = "micro"
+        const val QUITTER = "quitter"
+        @Volatile var actif: VoixService? = null
+            private set
+        /** Raison de la dernière fin de connexion, à montrer une fois à l'écran. */
+        @Volatile var fin: String? = null
+    }
+
+    private val audio by lazy { getSystemService(AudioManager::class.java) }
+    private val reseaux by lazy { getSystemService(ConnectivityManager::class.java) }
+    private val notifications by lazy { getSystemService(NotificationManager::class.java) }
+    @Volatile private var tourne = false
+    /** Un appel téléphonique (ou une autre application) a pris le son : on n'écoute ni n'émet. */
+    @Volatile private var enPause = false
+    private var fils = listOf<Thread>()
+    private var reveil: PowerManager.WakeLock? = null
+    private var wifi: WifiManager.WifiLock? = null
+    private var affiche = ""
+    private var reconnexions = 0
+    private var statut = "online"
+    private var sortieChoisie = -1
+    private val suivi = Minuterie(500) { suivre() }
+
+    private val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+        .setAudioAttributes(voix())
+        .setOnAudioFocusChangeListener { quoi ->
+            // Seule une prise de son passagère (appel) met en pause : après une perte définitive (vidéo lancée ailleurs),
+            // Android ne rend jamais la main, et la conversation doit continuer.
+            enPause = quoi == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
+            if (enPause) Moteur.maintenir(false)
+            Journal.note(when (quoi) {
+                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> "En pause : appel ou autre application"
+                AudioManager.AUDIOFOCUS_GAIN -> "Son rendu à Riftcom"
+                else -> "Une autre application joue du son"
+            })
+            if (quoi == AudioManager.AUDIOFOCUS_GAIN) {
+                audio.mode = AudioManager.MODE_IN_COMMUNICATION
+                sorties().firstOrNull { it.id == sortieChoisie }?.let(::choisir) ?: choisirSortieParDefaut()
+            }
+        }.build()
+
+    private val surReseau = object : ConnectivityManager.NetworkCallback() {
+        private var actuel: Network? = null
+        override fun onAvailable(n: Network) {
+            if (actuel != null && actuel != n) {
+                Journal.note("Changement de réseau")
+                Moteur.reseauChange()
+            }
+            actuel = n
+        }
+        override fun onLost(n: Network) = Journal.note("Réseau perdu")
+    }
+
+    private val ecran = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) =
+            Journal.note(if (i.action == Intent.ACTION_SCREEN_OFF) "Écran éteint" else "Écran allumé")
+    }
+
+    private fun voix() = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
+
+    override fun onBind(i: Intent?): IBinder? = null
+
+    override fun onStartCommand(i: Intent?, drapeaux: Int, id: Int): Int {
+        when (i?.action) {
+            MICRO -> if (tourne) Moteur.lireEtat()?.let { basculerMicro(it.getBoolean("muted") || it.getBoolean("deafened")) }
+            QUITTER -> terminer(null)
+            else -> demarrer()
+        }
+        return START_NOT_STICKY
+    }
+
+    fun basculerMicro(coupe: Boolean) {
+        if (coupe) Moteur.couperCasque(false)
+        Moteur.couperMicro(!coupe)
+        suivre()
+    }
+
+    private fun demarrer() {
+        val n = notification("Connecté", false, false)
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+            } else startForeground(1, n)
+        } catch (e: RuntimeException) {
+            return terminer("Android a refusé de garder Riftcom actif : ${e.message}")
+        }
+        if (tourne) return
+        tourne = true
+        actif = this
+        fin = null
+        reveil = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "riftcom:voix").apply { acquire() }
+        @Suppress("DEPRECATION")
+        val mode = if (Build.VERSION.SDK_INT >= 29) WifiManager.WIFI_MODE_FULL_LOW_LATENCY else WifiManager.WIFI_MODE_FULL_HIGH_PERF
+        wifi = applicationContext.getSystemService(WifiManager::class.java).createWifiLock(mode, "riftcom:voix").apply { acquire() }
+        audio.mode = AudioManager.MODE_IN_COMMUNICATION
+        audio.requestAudioFocus(focus)
+        choisirSortieParDefaut()
+        reseaux.registerDefaultNetworkCallback(surReseau)
+        registerReceiver(ecran, IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_SCREEN_ON) })
+        fils = listOf(thread(name = "micro") { capter() }, thread(name = "lecture") { jouer() })
+        suivi.demarrer()
+        Journal.note("Connecté (${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE})")
+    }
+
+    @Suppress("MissingPermission") // demandée par MainActivity avant la connexion
+    private fun capter() {
+        Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
+        val min = AudioRecord.getMinBufferSize(FREQ, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        val rec = try {
+            // VOICE_COMMUNICATION : Android applique l'anti-écho et le réglage de niveau d'un appel.
+            AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION, FREQ, AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT, maxOf(min, TRAME * 2 * 4))
+        } catch (e: RuntimeException) {
+            return Journal.note("Micro indisponible : ${e.message}")
+        }
+        if (rec.state != AudioRecord.STATE_INITIALIZED) {
+            rec.release()
+            return Journal.note("Micro indisponible")
+        }
+        val echo = if (AcousticEchoCanceler.isAvailable()) AcousticEchoCanceler.create(rec.audioSessionId) else null
+        echo?.enabled = true
+        Journal.note("Anti-écho du téléphone : " + if (echo?.enabled == true) "actif" else "absent")
+        try {
+            rec.startRecording()
+            val pcm = ShortArray(TRAME)
+            while (tourne) {
+                val n = rec.read(pcm, 0, pcm.size)
+                if (n < 0) { Journal.note("Micro interrompu (erreur $n)"); break }
+                if (n > 0 && !enPause) Moteur.micro(pcm, n)
+            }
+        } catch (e: IllegalStateException) {
+            Journal.note("Micro interrompu : ${e.message}")
+        } finally {
+            echo?.release()
+            rec.release()
+        }
+    }
+
+    private fun jouer() {
+        Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
+        val min = AudioTrack.getMinBufferSize(FREQ, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        val sortie = try {
+            AudioTrack.Builder().setAudioAttributes(voix())
+                .setAudioFormat(AudioFormat.Builder().setSampleRate(FREQ).setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                .setBufferSizeInBytes(maxOf(min, TRAME * 2 * 2)).setTransferMode(AudioTrack.MODE_STREAM)
+                .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY).build()
+        } catch (e: RuntimeException) {
+            return Journal.note("Sortie du son indisponible : ${e.message}")
+        }
+        try {
+            sortie.play()
+            val pcm = ShortArray(TRAME / 2)
+            while (tourne) {
+                Moteur.lire(pcm)
+                if (enPause) pcm.fill(0)
+                val n = sortie.write(pcm, 0, pcm.size)
+                if (n < 0) { Journal.note("Lecture interrompue (erreur $n)"); break }
+            }
+            Journal.note("Trous dans la lecture : ${sortie.underrunCount}")
+        } catch (e: IllegalStateException) {
+            Journal.note("Lecture interrompue : ${e.message}")
+        } finally {
+            sortie.release()
+        }
+    }
+
+    // --- Sortie du son : écouteur, haut-parleur, casque, Bluetooth ---
+
+    fun sorties(): List<AudioDeviceInfo> =
+        if (Build.VERSION.SDK_INT >= 31) audio.availableCommunicationDevices
+        else audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).filter {
+            it.type == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE || it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER ||
+                it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+        }
+
+    fun nom(d: AudioDeviceInfo) = when (d.type) {
+        AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "Haut-parleur"
+        AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> "Écouteur (à l'oreille)"
+        AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_USB_HEADSET -> "Casque filaire"
+        else -> "${d.productName} (sans fil)"
+    }
+
+    fun choisir(d: AudioDeviceInfo) {
+        if (Build.VERSION.SDK_INT >= 31) {
+            if (!audio.setCommunicationDevice(d)) return Journal.note("Sortie refusée : ${nom(d)}")
+        } else {
+            @Suppress("DEPRECATION")
+            if (d.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO) {
+                audio.isSpeakerphoneOn = false
+                audio.startBluetoothSco()
+                audio.isBluetoothScoOn = true
+            } else {
+                audio.isBluetoothScoOn = false
+                audio.stopBluetoothSco()
+                audio.isSpeakerphoneOn = d.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+            }
+        }
+        sortieChoisie = d.id
+        Journal.note("Sortie : ${nom(d)}")
+    }
+
+    /** Un casque branché l'emporte ; sinon le haut-parleur, plus attendu ici que l'écouteur d'un appel. */
+    private fun choisirSortieParDefaut() {
+        val s = sorties()
+        val interne = setOf(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, AudioDeviceInfo.TYPE_BUILTIN_EARPIECE)
+        (s.firstOrNull { it.type !in interne } ?: s.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER })?.let(::choisir)
+    }
+
+    // --- Notification et suivi ---
+
+    private fun suivre() {
+        if (!tourne) return
+        val e = Moteur.lireEtat() ?: return
+        val s = e.getString("status")
+        if (s == "ended") return terminer(e.getString("detail").ifEmpty { "Connexion terminée." })
+        if (s != statut) Journal.note(if (s == "online") "De nouveau en ligne" else "Reconnexion… ${e.getString("detail")}")
+        statut = s
+        val r = e.getInt("reconnections")
+        if (r != reconnexions) Journal.note("Reconnexions : $r")
+        reconnexions = r
+        val coupe = e.getBoolean("muted") || e.getBoolean("deafened")
+        val ptt = e.getBoolean("ptt")
+        val texte = if (s != "online") "Reconnexion en cours…" else e.salonActuel().first + " · " +
+            if (coupe) "micro coupé" else if (ptt) "appuyer pour parler" else "micro actif"
+        if (texte == affiche) return
+        affiche = texte
+        notifications.notify(1, notification(texte, coupe, ptt))
+    }
+
+    private fun notification(texte: String, coupe: Boolean, ptt: Boolean): Notification {
+        notifications.createNotificationChannel(
+            NotificationChannel("voix", "Connexion en cours", NotificationManager.IMPORTANCE_LOW)
+                .apply { lockscreenVisibility = Notification.VISIBILITY_PUBLIC })
+        val fixe = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        val icone = Icon.createWithResource(this, R.drawable.ic_micro)
+        fun ordre(code: Int, action: String) = PendingIntent.getService(this, code, Intent(this, VoixService::class.java).setAction(action), fixe)
+        // Sans téléphone verrouillé, ParlerActivity renvoie d'elle-même vers l'écran principal.
+        val ouvrir = PendingIntent.getActivity(this, 1, Intent(this, if (ptt && !coupe) ParlerActivity::class.java else MainActivity::class.java), fixe)
+        val b = Notification.Builder(this, "voix").setSmallIcon(R.drawable.ic_micro).setContentTitle("Riftcom").setContentText(texte)
+            .setOngoing(true).setShowWhen(false).setCategory(Notification.CATEGORY_CALL).setVisibility(Notification.VISIBILITY_PUBLIC).setContentIntent(ouvrir)
+        if (Build.VERSION.SDK_INT >= 31) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+        if (ptt && !coupe) {
+            val parler = PendingIntent.getActivity(this, 2, Intent(this, ParlerActivity::class.java).setAction(ParlerActivity.FORCER), fixe)
+            b.addAction(Notification.Action.Builder(icone, "Parler", parler).build())
+        }
+        b.addAction(Notification.Action.Builder(icone, if (coupe) "Activer le micro" else "Couper le micro", ordre(3, MICRO)).build())
+        b.addAction(Notification.Action.Builder(icone, "Quitter", ordre(4, QUITTER)).build())
+        return b.build()
+    }
+
+    private fun terminer(raison: String?) {
+        fin = raison
+        raison?.let(Journal::note)
+        stopSelf()
+    }
+
+    override fun onDestroy() {
+        suivi.arreter()
+        val etaitActif = tourne
+        tourne = false
+        actif = null
+        if (etaitActif) {
+            runCatching { reseaux.unregisterNetworkCallback(surReseau) }
+            runCatching { unregisterReceiver(ecran) }
+            audio.abandonAudioFocusRequest(focus)
+            if (Build.VERSION.SDK_INT >= 31) audio.clearCommunicationDevice()
+            audio.mode = AudioManager.MODE_NORMAL
+            wifi?.release()
+            reveil?.release()
+            Journal.note("Déconnecté")
+        }
+        val aAttendre = fils
+        Moteur.fermeture = thread { aAttendre.forEach { it.join(1000) }; Moteur.quitter() }
+        super.onDestroy()
+    }
+}
