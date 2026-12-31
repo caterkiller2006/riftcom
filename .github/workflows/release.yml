@@ -97,8 +97,8 @@ jobs:
           pattern: linux-*
           path: dist
           merge-multiple: true
-      - name: Empreintes des fichiers, vérifiées par install.sh
-        run: cp deploy/linux/install.sh dist/ && cd dist && sha256sum *.tar.gz install.sh | tee SHA256SUMS
+      - name: Scripts, et empreintes des fichiers vérifiées par install.sh
+        run: cp deploy/linux/install.sh deploy/docker/install-docker.sh dist/ && cd dist && sha256sum *.tar.gz *.sh | tee SHA256SUMS
       - name: Une seule image pour les deux processeurs
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -3,6 +3,13 @@
 Nummerierung: `0.<Meilenstein>.<Korrektur>`. Die Nummer des Netzwerk-**Protokolls** ist unabhängig: Ein Client und ein Server verstehen sich nur, wenn sie übereinstimmt.
 Ändert sich das Protokoll, **aktualisiere zuerst den Server, dann die Clients**. Die vollständige Anleitung steht in der `README`.
 
+## 0.36.1 — Docker-Skript (Protokoll 10, unverändert)
+
+- **Docker-Server**: Ein einziges Skript, `install-docker.sh`, installiert, aktualisiert, stoppt, startet und konfiguriert die Server. Danach heißt es `riftcom-docker`.
+- **Docker Compose** wird jetzt vorausgesetzt. Fehlt es, bietet das Skript die Installation unter Debian, Ubuntu und Mint an.
+- **Server bereits von Hand gestartet**: `riftcom-docker adopt <container>` übernimmt ihn mit seinen Daten.
+- An den Windows-Anwendungen ändert sich nichts.
+
 ## 0.36.0 — Bildausschnitt und angezeigte Rolle (Protokoll 10, unverändert)
 
 - **Bildausschnitt**: Avatar und Serversymbol werden vor dem Senden zugeschnitten, wie das Banner.

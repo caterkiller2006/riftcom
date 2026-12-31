@@ -3,6 +3,7 @@
 !Cargo.toml
 !Cargo.lock
 !crates
+!deploy/docker/install-docker.sh
 **/target
 **/*.key
 **/riftcom_*.json

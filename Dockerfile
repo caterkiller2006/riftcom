@@ -16,6 +16,8 @@ LABEL org.opencontainers.image.title="Riftcom Server" \
       org.opencontainers.image.licenses="MPL-2.0"
 COPY --from=build /src/target/release/riftcom-server /usr/local/bin/riftcom-server
 COPY --from=build --chown=10001:10001 /out/ /
+# Le script de gestion qui va avec cette version : « riftcom-docker update » le reprend d'ici.
+COPY --chmod=0755 deploy/docker/install-docker.sh /riftcom-docker
 ENV PATH=/usr/local/bin RIFTCOM_DATA=/data
 USER 10001:10001
 VOLUME /data

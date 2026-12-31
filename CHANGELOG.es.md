@@ -3,6 +3,13 @@
 Numeración: `0.<hito>.<corrección>`. El número de **protocolo** de red es independiente: un cliente y un servidor solo se entienden si coincide.
 Cuando cambia el protocolo, **actualiza el servidor antes que los clientes**. La guía completa está en `README`.
 
+## 0.36.1 — script para Docker (protocolo 10, sin cambios)
+
+- **Servidor Docker**: un solo script, `install-docker.sh`, instala, actualiza, detiene, inicia y configura los servidores. Después se llama `riftcom-docker`.
+- **Docker Compose** es ahora necesario. Si falta, el script propone instalarlo en Debian, Ubuntu y Mint.
+- **Servidor ya iniciado a mano**: `riftcom-docker adopt <contenedor>` lo retoma con sus datos.
+- Nada cambia en las aplicaciones de Windows.
+
 ## 0.36.0 — encuadre de imágenes y rol mostrado (protocolo 10, sin cambios)
 
 - **Encuadre**: un avatar o el icono de un servidor se encuadra antes de enviarlo, como el banner.

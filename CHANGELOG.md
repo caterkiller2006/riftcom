@@ -3,6 +3,13 @@
 Numérotation : `0.<jalon>.<correctif>`. Le numéro de **protocole** réseau est indépendant : un client et un serveur ne se comprennent que s'il est identique.
 Quand le protocole change, **mets le serveur à jour avant les clients**. Le guide complet est dans `README`.
 
+## 0.36.1 — script Docker (protocole 10, inchangé)
+
+- **Serveur Docker** : un seul script, `install-docker.sh`, installe, met à jour, arrête, démarre et règle les serveurs. Il s'appelle ensuite `riftcom-docker`.
+- **Docker Compose** est maintenant demandé. S'il manque, le script propose de l'installer sur Debian, Ubuntu et Mint.
+- **Serveur déjà lancé à la main** : `riftcom-docker adopt <conteneur>` le reprend avec ses données.
+- Rien ne change dans les applications Windows.
+
 ## 0.36.0 — cadrage des images et rôle affiché (protocole 10, inchangé)
 
 - **Cadrage** : un avatar ou l'icône d'un serveur se cadre avant l'envoi, comme la bannière.

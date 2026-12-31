@@ -1,3 +1,6 @@
+# Le plus simple est le script install-docker.sh ; ce fichier est pour ceux qui gèrent Compose eux-mêmes.
+# The easiest way is the install-docker.sh script; this file is for those who manage Compose themselves.
+#
 # Deux serveurs Riftcom sur la même machine : un port, un mot de passe et des données pour chacun.
 # Two Riftcom servers on the same machine, each with its own port, password and data.
 #

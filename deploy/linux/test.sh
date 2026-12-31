@@ -64,4 +64,62 @@ sleep 2
 is_admin 9990 secret "$p3" id3
 docker rm -f essai >/dev/null
 docker compose --env-file "$here/../docker/.env.example" -f "$here/../docker/compose.yaml" config -q
+
+step "Script Docker : installation"
+# Un registre local tient lieu de ghcr.io : les mises à jour sont de vrais téléchargements.
+registry=localhost:5000/riftcom-server:latest
+docker run -d --name registre -p 5000:5000 registry:2 >/dev/null
+for _ in $(seq 20); do curl -fs localhost:5000/v2/ >/dev/null && break; sleep 0.5; done
+publish() { docker build -q -t "$registry" - >/dev/null && docker push -q "$registry"; } # publish < Dockerfile
+image_of() { docker inspect -f '{{.Image}}' "$1"; }
+echo "FROM $image" | publish
+sudo env RIFTCOM_IMAGE="$registry" RIFTCOM_NAME=un RIFTCOM_PORT=9991 RIFTCOM_PASSWORD='mot de passe "#1" $x' bash "$here/../docker/install-docker.sh" | tee "$work/s1"
+s1="$(print_of "$work/s1")"
+is_admin 9991 'mot de passe "#1" $x' "$s1" ids1 "$(key_of "$work/s1")"
+if docker inspect riftcom-un | grep -q '#1'; then fail "mot de passe visible dans le conteneur"; fi
+[ "$(sudo stat -c '%a' /opt/riftcom/un)" = 700 ] || fail "droits du dossier"
+
+step "Script Docker : reprise d'un conteneur lancé à la main"
+docker run -d --name riftcom -p 9992:9987/udp -e RIFTCOM_PASSWORD='a$b "c"' "$image" >/dev/null
+sleep 2
+docker logs riftcom >"$work/s2" 2>&1
+s2="$(print_of "$work/s2")"
+is_admin 9992 'a$b "c"' "$s2" ids2 "$(key_of "$work/s2")"
+sudo env RIFTCOM_IMAGE="$registry" riftcom-docker adopt riftcom deux
+docker rm riftcom-ancien >/dev/null
+is_admin 9992 'a$b "c"' "$s2" ids2
+
+step "Script Docker : mise à jour"
+before="$(image_of riftcom-un)"
+sudo riftcom-docker update | tee "$work/maj1"
+grep -q "already up to date" "$work/maj1" || fail "mise à jour inutile"
+printf 'FROM %s\nLABEL essai=2\n' "$image" | publish
+sudo riftcom-docker update
+good="$(image_of riftcom-un)"
+[ "$good" != "$before" ] && [ "$(image_of riftcom-deux)" = "$good" ] || fail "ancienne image encore utilisée"
+is_admin 9991 'mot de passe "#1" $x' "$s1" ids1
+is_admin 9992 'a$b "c"' "$s2" ids2
+
+step "Script Docker : version qui ne démarre pas"
+printf 'FROM %s\nENTRYPOINT ["/absent"]\n' "$image" | publish
+if sudo riftcom-docker update; then fail "version cassée acceptée"; fi
+[ "$(image_of riftcom-un)" = "$good" ] && [ "$(image_of riftcom-deux)" = "$good" ] || fail "ancienne version non remise"
+sudo riftcom-docker restart all # l'ancienne version doit resservir, pas celle qui est cassée
+is_admin 9991 'mot de passe "#1" $x' "$s1" ids1
+is_admin 9992 'a$b "c"' "$s2" ids2
+printf 'FROM %s\nLABEL essai=2\n' "$image" | publish
+
+step "Script Docker : réglages et retrait"
+sudo env RIFTCOM_PASSWORD=nouveau riftcom-docker password un
+sudo riftcom-docker port un 9993
+is_admin 9993 nouveau "$s1" ids1
+sudo riftcom-docker stop un
+if "$ctl" 127.0.0.1:9993 --password nouveau --fingerprint "$s1" --identity "$work/ids1" whoami; then fail "serveur encore en marche"; fi
+sudo riftcom-docker start all
+is_admin 9993 nouveau "$s1" ids1
+sudo riftcom-docker key un | grep -q RFC- || fail "clé de privilège"
+sudo riftcom-docker uninstall
+docker volume inspect riftcom-un >/dev/null || fail "les données ont été effacées"
+[ ! -e /usr/local/sbin/riftcom-docker ] || fail "script encore là"
+docker rm -f registre >/dev/null
 step "Tout est bon"

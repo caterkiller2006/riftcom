@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.36.0</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
+<header class="top"><strong>Riftcom 0.36.1</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom is a <strong>free, lightweight, self-hostable</strong> alternative to TeamSpeak 3: voice channels, chat, private messages, whispers, announcements,
 roles and permissions, all encrypted. It is written in Rust and released under the MPL-2.0 licence.</p>
@@ -110,14 +110,29 @@ sudo riftcom-admin log main
 sudo riftcom-admin update         (latest version; the previous one comes back if a server does not restart)
 </code></pre>
 <p>To change the port: <code>/etc/riftcom/&lt;name&gt;.env</code>; the password: <code>/etc/riftcom/&lt;name&gt;.password</code>; then <code>sudo systemctl restart riftcom-server@&lt;name&gt;</code>.</p>
-<p><strong>With Docker</strong> (the example runs two servers, on ports 9987 and 9988):</p>
-<pre><code>curl -fsSLO https://raw.githubusercontent.com/caterkiller2006/riftcom/main/deploy/docker/compose.yaml
-curl -fsSL https://raw.githubusercontent.com/caterkiller2006/riftcom/main/deploy/docker/.env.example -o .env
-nano .env
-docker compose up -d
-docker compose logs
+<p><strong>With Docker</strong>: you need Docker <strong>and its Compose plugin</strong> (<code>docker compose version</code> must answer). If it is missing, the script offers to install it on Debian, Ubuntu and Mint; elsewhere, see <a href="https://docs.docker.com/compose/install/linux/">Docker's page</a>.</p>
+<pre><code>curl -fsSLO https://github.com/caterkiller2006/riftcom/releases/latest/download/install-docker.sh
+sudo bash install-docker.sh
 </code></pre>
-<p>The data is in volumes: an update (<code>docker compose pull</code> then <code>docker compose up -d</code>) does not erase it. New administrator key: <code>docker compose exec sprint riftcom-server token admin</code>. Note: Docker opens its ports itself, without going through the <code>ufw</code> rules.</p>
+<p>The script asks for a name, a port and a password, then shows the <strong>fingerprint</strong> and the single-use <strong>administrator key</strong>. After that:</p>
+<pre><code>sudo riftcom-docker update          (latest version; the previous one comes back if a server does not start)
+sudo riftcom-docker list            (list of servers)
+sudo riftcom-docker stop main       (stop)
+sudo riftcom-docker start main      (start)
+sudo riftcom-docker restart all     (restart all the servers)
+sudo riftcom-docker log main        (follow the log)
+sudo riftcom-docker key main        (new administrator key)
+sudo riftcom-docker password main   (change the password)
+sudo riftcom-docker port main 9990  (change the UDP port)
+sudo riftcom-docker add             (one more server)
+</code></pre>
+<p>The settings are in <code>/opt/riftcom/&lt;name&gt;</code>, and the data is in a Docker volume that neither an update nor a removal erases.</p>
+<p><strong>Server already started by hand</strong> with <code>docker run</code>: <code>sudo riftcom-docker adopt &lt;container&gt;</code> takes it over with its data, port and password.</p>
+<p><strong>Without the script</strong>: start from <a href="https://github.com/caterkiller2006/riftcom/blob/main/deploy/docker/compose.yaml"><code>compose.yaml</code></a> and its <a href="https://github.com/caterkiller2006/riftcom/blob/main/deploy/docker/.env.example"><code>.env.example</code></a>. To update, in their folder:</p>
+<pre><code>docker compose pull
+docker compose up -d
+</code></pre>
+<p>Note: Docker opens its ports itself, without going through the <code>ufw</code> rules.</p>
 <p><strong>Settings</strong> through variables: <code>RIFTCOM_PORT</code>, <code>RIFTCOM_PASSWORD</code> or <code>RIFTCOM_PASSWORD_FILE</code> (file containing the password), <code>RIFTCOM_NO_PASSWORD=1</code> (open server), <code>RIFTCOM_LOG_CHAT=1</code>, <code>RIFTCOM_DATA</code> (data folder).</p>
 <p><strong>Moving from Windows</strong>: install the Linux server, stop both, then copy the <code>riftcom_*</code> files from the Windows data folder into the Linux one, replacing its own. The server keeps its fingerprint, channels, roles and bans. With systemd, then give the files back to the server's account: <code>sudo chown -R riftcom:riftcom /var/lib/riftcom/&lt;name&gt;</code>. Do not leave both running with the same key.</p>
 <h3 id="several-servers-on-the-same-computer">Several servers on the same computer</h3>

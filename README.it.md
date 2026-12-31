@@ -112,15 +112,34 @@ Lo script chiede un nome, una porta e una password, poi mostra l'**impronta** de
 
 Cambiare la porta: `/etc/riftcom/<nome>.env`; la password: `/etc/riftcom/<nome>.password`; poi `sudo systemctl restart riftcom-server@<nome>`.
 
-**Con Docker** (l'esempio avvia due server, sulle porte 9987 e 9988):
+**Con Docker**: servono Docker **e il suo modulo Compose** (`docker compose version` deve rispondere). Se manca, lo script propone di installarlo su Debian, Ubuntu e Mint; altrove, vedi [la pagina di Docker](https://docs.docker.com/compose/install/linux/).
 
-    curl -fsSLO https://raw.githubusercontent.com/caterkiller2006/riftcom/main/deploy/docker/compose.yaml
-    curl -fsSL https://raw.githubusercontent.com/caterkiller2006/riftcom/main/deploy/docker/.env.example -o .env
-    nano .env
+    curl -fsSLO https://github.com/caterkiller2006/riftcom/releases/latest/download/install-docker.sh
+    sudo bash install-docker.sh
+
+Lo script chiede un nome, una porta e una password, poi mostra l'**impronta digitale** e la **chiave di amministratore** monouso. In seguito:
+
+    sudo riftcom-docker update                (ultima versione; torna la precedente se un server non si avvia)
+    sudo riftcom-docker list                  (elenco dei server)
+    sudo riftcom-docker stop principale       (fermare)
+    sudo riftcom-docker start principale      (avviare)
+    sudo riftcom-docker restart all           (riavviare tutti i server)
+    sudo riftcom-docker log principale        (seguire il registro)
+    sudo riftcom-docker key principale        (nuova chiave di amministratore)
+    sudo riftcom-docker password principale   (cambiare la password)
+    sudo riftcom-docker port principale 9990  (cambiare la porta UDP)
+    sudo riftcom-docker add                   (un server in più)
+
+Le impostazioni sono in `/opt/riftcom/<nome>` e i dati in un volume Docker che né un aggiornamento né una rimozione cancellano.
+
+**Server già avviato a mano** con `docker run`: `sudo riftcom-docker adopt <contenitore>` lo riprende con i suoi dati, la sua porta e la sua password.
+
+**Senza lo script**: parti da [`compose.yaml`](https://github.com/caterkiller2006/riftcom/blob/main/deploy/docker/compose.yaml) e dal suo [`.env.example`](https://github.com/caterkiller2006/riftcom/blob/main/deploy/docker/.env.example). Per aggiornare, nella loro cartella:
+
+    docker compose pull
     docker compose up -d
-    docker compose logs
 
-I dati sono in volumi: un aggiornamento (`docker compose pull` e poi `docker compose up -d`) non li cancella. Nuova chiave di amministratore: `docker compose exec sprint riftcom-server token admin`. Attenzione: Docker apre da solo le sue porte, senza passare dalle regole di `ufw`.
+Attenzione: Docker apre da solo le sue porte, senza passare dalle regole di `ufw`.
 
 **Impostazioni** tramite variabili: `RIFTCOM_PORT`, `RIFTCOM_PASSWORD` o `RIFTCOM_PASSWORD_FILE` (file che contiene la password), `RIFTCOM_NO_PASSWORD=1` (server aperto), `RIFTCOM_LOG_CHAT=1`, `RIFTCOM_DATA` (cartella dei dati).
 

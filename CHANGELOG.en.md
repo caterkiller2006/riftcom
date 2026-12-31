@@ -3,6 +3,13 @@
 Numbering: `0.<milestone>.<fix>`. The network **protocol** number is independent: a client and a server only understand each other if it is identical.
 When the protocol changes, **update the server before the clients**. The full guide is in `README`.
 
+## 0.36.1 — Docker script (protocol 10, unchanged)
+
+- **Docker server**: a single script, `install-docker.sh`, installs, updates, stops, starts and configures the servers. It is then called `riftcom-docker`.
+- **Docker Compose** is now required. If it is missing, the script offers to install it on Debian, Ubuntu and Mint.
+- **Server already started by hand**: `riftcom-docker adopt <container>` takes it over with its data.
+- Nothing changes in the Windows applications.
+
 ## 0.36.0 — image framing and displayed role (protocol 10, unchanged)
 
 - **Framing**: an avatar or a server icon can be framed before it is sent, like the banner.

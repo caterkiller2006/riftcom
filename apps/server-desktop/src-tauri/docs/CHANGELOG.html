@@ -20,10 +20,17 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.36.0</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
+<header class="top"><strong>Riftcom 0.36.1</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
 <h1 id="journal-des-changements">Journal des changements</h1>
 <p>Numérotation : <code>0.&lt;jalon&gt;.&lt;correctif&gt;</code>. Le numéro de <strong>protocole</strong> réseau est indépendant : un client et un serveur ne se comprennent que s'il est identique.
 Quand le protocole change, <strong>mets le serveur à jour avant les clients</strong>. Le guide complet est dans <code>README</code>.</p>
+<h2 id="0361--script-docker-protocole-10-inchangé">0.36.1 — script Docker (protocole 10, inchangé)</h2>
+<ul>
+<li><strong>Serveur Docker</strong> : un seul script, <code>install-docker.sh</code>, installe, met à jour, arrête, démarre et règle les serveurs. Il s'appelle ensuite <code>riftcom-docker</code>.</li>
+<li><strong>Docker Compose</strong> est maintenant demandé. S'il manque, le script propose de l'installer sur Debian, Ubuntu et Mint.</li>
+<li><strong>Serveur déjà lancé à la main</strong> : <code>riftcom-docker adopt &lt;conteneur&gt;</code> le reprend avec ses données.</li>
+<li>Rien ne change dans les applications Windows.</li>
+</ul>
 <h2 id="0360--cadrage-des-images-et-rôle-affiché-protocole-10-inchangé">0.36.0 — cadrage des images et rôle affiché (protocole 10, inchangé)</h2>
 <ul>
 <li><strong>Cadrage</strong> : un avatar ou l'icône d'un serveur se cadre avant l'envoi, comme la bannière.</li>

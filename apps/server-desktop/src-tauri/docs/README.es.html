@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.36.0</strong> &nbsp;·&nbsp; <a href="README.es.html">Guía (README)</a><a href="CHANGELOG.es.html">Historial de cambios</a></header>
+<header class="top"><strong>Riftcom 0.36.1</strong> &nbsp;·&nbsp; <a href="README.es.html">Guía (README)</a><a href="CHANGELOG.es.html">Historial de cambios</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom es una alternativa <strong>gratuita, ligera y autoalojable</strong> a TeamSpeak 3: canales de voz, chat, mensajes privados, susurros, anuncios,
 roles y permisos, todo cifrado. Está escrito en Rust y se distribuye bajo la licencia MPL-2.0.</p>
@@ -110,14 +110,29 @@ sudo riftcom-admin log principal
 sudo riftcom-admin update         (última versión; vuelve la anterior si un servidor no arranca)
 </code></pre>
 <p>Cambiar el puerto: <code>/etc/riftcom/&lt;nombre&gt;.env</code>; la contraseña: <code>/etc/riftcom/&lt;nombre&gt;.password</code>; después, <code>sudo systemctl restart riftcom-server@&lt;nombre&gt;</code>.</p>
-<p><strong>Con Docker</strong> (el ejemplo inicia dos servidores, en los puertos 9987 y 9988):</p>
-<pre><code>curl -fsSLO https://raw.githubusercontent.com/caterkiller2006/riftcom/main/deploy/docker/compose.yaml
-curl -fsSL https://raw.githubusercontent.com/caterkiller2006/riftcom/main/deploy/docker/.env.example -o .env
-nano .env
-docker compose up -d
-docker compose logs
+<p><strong>Con Docker</strong>: hacen falta Docker <strong>y su módulo Compose</strong> (<code>docker compose version</code> debe responder). Si falta, el script propone instalarlo en Debian, Ubuntu y Mint; en otros sistemas, consulta <a href="https://docs.docker.com/compose/install/linux/">la página de Docker</a>.</p>
+<pre><code>curl -fsSLO https://github.com/caterkiller2006/riftcom/releases/latest/download/install-docker.sh
+sudo bash install-docker.sh
 </code></pre>
-<p>Los datos están en volúmenes: una actualización (<code>docker compose pull</code> y después <code>docker compose up -d</code>) no los borra. Nueva clave de administrador: <code>docker compose exec sprint riftcom-server token admin</code>. Atención: Docker abre sus puertos por sí mismo, sin pasar por las reglas de <code>ufw</code>.</p>
+<p>El script pide un nombre, un puerto y una contraseña, y después muestra la <strong>huella digital</strong> y la <strong>clave de administrador</strong> de un solo uso. A continuación:</p>
+<pre><code>sudo riftcom-docker update               (última versión; vuelve la anterior si un servidor no arranca)
+sudo riftcom-docker list                 (lista de servidores)
+sudo riftcom-docker stop principal       (detener)
+sudo riftcom-docker start principal      (iniciar)
+sudo riftcom-docker restart all          (reiniciar todos los servidores)
+sudo riftcom-docker log principal        (seguir el registro)
+sudo riftcom-docker key principal        (nueva clave de administrador)
+sudo riftcom-docker password principal   (cambiar la contraseña)
+sudo riftcom-docker port principal 9990  (cambiar el puerto UDP)
+sudo riftcom-docker add                  (un servidor más)
+</code></pre>
+<p>Los ajustes están en <code>/opt/riftcom/&lt;nombre&gt;</code> y los datos en un volumen de Docker que ni una actualización ni una retirada borran.</p>
+<p><strong>Servidor ya iniciado a mano</strong> con <code>docker run</code>: <code>sudo riftcom-docker adopt &lt;contenedor&gt;</code> lo retoma con sus datos, su puerto y su contraseña.</p>
+<p><strong>Sin el script</strong>: parte de <a href="https://github.com/caterkiller2006/riftcom/blob/main/deploy/docker/compose.yaml"><code>compose.yaml</code></a> y de su <a href="https://github.com/caterkiller2006/riftcom/blob/main/deploy/docker/.env.example"><code>.env.example</code></a>. Para actualizar, en su carpeta:</p>
+<pre><code>docker compose pull
+docker compose up -d
+</code></pre>
+<p>Atención: Docker abre sus puertos por sí mismo, sin pasar por las reglas de <code>ufw</code>.</p>
 <p><strong>Ajustes</strong> mediante variables: <code>RIFTCOM_PORT</code>, <code>RIFTCOM_PASSWORD</code> o <code>RIFTCOM_PASSWORD_FILE</code> (archivo que contiene la contraseña), <code>RIFTCOM_NO_PASSWORD=1</code> (servidor abierto), <code>RIFTCOM_LOG_CHAT=1</code>, <code>RIFTCOM_DATA</code> (carpeta de datos).</p>
 <p><strong>Venir de Windows</strong>: instala el servidor Linux, detén los dos y copia los archivos <code>riftcom_*</code> de la carpeta de datos de Windows en la de Linux, reemplazando los suyos. El servidor conserva su huella, sus canales, sus roles y sus vetados. Con systemd, devuelve después los archivos a la cuenta del servidor: <code>sudo chown -R riftcom:riftcom /var/lib/riftcom/&lt;nombre&gt;</code>. No dejes los dos en marcha con la misma clave.</p>
 <h3 id="varios-servidores-en-el-mismo-ordenador">Varios servidores en el mismo ordenador</h3>
