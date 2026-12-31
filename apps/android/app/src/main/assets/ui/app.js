@@ -346,6 +346,12 @@ function updateRow() {
     : `<button class="row maj" data-a="update"><span class="g"><b>Mise à jour disponible</b><small>Version ${esc(m.version)}</small></span></button>`;
 }
 
+// La qualité en Bluetooth ne se choisit pas ici : elle dépend du téléphone et du casque.
+const LE_AUDIO = {
+  oui: 'Ce téléphone gère Bluetooth LE Audio. Avec un casque qui le gère aussi, le son est meilleur et le micro du casque reste utilisé.',
+  non: 'Ce téléphone ne gère pas Bluetooth LE Audio : le son reste celui d\'un appel, pour garder le micro du casque.',
+  '': 'Active le Bluetooth pour savoir si ce téléphone gère LE Audio, qui améliore le son en gardant le micro du casque.',
+};
 const THEMES = [['auto', 'Système'], ['sombre', 'Sombre'], ['clair', 'Clair']];
 function drawSettings() {
   const r = get('reglages'), mine = call('monAvatar'), m = get('maj');
@@ -354,7 +360,8 @@ function drawSettings() {
   $('main').innerHTML = updateRow() + `<h2>Mon avatar</h2><button class="row" data-a="avatar"><span class="av" style="width:44px;height:44px;background:var(--strong)">${mine ? `<img src="${esc(mine)}" alt="">` : icon('person', 24)}</span><span class="g"><b>${mine ? 'Changer d\'avatar' : 'Choisir un avatar'}</b><small>Visible par tout le monde sur le serveur</small></span></button>`
     + `<h2>Parler</h2><div class="seg">${[[false, 'Détection de voix'], [true, 'Maintenir pour parler']].map(([v, t]) => `<button data-a="ptt" data-v="${v}" class="${r.maintenir === v ? 'on' : ''}" aria-pressed="${r.maintenir === v}">${t}</button>`).join('')}</div>`
     + toggle('bruit', 'Réduction de bruit', 'Atténue ventilateur, clavier et circulation')
-    + '<h2>Écouter</h2>' + toggle('fidele', 'Son haute qualité', 'Comme pour la musique, surtout utile en Bluetooth. Le micro est alors celui du téléphone. Sur haut-parleur, les autres peuvent s\'entendre en écho.')
+    + '<h2>Écouter</h2>' + toggle('fidele', 'Son haute qualité', 'Haut-parleur et casque filaire. Sur haut-parleur, les autres peuvent s\'entendre en écho.')
+    + `<div class="row"><span class="g"><b>Casque Bluetooth</b><small>${LE_AUDIO[r.leAudio]}</small></span></div>`
     + `<h2>Apparence</h2><div class="seg">${THEMES.map(([v, t]) => `<button data-a="theme" data-v="${v}" class="${r.theme === v ? 'on' : ''}" aria-pressed="${r.theme === v}">${t}</button>`).join('')}</div>`
     + toggle('banniere', 'Bannière du serveur', 'En haut de la liste des salons')
     + `<button class="row" data-a="langs"><span class="g"><b>Langue</b><small>${langName(r.langue)}</small></span></button>`

@@ -4,7 +4,9 @@ La numérotation est propre à Android. Le **protocole** réseau, lui, est commu
 
 ## 0.3.0 — son haute qualité, cadrage de l'avatar (protocole 10)
 
-- **Son haute qualité**, à activer dans les réglages : les voix et les sons passent par la voie de la musique au lieu de celle d'un appel. La différence s'entend surtout avec un casque Bluetooth. Le micro utilisé est alors celui du téléphone (ou celui d'un casque filaire). Sur haut-parleur, les autres peuvent s'entendre en écho : dans ce cas, désactive-le.
+- **Son haute qualité**, à activer dans les réglages, pour le haut-parleur et les casques filaires : les voix et les sons passent par la voie de la musique au lieu de celle d'un appel. Sur haut-parleur, les autres peuvent s'entendre en écho : dans ce cas, désactive-le.
+- **Casque Bluetooth** : son micro reste toujours utilisé, donc le son est celui d'un appel, sauf si le téléphone et le casque gèrent tous deux Bluetooth LE Audio. Les réglages indiquent si le téléphone le gère.
+- **Casque branché ou connecté en cours de conversation** : le son y passe tout seul, et revient au téléphone quand on le retire.
 - **Avatar** : on choisit la partie à montrer avec un ou deux doigts, ou l'image entière.
 - **Réglages** en bas de l'écran dès l'ouverture, comme après la connexion.
 - **Rôle affiché** : le même que sur PC quand plusieurs rôles ont la même priorité (avec un serveur 0.36.0).

@@ -3,6 +3,8 @@ package org.riftcom.client
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothStatusCodes
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -55,6 +57,7 @@ class MainActivity : Activity() {
         serveurs = Serveurs(this)
         if (VoixService.actif == null) VoixService.fidele = serveurs.fidele
         volumeControlStream = VoixService.volume
+        VoixService.voieChange = { volumeControlStream = VoixService.volume }
         page = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.allowFileAccess = false
@@ -145,6 +148,17 @@ class MainActivity : Activity() {
         override fun onPageFinished(v: WebView, url: String) { prete = true; if (visible) js("visible(true)"); ouvrirConversation(); proposerCadrage() }
         // Android peut fermer le moteur d'affichage pour libérer de la mémoire : la voix continue, on refait seulement l'écran.
         override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean { prete = false; recreate(); return true }
+    }
+
+    /** Le téléphone gère-t-il Bluetooth LE Audio ? « oui », « non », ou vide si le Bluetooth est coupé : Android ne répond pas. */
+    private fun leAudio(): String {
+        if (Build.VERSION.SDK_INT < 33) return "non"
+        val b = getSystemService(BluetoothManager::class.java)?.adapter ?: return "non"
+        return when (runCatching { b.isLeAudioSupported }.getOrNull()) {
+            BluetoothStatusCodes.FEATURE_SUPPORTED -> "oui"
+            BluetoothStatusCodes.FEATURE_NOT_SUPPORTED -> "non"
+            else -> ""
+        }
     }
 
     private fun js(code: String) { if (prete) page.evaluateJavascript(code, null) }
@@ -289,14 +303,13 @@ class MainActivity : Activity() {
         @JavascriptInterface fun reglages(): String = JSONObject().put("maintenir", this@MainActivity.serveurs.maintenir)
             .put("bruit", this@MainActivity.serveurs.bruit).put("theme", this@MainActivity.serveurs.theme).put("clair", clair())
             .put("langue", this@MainActivity.serveurs.langue).put("banniere", this@MainActivity.serveurs.banniere)
-            .put("fidele", this@MainActivity.serveurs.fidele).put("version", packageManager.getPackageInfo(packageName, 0).versionName).toString()
+            .put("fidele", this@MainActivity.serveurs.fidele).put("leAudio", leAudio()).put("version", packageManager.getPackageInfo(packageName, 0).versionName).toString()
         @JavascriptInterface fun modeMaintenir(oui: Boolean) { this@MainActivity.serveurs.maintenir = oui; Moteur.modeMaintenir(oui) }
         @JavascriptInterface fun reductionBruit(oui: Boolean) { this@MainActivity.serveurs.bruit = oui; Moteur.reductionBruit(oui) }
         @JavascriptInterface fun sonFidele(oui: Boolean) {
             this@MainActivity.serveurs.fidele = oui
             runOnUiThread {
                 VoixService.actif?.changerFidelite(oui) ?: run { VoixService.fidele = oui }
-                volumeControlStream = VoixService.volume
             }
         }
         @JavascriptInterface fun sorties(): String {
