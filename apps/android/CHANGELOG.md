@@ -2,6 +2,13 @@
 
 La numérotation est propre à Android. Le **protocole** réseau, lui, est commun : le téléphone et le serveur ne se comprennent que s'il est identique.
 
+## 0.3.0 — son haute qualité, cadrage de l'avatar (protocole 10)
+
+- **Son haute qualité**, à activer dans les réglages : les voix et les sons passent par la voie de la musique au lieu de celle d'un appel. La différence s'entend surtout avec un casque Bluetooth. Le micro utilisé est alors celui du téléphone (ou celui d'un casque filaire). Sur haut-parleur, les autres peuvent s'entendre en écho : dans ce cas, désactive-le.
+- **Avatar** : on choisit la partie à montrer avec un ou deux doigts, ou l'image entière.
+- **Réglages** en bas de l'écran dès l'ouverture, comme après la connexion.
+- **Rôle affiché** : le même que sur PC quand plusieurs rôles ont la même priorité (avec un serveur 0.36.0).
+
 ## 0.2.2 — nouvelles versions annoncées plus tôt (protocole 10)
 
 - **Nouvelle version** cherchée à chaque ouverture de l'application, une fois par heure au plus. Avant, l'annonce pouvait attendre le lendemain.

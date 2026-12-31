@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.35.0</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
+<header class="top"><strong>Riftcom 0.36.0</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom is a <strong>free, lightweight, self-hostable</strong> alternative to TeamSpeak 3: voice channels, chat, private messages, whispers, announcements,
 roles and permissions, all encrypted. It is written in Rust and released under the MPL-2.0 licence.</p>
@@ -170,7 +170,7 @@ If someone <strong>mutes you on their side</strong>, you are told (icon and mess
   the server's password or identity has changed. The yellow banner's "Cancel" button gives up.</li>
 </ul>
 <h3 id="nickname-avatar-and-identity">Nickname, avatar and identity</h3>
-<p>Click your name (bottom) to <strong>change nickname</strong>, and "Change avatar" in the inspector to pick one (PNG, JPEG or WebP, automatically cropped and reduced). The avatar is kept <strong>in the server's memory only</strong>
+<p>Click your name (bottom) to <strong>change nickname</strong>, and "Change avatar" in the inspector to pick one (PNG, JPEG or WebP) and frame it. You can also choose it in Settings, even when not connected. The avatar is kept <strong>in the server's memory only</strong>
 and disappears when you leave. The nickname typed on the connect screen takes priority at each connection, unless an administrator imposed one on you.</p>
 <p>Your <strong>identity</strong> is a key created at first launch: <code>identity.key</code>. It carries your roles and proves who you are: <strong>back it up, never share it</strong>, and copy it to change computer.
 Roles, bans and imposed nicknames are attached to it: changing nickname, address or PC without it bypasses nothing.</p>
@@ -279,6 +279,7 @@ permissions you hold yourself. The server decides everything: the interface only
   or, once the role is assigned, from the inspector or a right-click. A key (<code>RFC-…</code>) is single-use and shown only once.</li>
 <li><strong>Giving yourself roles</strong>: an administrator can give themselves roles of lower priority (drivers, team A…) and remove them, which lets them use those roles in whisper lists. They can neither remove their own administrator role,
   nor remove a role from another administrator (adding one is fine).</li>
+<li><strong>Displayed role</strong>: next to a nickname, it is the role with the highest priority. If tied, the one granting the most permissions, then the first in alphabetical order.</li>
 <li><strong>Name and colour of the administrator role</strong>: an administrator with all permissions can rename and recolour <strong>any</strong> role, including their own ("Admiral", "Big boss"…). Its priority and rights stay frozen.</li>
 <li><strong>Readable colours</strong>: if a role's colour is too close to the theme's background (almost black on dark, pastel on light), the <strong>text</strong> of its name is lightened or darkened automatically; the dot keeps the true colour.</li>
 <li>There is always at least one role with all rights. Deleting a role removes it immediately from those who had it, and a role still reserved by a channel cannot be deleted.</li>

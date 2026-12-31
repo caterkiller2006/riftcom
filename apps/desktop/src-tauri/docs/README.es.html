@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.35.0</strong> &nbsp;·&nbsp; <a href="README.es.html">Guía (README)</a><a href="CHANGELOG.es.html">Historial de cambios</a></header>
+<header class="top"><strong>Riftcom 0.36.0</strong> &nbsp;·&nbsp; <a href="README.es.html">Guía (README)</a><a href="CHANGELOG.es.html">Historial de cambios</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom es una alternativa <strong>gratuita, ligera y autoalojable</strong> a TeamSpeak 3: canales de voz, chat, mensajes privados, susurros, anuncios,
 roles y permisos, todo cifrado. Está escrito en Rust y se distribuye bajo la licencia MPL-2.0.</p>
@@ -170,7 +170,7 @@ Si alguien <strong>te silencia en su equipo</strong>, se te avisa (icono y mensa
   la contraseña o la identidad del servidor han cambiado. El botón «Cancelar» del aviso amarillo abandona el intento.</li>
 </ul>
 <h3 id="apodo-avatar-e-identidad">Apodo, avatar e identidad</h3>
-<p>Haz clic en tu nombre (abajo) para <strong>cambiar de apodo</strong>, y en «Cambiar el avatar» del inspector para elegir uno (PNG, JPEG o WebP, recortado y reducido automáticamente). El avatar se guarda <strong>solo en la memoria del servidor</strong>
+<p>Haz clic en tu nombre (abajo) para <strong>cambiar de apodo</strong>, y en «Cambiar el avatar» del inspector para elegir uno (PNG, JPEG o WebP) y encuadrarlo. También se elige en los Ajustes, incluso sin estar conectado. El avatar se guarda <strong>solo en la memoria del servidor</strong>
 y desaparece cuando te vas. El apodo escrito en la pantalla de conexión tiene prioridad en cada conexión, salvo que un administrador te haya impuesto uno.</p>
 <p>Tu <strong>identidad</strong> es una clave creada en el primer inicio: <code>identity.key</code>. Lleva tus roles y demuestra quién eres: <strong>haz una copia de seguridad y no la compartas nunca</strong>, y cópiala para cambiar de ordenador.
 Los roles, los vetos y los apodos impuestos están ligados a ella: cambiar de apodo, de dirección o de PC sin ella no esquiva nada.</p>
@@ -279,6 +279,7 @@ permisos que tú mismo tengas. El servidor lo decide todo: la interfaz solo le e
   o, una vez asignado el rol, desde el inspector o con un clic derecho. Una clave (<code>RFC-…</code>) es de un solo uso y se muestra una única vez.</li>
 <li><strong>Darte roles a ti mismo</strong>: un administrador puede darse roles de menor prioridad (pilotos, equipo A…) y quitárselos, lo que le permite usar esos roles en las listas de susurro. No puede quitarse su propio rol de administrador
   ni quitar un rol a otro administrador (añadirlo sí).</li>
+<li><strong>Rol mostrado</strong>: junto a un apodo aparece el rol de mayor prioridad. En caso de empate, el que da más permisos y, después, el primero por orden alfabético.</li>
 <li><strong>Nombre y color del rol de administrador</strong>: un administrador con todos los permisos puede renombrar y cambiar el color de <strong>cualquier</strong> rol, incluido el suyo («Almirante», «Jefazo»…). Su prioridad y sus derechos quedan congelados.</li>
 <li><strong>Colores legibles</strong>: si el color de un rol es demasiado parecido al fondo del tema (casi negro sobre oscuro, pastel sobre claro), el <strong>texto</strong> de su nombre se aclara o se oscurece automáticamente; el punto conserva el color real.</li>
 <li>Siempre hay al menos un rol con todos los derechos. Eliminar un rol lo quita al instante a quienes lo tenían, y un rol que aún esté reservado por un canal no se puede eliminar.</li>

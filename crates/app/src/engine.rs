@@ -205,6 +205,11 @@ struct Tab {
     thread: Mutex<Option<JoinHandle<()>>>,
 }
 
+fn data_url(image: &[u8]) -> Option<String> {
+    let mime = riftcom_protocol::sniff_image(image)?;
+    Some(format!("data:{mime};base64,{}", crate::b64::encode(image)))
+}
+
 impl Engine {
     /// `emit` reçoit chaque événement avec le numéro de l'onglet concerné.
     pub fn start(cfg: EngineConfig, emit: impl Fn(usize, UiEvent) + Send + Sync + 'static) -> Engine {
@@ -684,8 +689,12 @@ impl Engine {
         let hash = crate::avatars::hex_to_hash(hash_hex)?;
         let dir = &self.shared.cfg.config_dir;
         let data = crate::avatars::load_cached(dir, &hash).or_else(|| crate::servers::load(dir, &hash))?;
-        let mime = riftcom_protocol::sniff_image(&data)?;
-        Some(format!("data:{mime};base64,{}", crate::b64::encode(&data)))
+        data_url(&data)
+    }
+
+    /// Mon avatar, tel qu'il est gardé sur cet ordinateur : visible même sans être connecté.
+    pub fn own_avatar(&self) -> Option<String> {
+        data_url(&crate::avatars::load_own(&self.shared.cfg.config_dir)?)
     }
 
     /// Réduit au silence ou rétablit : `kind` = « user » (session), « channel » (numéro) ou « group » (nom interne).

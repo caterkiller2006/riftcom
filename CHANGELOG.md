@@ -3,6 +3,13 @@
 Numérotation : `0.<jalon>.<correctif>`. Le numéro de **protocole** réseau est indépendant : un client et un serveur ne se comprennent que s'il est identique.
 Quand le protocole change, **mets le serveur à jour avant les clients**. Le guide complet est dans `README`.
 
+## 0.36.0 — cadrage des images et rôle affiché (protocole 10, inchangé)
+
+- **Cadrage** : un avatar ou l'icône d'un serveur se cadre avant l'envoi, comme la bannière.
+- **Image entière** : pour un avatar, une icône ou une bannière, on peut réduire l'image jusqu'à la voir en entier. Le vide est rempli par l'image elle-même, floutée.
+- **Avatar dans les Réglages** : on le choisit sans être connecté.
+- **Rôle affiché** : quand plusieurs rôles ont la même priorité, celui qui donne le plus de permissions s'affiche, puis le premier par ordre alphabétique. Il ne dépend plus de l'ordre d'attribution. **Le serveur doit être à jour.**
+
 ## 0.35.0 — sons longs au soundboard (protocole 10, inchangé)
 
 - **Nouvelle permission** `long_sounds` (*Sons longs*) : les rôles qui l'ont envoient des sons de 5 minutes au plus, par exemple un hymne avant une course. Sans elle, la limite reste de 30 secondes. Les rôles qui ont tous les droits l'ont déjà.

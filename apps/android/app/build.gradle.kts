@@ -1,7 +1,7 @@
 plugins { id("com.android.application") version "9.5.3" }
 
 // Seul endroit où la version Android est écrite (lue aussi par le script et l'automate de publication).
-val versionAndroid = "0.2.2"
+val versionAndroid = "0.3.0"
 
 android {
     namespace = "org.riftcom.client"

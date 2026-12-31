@@ -244,7 +244,7 @@
     // Tout ce qui est ouvert vise l'ancien onglet : le fermer évite d'agir sur le mauvais serveur.
     closeCtx();
     for (const id of ['modal-chan', 'modal-role', 'modal-move', 'modal-prompt', 'modal-password', 'modal-welcome']) $(id).classList.add('hidden');
-    endCrop(null);
+    endCrop(false);
     S.prompt = S.pendingChannel = S.chanEdit = S.roleEdit = null;
     S.moveTargets = [];
     const out = { draft: $('chat-input').value, unread: false };
@@ -1181,6 +1181,7 @@
     $('set-show-banner').checked = S.settings.show_banner !== false;
     $('set-update-result').textContent = '';
     fillLanguages();
+    renderOwnAvatar();
     fillSounds();
     await loadUserThemes();
     fillThemes();
@@ -2174,88 +2175,57 @@
     });
   }
 
-  // Recadre l'image au carré, la réduit à 256 px au plus et la recompresse jusqu'à passer sous 48 Ko. Renvoie du base64.
-  async function compressAvatar(file) {
-    const bmp = await createImageBitmap(file);
-    const side = Math.min(bmp.width, bmp.height);
-    return compress(bmp, [(bmp.width - side) / 2, (bmp.height - side) / 2, side, side], [256, 192, 128, 96].map((s) => [s, s]), AVATAR_MAX);
-  }
-  /** Bannière d'un serveur : la partie 5:1 choisie dans la fenêtre de cadrage, 1200 × 240 et 96 Ko au plus. null si on annule. */
-  async function compressBanner(file) {
+  /** Ouvre la fenêtre de cadrage, puis réduit la partie choisie jusqu'à `max` octets. Renvoie du base64, null si on annule. */
+  async function cropped(file, { title, shape, ratio, widths, max }) {
     const bmp = await createImageBitmap(file);
     try {
-      const from = await new Promise((done) => {
-        endCrop(null);
-        S.crop = { bmp, done, x: bmp.width / 2, y: bmp.height / 2 };
-        $('crop-zoom').value = 100;
-        show('modal-crop');
-        drawCrop();
-        $('crop-view').focus();
-      });
-      if (!from) return null;
-      // Une petite image est agrandie à 600 px : la bannière garde la même place à l'écran.
-      const best = Math.round(Math.min(1200, Math.max(600, from[2])));
-      const sizes = [best, 1000, 800, 600, 400].filter((w, i) => !i || w < best).map((w) => [w, Math.round(w / 5)]);
-      return await compress(bmp, from, sizes, 96 * 1024);
+      endCrop(false);
+      const view = $('crop-view');
+      $('crop-title').textContent = title;
+      view.className = `border border-border-strong ${shape}`;
+      view.width = ratio === 1 ? 480 : 1200;
+      view.height = view.width / ratio;
+      show('modal-crop');
+      const crop = window.RiftcomCrop(view, $('crop-zoom'), bmp, ratio);
+      const ok = await new Promise((done) => { S.crop = { ...crop, done }; view.focus(); });
+      return ok ? await crop.save(widths(crop.width()), max) : null;
     } finally { bmp.close(); }
   }
-  /** Partie visible dans le cadre : [x, y, largeur, hauteur] en pixels de l'image, toujours entièrement dans l'image. */
-  function cropRect() {
-    const c = S.crop, { width, height } = c.bmp;
-    const w = Math.min(width, height * 5) * 100 / Number($('crop-zoom').value), h = w / 5;
-    c.x = Math.min(width - w / 2, Math.max(w / 2, c.x));
-    c.y = Math.min(height - h / 2, Math.max(h / 2, c.y));
-    return [c.x - w / 2, c.y - h / 2, w, h];
-  }
-  function drawCrop() {
-    if (!S.crop) return;
-    const v = $('crop-view'), g = v.getContext('2d');
-    g.imageSmoothingQuality = 'high';
-    g.clearRect(0, 0, v.width, v.height);
-    g.drawImage(S.crop.bmp, ...cropRect(), 0, 0, v.width, v.height);
-  }
-  /** Déplace l'image de tant de pixels d'écran, comme si on la tirait. */
-  function moveCrop(dx, dy) {
-    if (!S.crop) return;
-    const k = cropRect()[2] / $('crop-view').clientWidth;
-    S.crop.x -= dx * k; S.crop.y -= dy * k;
-    drawCrop();
-  }
-  function endCrop(rect) {
+  const SQUARE = { ratio: 1, widths: () => [256, 192, 128, 96], max: AVATAR_MAX };
+  const cropAvatar = (file) => cropped(file, { ...SQUARE, title: 'Cadrer l\'avatar', shape: 'crop-round' });
+  const cropIcon = (file) => cropped(file, { ...SQUARE, title: 'Cadrer l\'icône', shape: 'crop-square' });
+  const cropBanner = (file) => cropped(file, {
+    title: 'Cadrer la bannière', shape: 'rounded-lg', ratio: 5, max: 96 * 1024,
+    widths: (shown) => { // une petite image est agrandie à 600 px : la bannière garde la même place à l'écran
+      const best = Math.round(Math.min(1200, Math.max(600, shown)));
+      return [best, 1000, 800, 600, 400].filter((w, i) => !i || w < best);
+    },
+  });
+  function endCrop(ok) {
     hide('modal-crop');
     const c = S.crop;
     S.crop = null;
-    if (c) c.done(rect);
-  }
-  /** Dessine cette partie de l'image dans la plus grande des tailles proposées qui passe sous `max` octets. */
-  async function compress(bmp, from, sizes, max) {
-    for (const [w, h] of sizes) {
-      const c = document.createElement('canvas');
-      c.width = w; c.height = h;
-      c.getContext('2d').drawImage(bmp, ...from, 0, 0, w, h);
-      for (const type of ['image/webp', 'image/jpeg']) {
-        for (const q of [0.92, 0.85, 0.75, 0.65, 0.55, 0.45, 0.35]) {
-          const blob = await new Promise((r) => c.toBlob(r, type, q));
-          if (!blob || blob.type !== type) break; // format non géré par ce navigateur : on passe au suivant
-          if (blob.size <= max) {
-            return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(blob); });
-          }
-        }
-      }
-    }
-    throw new Error(`Impossible de réduire cette image sous ${max / 1024} Ko.`);
+    if (c) c.done(ok);
   }
 
   function pickAvatar() { const f = $('avatar-file'); f.value = ''; f.click(); }
   async function onAvatarFile(file) {
     if (!file) return;
     try {
-      const data = await (window.__riftcomCompress || compressAvatar)(file);
+      const data = await (window.__riftcomCompress || cropAvatar)(file);
+      if (!data) return; // cadrage annulé
       await invoke('set_avatar', { data });
-      toast('Avatar', 'Ton avatar est envoyé aux autres membres.', 'success');
+      renderOwnAvatar();
+      toast('Avatar', S.state.connected ? 'Ton avatar est envoyé aux autres membres.' : 'Il sera envoyé à ta prochaine connexion.', 'success');
     } catch (e) { errToast(e && e.message ? e.message : e); }
   }
-  function clearAvatar() { invoke('clear_avatar').catch(errToast); }
+  function clearAvatar() { invoke('clear_avatar').then(renderOwnAvatar).catch(errToast); }
+  /** Dans les réglages : mon avatar, même sans être connecté. */
+  async function renderOwnAvatar() {
+    const url = await invoke('own_avatar').catch(() => null);
+    $('set-avatar').innerHTML = url ? `<img src="${esc(url)}" alt="" class="w-full h-full object-cover">` : esc(initial(S.settings.nick || '?'));
+    $('set-avatar-clear').disabled = !url;
+  }
 
   function adminRename(u) {
     openPrompt({ title: `Renommer ${u.nick}`, intro: 'Ce pseudo sera imposé, même si la personne se reconnecte. Laisse vide pour le lui rendre.', value: u.nick, ok: 'Renommer', run: (nick) => (nick === u.nick ? Promise.resolve() : invoke('rename_user', { session: u.session, nick })) });
@@ -2343,8 +2313,9 @@
         break;
       }
       case 'prompt-cancel': hide('modal-prompt'); S.prompt = null; break;
-      case 'crop-cancel': endCrop(null); break;
-      case 'crop-ok': if (S.crop) endCrop(cropRect()); break;
+      case 'crop-cancel': endCrop(false); break;
+      case 'crop-whole': if (S.crop) S.crop.showWhole(); break;
+      case 'crop-ok': endCrop(true); break;
       case 'invite':
         if (navigator.clipboard) {
           navigator.clipboard.writeText(S.state.server).then(
@@ -2764,33 +2735,13 @@
     const file = e.target.files[0], kind = S.spKind, fp = S.state.server_fingerprint;
     if (!file) return;
     try {
-      const data = await (window.__riftcomCompress || (kind === 'icon' ? compressAvatar : compressBanner))(file);
+      const data = await (window.__riftcomCompress || (kind === 'icon' ? cropIcon : cropBanner))(file);
       if (!data || fp !== S.state.server_fingerprint) return; // cadrage annulé, ou onglet changé entre-temps
       S.srvImg[kind] = data;
       S.srvDirty = true;
       renderServerImages();
     } catch (err) { errToast(err && err.message ? err.message : err); }
   });
-
-  // Cadrage de la bannière : on tire l'image, molette ou curseur pour agrandir, flèches du clavier pour ajuster.
-  const cropView = $('crop-view');
-  cropView.addEventListener('pointerdown', (e) => { if (e.button === 0 && S.crop) { cropView.setPointerCapture(e.pointerId); S.crop.from = [e.clientX, e.clientY]; } });
-  cropView.addEventListener('pointermove', (e) => {
-    if (!S.crop || !cropView.hasPointerCapture(e.pointerId)) return;
-    const [x, y] = S.crop.from;
-    S.crop.from = [e.clientX, e.clientY];
-    moveCrop(e.clientX - x, e.clientY - y);
-  });
-  cropView.addEventListener('wheel', (e) => {
-    e.preventDefault();
-    $('crop-zoom').value = Number($('crop-zoom').value) * (e.deltaY < 0 ? 1.1 : 1 / 1.1);
-    drawCrop();
-  }, { passive: false });
-  cropView.addEventListener('keydown', (e) => {
-    const d = { ArrowLeft: [10, 0], ArrowRight: [-10, 0], ArrowUp: [0, 10], ArrowDown: [0, -10] }[e.key];
-    if (d) { e.preventDefault(); moveCrop(...d); }
-  });
-  $('crop-zoom').addEventListener('input', drawCrop);
 
   $('admin-welcome').addEventListener('change', () => { S.welcomeDirty = true; });
   $('welcome-text').addEventListener('input', () => { S.welcomeDirty = true; renderWelcomeCount(); });
@@ -2871,7 +2822,7 @@
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     if (updateWindow()) { closeUpdate(); return; } // les réglages restent ouverts dessous
-    endCrop(null);
+    if (S.crop) { endCrop(false); return; } // les réglages restent ouverts dessous
     closeCtx();
     if (!$('modal-settings').classList.contains('hidden')) { applyTheme(S.settings.theme); invoke('preview_mic_gain', { percent: S.settings.mic_gain ?? 100 }).catch(() => {}); invoke('preview_noise_suppression', { on: !!S.settings.noise_suppression }).catch(() => {}); }
     hide('modal-settings');

@@ -195,7 +195,7 @@ Pour te connecter **deux fois au même serveur**, ton rôle doit avoir la permis
 
 ### Pseudo, avatar et identité
 
-Clic sur ton nom (en bas) pour **changer de pseudo**, et sur « Changer l'avatar » dans l'inspecteur pour en choisir un (PNG, JPEG ou WebP, recadré et réduit automatiquement). L'avatar est conservé **en mémoire sur le serveur seulement**
+Clic sur ton nom (en bas) pour **changer de pseudo**, et sur « Changer l'avatar » dans l'inspecteur pour en choisir un (PNG, JPEG ou WebP) et le cadrer. Il se choisit aussi dans les Réglages, même sans être connecté. L'avatar est conservé **en mémoire sur le serveur seulement**
 et disparaît quand tu pars. Le pseudo saisi sur l'écran de connexion est prioritaire à chaque connexion, sauf si un administrateur t'en a imposé un.
 
 Ton **identité** est une clé créée au premier lancement : `identity.key`. Elle porte tes rôles et prouve que tu es toi : **sauvegarde-la, ne la partage jamais**, et copie-la pour changer d'ordinateur.
@@ -268,6 +268,7 @@ des permissions que l'on possède soi-même. Le serveur décide de tout : l'inte
   ou, une fois le rôle attribué, depuis l'inspecteur ou un clic droit. Une clé (`RFC-…`) est à usage unique et affichée une seule fois.
 - **S'attribuer des rôles** : un administrateur peut se donner des rôles de priorité inférieure (pilotes, équipe A…) et les retirer, ce qui permet de s'en servir dans les listes de chuchotement. Il ne peut ni retirer son propre rôle d'administrateur,
   ni retirer un rôle à un autre administrateur (en ajouter, oui).
+- **Rôle affiché** : à côté d'un pseudo, c'est le rôle de plus haute priorité. À égalité, celui qui donne le plus de permissions, puis le premier par ordre alphabétique.
 - **Nom et couleur du rôle administrateur** : un administrateur qui a toutes les permissions peut renommer et recolorer **n'importe quel** rôle, y compris le sien (« Amiral », « Big boss »…). Sa priorité et ses droits restent figés.
 - **Couleurs lisibles** : si la couleur d'un rôle est trop proche du fond du thème (presque noir sur fond sombre, pastel sur fond clair), le **texte** de son nom est éclairci ou assombri automatiquement ; la pastille garde la vraie couleur.
 - Il reste toujours au moins un rôle avec tous les droits. Supprimer un rôle le retire aussitôt à ceux qui l'avaient, et un rôle encore réservé à un salon ne peut pas être supprimé.

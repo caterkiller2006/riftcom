@@ -21,7 +21,7 @@
           <img src="logo.png" alt="Riftcom" class="w-9 h-9 shrink-0 drop-shadow-[0_0_8px_rgb(var(--accent-soft)/0.35)]">
           <div data-nav-label class="hidden md:block overflow-hidden">
             <div class="font-bold text-sm tracking-tight text-ink leading-none">Riftcom</div>
-            <div id="app-version" class="text-[11px] text-sky-400 font-mono mt-1" title="Version de l'application">v0.35.0</div>
+            <div id="app-version" class="text-[11px] text-sky-400 font-mono mt-1" title="Version de l'application">v0.36.0</div>
           </div>
         </div>
 
@@ -745,14 +745,15 @@
     </form>
   </div>
 
-  <div id="modal-crop" class="hidden fixed inset-0 z-40 bg-black/60 flex items-center justify-center p-4">
+  <div id="modal-crop" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
     <div class="crop-box w-full bg-bg-surface border border-border-strong rounded-2xl p-6 shadow-2xl">
-      <h2 class="text-base font-semibold text-ink mb-1">Cadrer la bannière</h2>
-      <p class="text-xs text-slate-400 mb-4">Tire l'image pour choisir la partie à montrer. La molette ou le curseur l'agrandit.</p>
-      <canvas id="crop-view" width="1200" height="240" tabindex="0" aria-label="Cadrer la bannière" class="rounded-lg border border-border-strong"></canvas>
+      <h2 class="text-base font-semibold text-ink mb-1" id="crop-title">Cadrer la bannière</h2>
+      <p class="text-xs text-slate-400 mb-4">Tire l'image pour choisir la partie à montrer. La molette ou le curseur change sa taille.</p>
+      <canvas id="crop-view" width="1200" height="240" tabindex="0" aria-labelledby="crop-title"></canvas>
       <div class="flex items-center gap-3">
-        <label for="crop-zoom" class="text-xs text-slate-400">Agrandir</label>
-        <input id="crop-zoom" type="range" min="100" max="500" step="1" value="100" class="flex-1 min-w-0">
+        <label for="crop-zoom" class="text-xs text-slate-400">Taille</label>
+        <input id="crop-zoom" type="range" class="flex-1 min-w-0">
+        <button type="button" data-action="crop-whole" class="px-3 py-2 rounded-lg bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-xs font-medium text-slate-200">Image entière</button>
       </div>
       <div class="flex justify-end gap-2 mt-5">
         <button type="button" data-action="crop-cancel" class="px-4 py-2 rounded-lg bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-xs font-medium text-slate-200">Annuler</button>
@@ -777,6 +778,14 @@
     <form id="settings-form" class="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-bg-surface border border-border-strong rounded-2xl p-6 shadow-2xl" autocomplete="off">
       <h2 class="text-base font-semibold text-ink mb-4">Réglages</h2>
       <div class="space-y-4">
+        <div>
+          <div class="text-xs font-medium text-slate-300 mb-1.5">Mon avatar</div>
+          <div class="flex items-center gap-3">
+            <div id="set-avatar" translate="no" class="w-12 h-12 rounded-xl bg-bg-base border border-border-strong flex items-center justify-center text-ink font-bold text-lg shrink-0 overflow-hidden"></div>
+            <button type="button" data-action="avatar-set" class="px-3 py-2 rounded-lg bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-xs font-medium text-slate-200">Choisir une image…</button>
+            <button type="button" data-action="avatar-clear" id="set-avatar-clear" class="px-3 py-2 rounded-lg bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-xs font-medium text-slate-200 disabled:opacity-40">Retirer</button>
+          </div>
+        </div>
         <div>
           <label class="block text-xs font-medium text-slate-300 mb-1.5" for="set-input">Micro</label>
           <select id="set-input" class="w-full bg-bg-base border border-border-strong rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-sky-500/60"></select>
@@ -970,6 +979,7 @@
   <script src="lang/it.js"></script>
   <script src="lang/de.js"></script>
   <script src="i18n.js"></script>
+  <script src="crop.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

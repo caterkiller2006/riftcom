@@ -12,7 +12,8 @@ const ICONS = {
   ear: 'M8 3h8a1 1 0 011 1v16a1 1 0 01-1 1H8a1 1 0 01-1-1V4a1 1 0 011-1zm3 3h2',
   bt: 'M7 7l10 10-5 4V3l5 4L7 17',
   tree: 'M4 6h16M8 12h12M8 18h12M4 12h.01M4 18h.01',
-  gear: 'M4 7h10m4 0h2M4 17h2m4 0h10M16 5v4M8 15v4',
+  gear: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065zM15 12a3 3 0 11-6 0 3 3 0 016 0z',
+  srv: 'M4 4h16v7H4zm0 9h16v7H4zM8 7.5h.01M8 16.5h.01',
   exit: 'M14 4h5v16h-5M10 8l-4 4 4 4m-4-4h10',
   plus: 'M12 5v14M5 12h14',
   back: 'M15 5l-7 7 7 7',
@@ -183,9 +184,9 @@ function drawHead() {
     const p = partner();
     html = `${backButton()}<div class="g"><b translate="no">${esc(p.nick)}</b><small>${p.online ? 'Message privé' : 'Plus connecté'}</small></div><button class="ib" data-a="forget" aria-label="Effacer la conversation">${icon('more')}</button>`;
   } else if (view === 'set') {
-    html = `${state ? '' : backButton()}<div class="g"><b>Réglages</b><small>Sur ce téléphone</small></div>`;
+    html = `<div class="g"><b>Réglages</b><small>Sur ce téléphone</small></div>`;
   } else {
-    html = `${state ? backButton() : ''}<div class="g"><b>Mes serveurs</b><small>Touche un serveur pour te connecter</small></div>${state ? '' : `<button class="ib" data-a="go" data-v="set" aria-label="Réglages">${icon('gear')}</button>`}`;
+    html = `${state ? backButton() : ''}<div class="g"><b>Mes serveurs</b><small>Touche un serveur pour te connecter</small></div>`;
   }
   if ($('head').dataset.html !== html) $('head').innerHTML = $('head').dataset.html = html;
 }
@@ -229,8 +230,18 @@ function whisperLabel() {
 // N'écrit que si le texte français change : la traduction remplace ensuite ce qui est affiché.
 function text(el, t) { if (el.dataset.fr !== t) { el.dataset.fr = t; el.textContent = t; } }
 
+// Les onglets du bas ; avant la connexion, seulement ceux qui servent déjà.
+function drawNav() {
+  const settings = ['set', 'gear', 'Réglages', hasUpdate ? '!' : 0];
+  const tabs = state ? [['tree', 'tree', 'Salons', 0], ['chat', 'chat', 'Chat', state.room_unread], ['dms', 'mail', 'Messages', state.privates.reduce((n, p) => n + p.unread, 0)], settings]
+    : [['srv', 'srv', 'Serveurs', 0], settings];
+  const html = tabs.map(([v, i, t, n]) => `<button data-a="go" data-v="${v}" class="${view === v || (v === 'dms' && view === 'dm') ? 'on' : ''}">${icon(i)}${t}${n ? `<span class="pt">${n > 99 ? '99+' : n}</span>` : ''}</button>`).join('');
+  if ($('nav').dataset.html !== html) $('nav').innerHTML = $('nav').dataset.html = html;
+}
+
 function drawDock() {
-  $('dock').hidden = $('nav').hidden = !state;
+  drawNav();
+  $('dock').hidden = !state;
   if (!state) return;
   const cut = isCut(), ptt = state.ptt && !cut;
   const names = (here()?.users || []).filter(u => u.speaking && !u.whisper && !u.cut && u.id !== state.me).map(u => u.nick);
@@ -253,9 +264,6 @@ function drawDock() {
     : whisperer ? `<span class="vi">${esc(whisperer.nick)} ${whisperer.whisper === 'annonce' ? 'fait une annonce' : 'te chuchote'}</span>`
     : `Dans <b translate="no">${esc(here()?.name || '…')}</b>${state.deafened ? ' · casque coupé' : names.length ? ` · ${esc(names.join(', '))} parle${names.length > 1 ? 'nt' : ''}` : ''}`;
   if ($('where').dataset.html !== where) $('where').innerHTML = $('where').dataset.html = where;
-  const tabs = [['tree', 'tree', 'Salons', 0], ['chat', 'chat', 'Chat', state.room_unread], ['dms', 'mail', 'Messages', state.privates.reduce((n, p) => n + p.unread, 0)], ['set', 'gear', 'Réglages', hasUpdate ? '!' : 0]];
-  const html = tabs.map(([v, i, t, n]) => `<button data-a="go" data-v="${v}" class="${view === v || (v === 'dms' && view === 'dm') ? 'on' : ''}">${icon(i)}${t}${n ? `<span class="pt">${n > 99 ? '99+' : n}</span>` : ''}</button>`).join('');
-  if ($('nav').dataset.html !== html) $('nav').innerHTML = $('nav').dataset.html = html;
 }
 
 // ---- conversations
@@ -346,6 +354,7 @@ function drawSettings() {
   $('main').innerHTML = updateRow() + `<h2>Mon avatar</h2><button class="row" data-a="avatar"><span class="av" style="width:44px;height:44px;background:var(--strong)">${mine ? `<img src="${esc(mine)}" alt="">` : icon('person', 24)}</span><span class="g"><b>${mine ? 'Changer d\'avatar' : 'Choisir un avatar'}</b><small>Visible par tout le monde sur le serveur</small></span></button>`
     + `<h2>Parler</h2><div class="seg">${[[false, 'Détection de voix'], [true, 'Maintenir pour parler']].map(([v, t]) => `<button data-a="ptt" data-v="${v}" class="${r.maintenir === v ? 'on' : ''}" aria-pressed="${r.maintenir === v}">${t}</button>`).join('')}</div>`
     + toggle('bruit', 'Réduction de bruit', 'Atténue ventilateur, clavier et circulation')
+    + '<h2>Écouter</h2>' + toggle('fidele', 'Son haute qualité', 'Comme pour la musique, surtout utile en Bluetooth. Le micro est alors celui du téléphone. Sur haut-parleur, les autres peuvent s\'entendre en écho.')
     + `<h2>Apparence</h2><div class="seg">${THEMES.map(([v, t]) => `<button data-a="theme" data-v="${v}" class="${r.theme === v ? 'on' : ''}" aria-pressed="${r.theme === v}">${t}</button>`).join('')}</div>`
     + toggle('banniere', 'Bannière du serveur', 'En haut de la liste des salons')
     + `<button class="row" data-a="langs"><span class="g"><b>Langue</b><small>${langName(r.langue)}</small></span></button>`
@@ -371,7 +380,17 @@ window.apparence = () => {
   $('txt').setAttribute('aria-label', OVi18n.t('Message'));
   go(view);
 };
-// Android a fini de préparer l'image choisie.
+// Android a lu l'image choisie : on la cadre ici, avec le même code que sur PC.
+let crop = null;
+window.avatarChoisi = () => {
+  const image = new Image();
+  image.onerror = () => avatarChange('Image illisible.');
+  image.onload = () => {
+    sheet(`<h3>Cadrer l'avatar</h3><p>Fais glisser l'image. Écarte deux doigts pour l'agrandir.</p><canvas id="crop" width="480" height="480"></canvas><input type="range" id="zoom" aria-label="Taille"><button class="big alt" data-a="cropWhole">Image entière</button><div class="two"><button class="big alt" data-a="shut">Annuler</button><button class="big" data-a="cropOk">Utiliser</button></div>`);
+    crop = RiftcomCrop($('crop'), $('zoom'), image, 1);
+  };
+  image.src = call('imageChoisie');
+};
 window.avatarChange = error => { if (view === 'set') drawSettings(); toast(error || 'Avatar changé.'); };
 
 // Android a trouvé, téléchargé ou refusé une mise à jour.
@@ -510,12 +529,19 @@ const actions = {
   vol100: d => { call('volume', +d.id, 100); refresh(); userSheet(+d.id); },
   cut: d => { call('couperPersonne', +d.id, d.on === 'true'); refresh(); userSheet(+d.id); },
   ptt: d => { call('modeMaintenir', d.v === 'true'); drawSettings(); refresh(); },
-  toggle: d => { call(d.k === 'bruit' ? 'reductionBruit' : 'montrerBanniere', !get('reglages')[d.k]); apparence(); },
+  toggle: d => { call({ bruit: 'reductionBruit', banniere: 'montrerBanniere', fidele: 'sonFidele' }[d.k], !get('reglages')[d.k]); apparence(); },
   theme: d => { call('choisirTheme', d.v); apparence(); },
   langs: () => { const now = get('reglages').langue; sheet('<h3>Langue</h3>' + ['auto', ...OVi18n.langs().map(l => l.code)].map(c => `<button class="big ${c === now ? '' : 'alt'}" data-a="lang" data-v="${c}">${langName(c)}</button>`).join('')); },
   lang: d => { call('choisirLangue', d.v); shut(); apparence(); },
   avatar: () => call('monAvatar') ? sheet('<h3>Mon avatar</h3><button class="big" data-a="pickAvatar">Choisir une autre image</button><button class="big no" data-a="dropAvatar">Retirer mon avatar</button>') : call('choisirAvatar'),
   pickAvatar: () => { shut(); call('choisirAvatar'); },
+  cropWhole: () => crop.showWhole(),
+  cropOk: async () => {
+    let error;
+    try { error = call('garderAvatar', await crop.save([256, 192, 128, 96], 48 * 1024)); } catch { error = 'Image illisible.'; }
+    shut();
+    avatarChange(error);
+  },
   dropAvatar: () => { shut(); call('retirerAvatar'); drawSettings(); },
   link: () => state.link && sheet(`<h3>Ouvrir cette page ?</h3><p>Le serveur propose ce lien. Il s'ouvre dans ton navigateur.</p><code translate="no">${esc(state.link)}</code><button class="big" data-a="openLink">Ouvrir</button><button class="big alt" data-a="shut">Annuler</button>`),
   openLink: () => { shut(); call('ouvrirLien', state.link); },

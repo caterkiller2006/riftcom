@@ -195,7 +195,7 @@ Per connetterti **due volte allo stesso server**, il tuo ruolo deve avere il per
 
 ### Nickname, avatar e identità
 
-Clicca sul tuo nome (in basso) per **cambiare nickname** e su «Cambia avatar» nell'ispettore per sceglierne uno (PNG, JPEG o WebP, ritagliato e ridotto automaticamente). L'avatar viene conservato **solo nella memoria del server**
+Clicca sul tuo nome (in basso) per **cambiare nickname** e su «Cambia avatar» nell'ispettore per sceglierne uno (PNG, JPEG o WebP) e inquadrarlo. Si sceglie anche nelle Impostazioni, persino senza essere connessi. L'avatar viene conservato **solo nella memoria del server**
 e scompare quando te ne vai. Il nickname digitato nella schermata di connessione ha la precedenza a ogni connessione, a meno che un amministratore te ne abbia imposto uno.
 
 La tua **identità** è una chiave creata al primo avvio: `identity.key`. Porta con sé i tuoi ruoli e dimostra chi sei: **fanne una copia di sicurezza, non condividerla mai**, e copiala per cambiare computer.
@@ -268,6 +268,7 @@ permessi che possiedi tu stesso. Il server decide tutto: l'interfaccia gli invia
   oppure, una volta assegnato il ruolo, dall'ispettore o con un clic destro. Una chiave (`RFC-…`) è monouso e viene mostrata una sola volta.
 - **Darsi dei ruoli**: un amministratore può darsi ruoli di priorità inferiore (piloti, squadra A…) e toglierseli, il che gli permette di usarli nelle liste di sussurro. Non può togliersi il proprio ruolo di amministratore
   né togliere un ruolo a un altro amministratore (aggiungerlo sì).
+- **Ruolo mostrato**: accanto a un nickname compare il ruolo con la priorità più alta. A parità, quello che dà più permessi, poi il primo in ordine alfabetico.
 - **Nome e colore del ruolo di amministratore**: un amministratore con tutti i permessi può rinominare e ricolorare **qualsiasi** ruolo, compreso il proprio («Ammiraglio», «Capo supremo»…). Priorità e diritti restano bloccati.
 - **Colori leggibili**: se il colore di un ruolo è troppo vicino allo sfondo del tema (quasi nero su scuro, pastello su chiaro), il **testo** del suo nome viene schiarito o scurito automaticamente; il punto mantiene il colore reale.
 - Esiste sempre almeno un ruolo con tutti i diritti. Eliminare un ruolo lo toglie subito a chi lo aveva, e un ruolo ancora riservato a un canale non può essere eliminato.

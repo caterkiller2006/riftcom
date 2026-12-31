@@ -80,3 +80,4 @@ nav button{position:relative}nav .pt{position:absolute;top:3px;left:calc(50% + 5
 .kbd .wb{display:none}.big.wi{background:#5b21b6;color:#fff}
 .pks{max-height:56vh;overflow:auto;overscroll-behavior:contain}.pks>small{padding:8px 0 2px}.pk{display:flex;align-items:center;gap:12px;width:100%;min-height:46px}.pk .g{flex:1;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bx{width:24px;height:24px;border-radius:7px;border:2px solid var(--t3);display:grid;place-items:center;flex:none;color:transparent}.pk[aria-checked=true] .bx{background:#6d28d9;border-color:#6d28d9;color:#fff}
+#crop{width:min(62vw,38vh);aspect-ratio:1;border-radius:50%;margin:0 auto;display:block;touch-action:none;border:1px solid var(--strong)}

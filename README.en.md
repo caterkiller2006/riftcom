@@ -195,7 +195,7 @@ To connect **twice to the same server**, your role needs the `double_connection`
 
 ### Nickname, avatar and identity
 
-Click your name (bottom) to **change nickname**, and "Change avatar" in the inspector to pick one (PNG, JPEG or WebP, automatically cropped and reduced). The avatar is kept **in the server's memory only**
+Click your name (bottom) to **change nickname**, and "Change avatar" in the inspector to pick one (PNG, JPEG or WebP) and frame it. You can also choose it in Settings, even when not connected. The avatar is kept **in the server's memory only**
 and disappears when you leave. The nickname typed on the connect screen takes priority at each connection, unless an administrator imposed one on you.
 
 Your **identity** is a key created at first launch: `identity.key`. It carries your roles and proves who you are: **back it up, never share it**, and copy it to change computer.
@@ -268,6 +268,7 @@ permissions you hold yourself. The server decides everything: the interface only
   or, once the role is assigned, from the inspector or a right-click. A key (`RFC-…`) is single-use and shown only once.
 - **Giving yourself roles**: an administrator can give themselves roles of lower priority (drivers, team A…) and remove them, which lets them use those roles in whisper lists. They can neither remove their own administrator role,
   nor remove a role from another administrator (adding one is fine).
+- **Displayed role**: next to a nickname, it is the role with the highest priority. If tied, the one granting the most permissions, then the first in alphabetical order.
 - **Name and colour of the administrator role**: an administrator with all permissions can rename and recolour **any** role, including their own ("Admiral", "Big boss"…). Its priority and rights stay frozen.
 - **Readable colours**: if a role's colour is too close to the theme's background (almost black on dark, pastel on light), the **text** of its name is lightened or darkened automatically; the dot keeps the true colour.
 - There is always at least one role with all rights. Deleting a role removes it immediately from those who had it, and a role still reserved by a channel cannot be deleted.

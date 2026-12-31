@@ -195,7 +195,7 @@ Para conectarte **dos veces al mismo servidor**, tu rol necesita el permiso `dou
 
 ### Apodo, avatar e identidad
 
-Haz clic en tu nombre (abajo) para **cambiar de apodo**, y en «Cambiar el avatar» del inspector para elegir uno (PNG, JPEG o WebP, recortado y reducido automáticamente). El avatar se guarda **solo en la memoria del servidor**
+Haz clic en tu nombre (abajo) para **cambiar de apodo**, y en «Cambiar el avatar» del inspector para elegir uno (PNG, JPEG o WebP) y encuadrarlo. También se elige en los Ajustes, incluso sin estar conectado. El avatar se guarda **solo en la memoria del servidor**
 y desaparece cuando te vas. El apodo escrito en la pantalla de conexión tiene prioridad en cada conexión, salvo que un administrador te haya impuesto uno.
 
 Tu **identidad** es una clave creada en el primer inicio: `identity.key`. Lleva tus roles y demuestra quién eres: **haz una copia de seguridad y no la compartas nunca**, y cópiala para cambiar de ordenador.
@@ -268,6 +268,7 @@ permisos que tú mismo tengas. El servidor lo decide todo: la interfaz solo le e
   o, una vez asignado el rol, desde el inspector o con un clic derecho. Una clave (`RFC-…`) es de un solo uso y se muestra una única vez.
 - **Darte roles a ti mismo**: un administrador puede darse roles de menor prioridad (pilotos, equipo A…) y quitárselos, lo que le permite usar esos roles en las listas de susurro. No puede quitarse su propio rol de administrador
   ni quitar un rol a otro administrador (añadirlo sí).
+- **Rol mostrado**: junto a un apodo aparece el rol de mayor prioridad. En caso de empate, el que da más permisos y, después, el primero por orden alfabético.
 - **Nombre y color del rol de administrador**: un administrador con todos los permisos puede renombrar y cambiar el color de **cualquier** rol, incluido el suyo («Almirante», «Jefazo»…). Su prioridad y sus derechos quedan congelados.
 - **Colores legibles**: si el color de un rol es demasiado parecido al fondo del tema (casi negro sobre oscuro, pastel sobre claro), el **texto** de su nombre se aclara o se oscurece automáticamente; el punto conserva el color real.
 - Siempre hay al menos un rol con todos los derechos. Eliminar un rol lo quita al instante a quienes lo tenían, y un rol que aún esté reservado por un canal no se puede eliminar.

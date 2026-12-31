@@ -194,4 +194,7 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 /* Cadrage de la bannière : même proportion que la bannière affichée (5:1). */
 .crop-box { max-width: 42rem; }
 #crop-view { display: block; width: 100%; margin-bottom: .75rem; height: auto; cursor: move; touch-action: none; }
+/* Cadré dans la forme où l'image sera vue. */
+#crop-view.crop-round, #crop-view.crop-square { width: min(16rem, 45vh); margin-inline: auto; border-radius: 50%; }
+#crop-view.crop-square { border-radius: 25%; }
 #sp-slots, #sp-reserved { width: 8rem; }

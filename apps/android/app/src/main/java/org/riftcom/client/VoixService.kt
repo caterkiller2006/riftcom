@@ -48,6 +48,13 @@ class VoixService : Service() {
         @Volatile var fin: String? = null
         /** L'application est à l'écran : elle montre elle-même les messages privés. */
         @Volatile var ecranVisible = false
+        /**
+         * Son par la voie de la musique, au lieu de celle d'un appel : pleine qualité, y compris vers un casque Bluetooth,
+         * dont le micro n'est alors pas utilisable (celui du téléphone prend le relais).
+         */
+        @Volatile var fidele = false
+        /** Ce que règlent les touches de volume. */
+        val volume get() = if (fidele) AudioManager.STREAM_MUSIC else AudioManager.STREAM_VOICE_CALL
     }
 
     private val audio by lazy { getSystemService(AudioManager::class.java) }
@@ -62,8 +69,11 @@ class VoixService : Service() {
     private var affiche = ""
     private var reconnexions = 0
     private var statut = "online"
-    @Volatile var sortieChoisie = -1
-        private set
+    private var sortieAppel = -1
+    /** Haute qualité : la sortie touchée par l'utilisateur ; sans choix, Android suit le casque branché. */
+    @Volatile private var preferee: AudioDeviceInfo? = null
+    @Volatile private var piste: AudioTrack? = null
+    val sortieChoisie get() = if (fidele) runCatching { piste?.routedDevice?.id }.getOrNull() ?: -1 else sortieAppel
     private var finParole = 0L
     /** Messages déjà signalés, par conversation. */
     private val signales = mutableMapOf<String, Int>()
@@ -81,9 +91,9 @@ class VoixService : Service() {
                 AudioManager.AUDIOFOCUS_GAIN -> "Son rendu à Riftcom"
                 else -> "Une autre application joue du son"
             })
-            if (quoi == AudioManager.AUDIOFOCUS_GAIN) {
+            if (quoi == AudioManager.AUDIOFOCUS_GAIN && !fidele) {
                 audio.mode = AudioManager.MODE_IN_COMMUNICATION
-                sorties().firstOrNull { it.id == sortieChoisie }?.let(::choisir) ?: choisirSortieParDefaut()
+                sorties().firstOrNull { it.id == sortieAppel }?.let(::choisir) ?: choisirSortieParDefaut()
             }
         }.build()
 
@@ -103,6 +113,9 @@ class VoixService : Service() {
         override fun onReceive(c: Context, i: Intent) =
             Journal.note(if (i.action == Intent.ACTION_SCREEN_OFF) "Écran éteint" else "Écran allumé")
     }
+
+    private fun musique() = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
 
     private fun voix() = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
@@ -149,9 +162,8 @@ class VoixService : Service() {
         @Suppress("DEPRECATION")
         val mode = if (Build.VERSION.SDK_INT >= 29) WifiManager.WIFI_MODE_FULL_LOW_LATENCY else WifiManager.WIFI_MODE_FULL_HIGH_PERF
         wifi = applicationContext.getSystemService(WifiManager::class.java).createWifiLock(mode, "riftcom:voix").apply { acquire() }
-        audio.mode = AudioManager.MODE_IN_COMMUNICATION
         audio.requestAudioFocus(focus)
-        choisirSortieParDefaut()
+        ouvrirVoie()
         reseaux.registerDefaultNetworkCallback(surReseau)
         registerReceiver(ecran, IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_SCREEN_ON) })
         fils = listOf(thread(name = "micro") { capter() }, thread(name = "lecture") { jouer() })
@@ -180,7 +192,12 @@ class VoixService : Service() {
         try {
             rec.startRecording()
             val pcm = ShortArray(TRAME)
+            var reglePour: Boolean? = null
             while (tourne) {
+                if (reglePour != fidele) {
+                    reglePour = fidele
+                    rec.preferredDevice = if (fidele) microLocal() else null
+                }
                 val n = rec.read(pcm, 0, pcm.size)
                 if (n < 0) { Journal.note("Micro interrompu (erreur $n)"); break }
                 if (n > 0 && !enPause) Moteur.micro(pcm, n)
@@ -193,39 +210,90 @@ class VoixService : Service() {
         }
     }
 
+    /** Haute qualité : le micro d'un casque filaire ou celui du téléphone, jamais celui d'un casque Bluetooth. */
+    private fun microLocal(): AudioDeviceInfo? {
+        val micros = audio.getDevices(AudioManager.GET_DEVICES_INPUTS)
+        return intArrayOf(AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_BUILTIN_MIC)
+            .asSequence().mapNotNull { type -> micros.firstOrNull { it.type == type } }.firstOrNull()
+    }
+
     private fun jouer() {
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
+        // Une piste ne change pas de voie : on en refait une quand le réglage change.
+        while (tourne && jouer(fidele)) { /* la suivante */ }
+    }
+
+    /** Vrai s'il faut une nouvelle piste, faux si la lecture est finie ou impossible. */
+    private fun jouer(voieFidele: Boolean): Boolean {
         val min = AudioTrack.getMinBufferSize(FREQ, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val sortie = try {
-            AudioTrack.Builder().setAudioAttributes(voix())
+            AudioTrack.Builder().setAudioAttributes(if (voieFidele) musique() else voix())
                 .setAudioFormat(AudioFormat.Builder().setSampleRate(FREQ).setEncoding(AudioFormat.ENCODING_PCM_16BIT)
                     .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
                 .setBufferSizeInBytes(maxOf(min, TRAME * 2 * 2)).setTransferMode(AudioTrack.MODE_STREAM)
                 .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY).build()
         } catch (e: RuntimeException) {
-            return Journal.note("Sortie du son indisponible : ${e.message}")
+            Journal.note("Sortie du son indisponible : ${e.message}")
+            return false
         }
         try {
+            if (voieFidele) sortie.preferredDevice = preferee
+            piste = sortie
             sortie.play()
             val pcm = ShortArray(TRAME / 2)
-            while (tourne) {
+            while (tourne && voieFidele == fidele) {
                 Moteur.lire(pcm)
                 if (enPause) pcm.fill(0)
                 val n = sortie.write(pcm, 0, pcm.size)
-                if (n < 0) { Journal.note("Lecture interrompue (erreur $n)"); break }
+                if (n < 0) { Journal.note("Lecture interrompue (erreur $n)"); return false }
             }
             Journal.note("Trous dans la lecture : ${sortie.underrunCount}")
+            return tourne
         } catch (e: IllegalStateException) {
             Journal.note("Lecture interrompue : ${e.message}")
+            return false
         } finally {
+            piste = null
             sortie.release()
         }
     }
 
     // --- Sortie du son : écouteur, haut-parleur, casque, Bluetooth ---
 
+    /** Passe de la voie d'un appel à celle de la musique, ou l'inverse, sans couper la connexion. */
+    fun changerFidelite(oui: Boolean) {
+        if (fidele == oui) return
+        fidele = oui
+        preferee = null
+        if (tourne) ouvrirVoie()
+    }
+
+    private fun ouvrirVoie() {
+        if (!fidele) {
+            audio.mode = AudioManager.MODE_IN_COMMUNICATION
+            return choisirSortieParDefaut()
+        }
+        fermerVoieAppel()
+        Journal.note("Son haute qualité")
+    }
+
+    /** Rend la main à Android : sans cela, un casque Bluetooth resterait en qualité d'appel. */
+    private fun fermerVoieAppel() {
+        if (Build.VERSION.SDK_INT >= 31) audio.clearCommunicationDevice()
+        else @Suppress("DEPRECATION") {
+            audio.isBluetoothScoOn = false
+            audio.stopBluetoothSco()
+            audio.isSpeakerphoneOn = false
+        }
+        audio.mode = AudioManager.MODE_NORMAL
+    }
+
+    private val sortiesMusique = setOf(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+        AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, 26 /* TYPE_BLE_HEADSET, à partir d'Android 12 */)
+
     fun sorties(): List<AudioDeviceInfo> =
-        if (Build.VERSION.SDK_INT >= 31) audio.availableCommunicationDevices
+        if (fidele) audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).filter { it.type in sortiesMusique }
+        else if (Build.VERSION.SDK_INT >= 31) audio.availableCommunicationDevices
         else audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).filter {
             it.type == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE || it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER ||
                 it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
@@ -239,6 +307,11 @@ class VoixService : Service() {
     }
 
     fun choisir(d: AudioDeviceInfo) {
+        if (fidele) {
+            preferee = d
+            piste?.preferredDevice = d
+            return Journal.note("Sortie : ${nom(d)}")
+        }
         if (Build.VERSION.SDK_INT >= 31) {
             if (!audio.setCommunicationDevice(d)) return Journal.note("Sortie refusée : ${nom(d)}")
         } else {
@@ -253,7 +326,7 @@ class VoixService : Service() {
                 audio.isSpeakerphoneOn = d.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
             }
         }
-        sortieChoisie = d.id
+        sortieAppel = d.id
         Journal.note("Sortie : ${nom(d)}")
     }
 
@@ -356,8 +429,7 @@ class VoixService : Service() {
             runCatching { reseaux.unregisterNetworkCallback(surReseau) }
             runCatching { unregisterReceiver(ecran) }
             audio.abandonAudioFocusRequest(focus)
-            if (Build.VERSION.SDK_INT >= 31) audio.clearCommunicationDevice()
-            audio.mode = AudioManager.MODE_NORMAL
+            fermerVoieAppel()
             wifi?.release()
             reveil?.release()
             Journal.note("Déconnecté")

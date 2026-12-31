@@ -11,6 +11,7 @@
 //!   rôles…) que sur quelqu'un dont le rôle le plus haut est strictement inférieur au sien.
 //! - `permissions` : `"*"` les accorde toutes ; sinon une liste parmi `riftcom_protocol::perm::ALL`.
 
+use std::cmp::Reverse;
 use std::collections::{BTreeSet, HashSet};
 use std::fs;
 use std::io;
@@ -52,9 +53,16 @@ impl GroupsConfig {
             .collect()
     }
 
-    /// Ne garde que les groupes qui existent encore dans la configuration.
+    /// Ne garde que les groupes qui existent encore dans la configuration, le principal en premier : c'est lui que les
+    /// applications affichent. Priorité la plus haute, puis le plus de permissions, puis ordre alphabétique : jamais
+    /// l'ordre d'attribution, et décidé ici parce que les applications ne connaissent pas les permissions des rôles.
     pub fn known(&self, names: &[String]) -> Vec<String> {
-        names.iter().filter(|n| self.get(n).is_some()).cloned().collect()
+        let mut groups: Vec<&Group> = names.iter().filter_map(|n| self.get(n)).collect();
+        groups.sort_by_cached_key(|g| {
+            let permissions = self.permissions_of(std::slice::from_ref(&g.name)).len();
+            (Reverse(g.priority), Reverse(permissions), g.display.to_lowercase(), g.name.clone())
+        });
+        groups.into_iter().map(|g| g.name.clone()).collect()
     }
 
     /// Permissions cumulées de ces groupes (`*` déjà développé).
@@ -220,6 +228,16 @@ mod tests {
         assert_eq!(cfg.priority_of(&[]), 0);
         assert_eq!(cfg.known(&["admin".into(), "fantôme".into()]), vec!["admin".to_string()]);
         assert!(cfg.permissions_of(&[]).is_empty());
+    }
+
+    #[test]
+    fn the_main_role_does_not_depend_on_the_order_they_were_given() {
+        let grp = |name: &str, p: u32, perms: &str| format!("{{ \"name\": \"{name}\", \"display\": \"{name}\", \"color\": \"#112233\", \"priority\": {p}, \"permissions\": [{perms}] }}");
+        let cfg = parse(&doc(&[grp("pilotes", 10, ""), grp("equipe", 10, ""), grp("mobile", 10, "\"whisper\""), grp("chef", 60, "")])).unwrap();
+        let sorted = |names: &[&str]| cfg.known(&names.iter().map(|n| n.to_string()).collect::<Vec<_>>()).join(" ");
+        assert_eq!(sorted(&["pilotes", "equipe", "mobile"]), "mobile equipe pilotes");
+        assert_eq!(sorted(&["mobile", "pilotes", "equipe"]), "mobile equipe pilotes");
+        assert_eq!(sorted(&["mobile", "chef"]), "chef mobile", "la priorité passe avant les permissions");
     }
 
     fn doc(groups: &[String]) -> String {

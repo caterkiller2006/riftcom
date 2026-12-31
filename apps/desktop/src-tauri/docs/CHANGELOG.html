@@ -20,10 +20,17 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.35.0</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
+<header class="top"><strong>Riftcom 0.36.0</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
 <h1 id="journal-des-changements">Journal des changements</h1>
 <p>Numérotation : <code>0.&lt;jalon&gt;.&lt;correctif&gt;</code>. Le numéro de <strong>protocole</strong> réseau est indépendant : un client et un serveur ne se comprennent que s'il est identique.
 Quand le protocole change, <strong>mets le serveur à jour avant les clients</strong>. Le guide complet est dans <code>README</code>.</p>
+<h2 id="0360--cadrage-des-images-et-rôle-affiché-protocole-10-inchangé">0.36.0 — cadrage des images et rôle affiché (protocole 10, inchangé)</h2>
+<ul>
+<li><strong>Cadrage</strong> : un avatar ou l'icône d'un serveur se cadre avant l'envoi, comme la bannière.</li>
+<li><strong>Image entière</strong> : pour un avatar, une icône ou une bannière, on peut réduire l'image jusqu'à la voir en entier. Le vide est rempli par l'image elle-même, floutée.</li>
+<li><strong>Avatar dans les Réglages</strong> : on le choisit sans être connecté.</li>
+<li><strong>Rôle affiché</strong> : quand plusieurs rôles ont la même priorité, celui qui donne le plus de permissions s'affiche, puis le premier par ordre alphabétique. Il ne dépend plus de l'ordre d'attribution. <strong>Le serveur doit être à jour.</strong></li>
+</ul>
 <h2 id="0350--sons-longs-au-soundboard-protocole-10-inchangé">0.35.0 — sons longs au soundboard (protocole 10, inchangé)</h2>
 <ul>
 <li><strong>Nouvelle permission</strong> <code>long_sounds</code> (<em>Sons longs</em>) : les rôles qui l'ont envoient des sons de 5 minutes au plus, par exemple un hymne avant une course. Sans elle, la limite reste de 30 secondes. Les rôles qui ont tous les droits l'ont déjà.</li>

@@ -574,7 +574,7 @@ impl Phone {
                     .users_in(id)
                     .iter()
                     .map(|u| {
-                        let role = u.groups.iter().filter_map(|g| st.groups.get(g)).max_by_key(|g| g.priority);
+                        let role = u.groups.iter().filter_map(|g| st.groups.get(g)).min_by_key(|g| std::cmp::Reverse(g.priority)); // à égalité, le premier : le serveur les a rangés
                         json!({
                             "id": u.session, "key": talks::key_of(u.uid), "avatar": images::name(st.avatars.get(&u.session)), "nick": u.nick, "speaking": speaking.contains(&u.session),
                             "whisper": whisperers.iter().find(|w| w.0 == u.session).map_or("", |w| if w.1 { "annonce" } else { "oui" }),

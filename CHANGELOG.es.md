@@ -3,6 +3,13 @@
 Numeración: `0.<hito>.<corrección>`. El número de **protocolo** de red es independiente: un cliente y un servidor solo se entienden si coincide.
 Cuando cambia el protocolo, **actualiza el servidor antes que los clientes**. La guía completa está en `README`.
 
+## 0.36.0 — encuadre de imágenes y rol mostrado (protocolo 10, sin cambios)
+
+- **Encuadre**: un avatar o el icono de un servidor se encuadra antes de enviarlo, como el banner.
+- **Imagen completa**: un avatar, un icono o un banner se puede reducir hasta verlo entero. El vacío se rellena con la propia imagen, desenfocada.
+- **Avatar en los Ajustes**: se elige sin estar conectado.
+- **Rol mostrado**: cuando varios roles tienen la misma prioridad, se muestra el que da más permisos y, después, el primero por orden alfabético. Ya no depende del orden en que se asignaron. **El servidor debe estar actualizado.**
+
 ## 0.35.0 — sonidos largos en el soundboard (protocolo 10, sin cambios)
 
 - **Nuevo permiso** `long_sounds` (*Sonidos largos*): los roles que lo tienen envían sonidos de hasta 5 minutos, por ejemplo un himno antes de una carrera. Sin él, el límite sigue siendo de 30 segundos. Los roles con todos los permisos ya lo tienen.

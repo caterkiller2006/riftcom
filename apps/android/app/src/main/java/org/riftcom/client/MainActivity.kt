@@ -17,6 +17,7 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.provider.MediaStore
 import android.provider.Settings
+import android.util.Base64
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.WindowInsetsController
@@ -45,12 +46,15 @@ class MainActivity : Activity() {
     private var prete = false
     private var visible = false
     private var aOuvrir: String? = null
+    /** Image choisie, en attente de cadrage dans la page. */
+    @Volatile private var aCadrer: String? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        volumeControlStream = AudioManager.STREAM_VOICE_CALL
         serveurs = Serveurs(this)
+        if (VoixService.actif == null) VoixService.fidele = serveurs.fidele
+        volumeControlStream = VoixService.volume
         page = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.allowFileAccess = false
@@ -104,11 +108,13 @@ class MainActivity : Activity() {
         val uri = d?.data ?: return
         if (code != CHOIX_AVATAR || resultat != RESULT_OK) return
         thread {
-            val image = preparerAvatar(contentResolver, uri)
-            val refus = if (image == null) "Image illisible." else Moteur.changerAvatar(filesDir.path, image)
-            runOnUiThread { js("avatarChange(${JSONObject.quote(refus)})") }
+            aCadrer = lireImage(contentResolver, uri)
+            runOnUiThread { if (aCadrer == null) js("avatarChange('Image illisible.')") else proposerCadrage() }
         }
     }
+
+    /** Si Android a fermé l'écran pendant le choix de l'image, le cadrage attend que la page soit revenue. */
+    private fun proposerCadrage() { if (prete && aCadrer != null) js("avatarChoisi()") }
 
     override fun onNewIntent(i: Intent) {
         super.onNewIntent(i)
@@ -136,7 +142,7 @@ class MainActivity : Activity() {
             else WebResourceResponse("text/plain", "utf-8", 404, "Absent", emptyMap(), "".byteInputStream())
         }
         override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest) = true
-        override fun onPageFinished(v: WebView, url: String) { prete = true; if (visible) js("visible(true)"); ouvrirConversation() }
+        override fun onPageFinished(v: WebView, url: String) { prete = true; if (visible) js("visible(true)"); ouvrirConversation(); proposerCadrage() }
         // Android peut fermer le moteur d'affichage pour libérer de la mémoire : la voix continue, on refait seulement l'écran.
         override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean { prete = false; recreate(); return true }
     }
@@ -262,6 +268,8 @@ class MainActivity : Activity() {
         @JavascriptInterface fun accueilVu() = Moteur.accueilVu()
         @JavascriptInterface fun image(empreinte: String) = Moteur.image(filesDir.path, empreinte)
         @JavascriptInterface fun monAvatar() = Moteur.monAvatar(filesDir.path)
+        @JavascriptInterface fun imageChoisie() = aCadrer.orEmpty().also { aCadrer = null }
+        @JavascriptInterface fun garderAvatar(base64: String) = Moteur.changerAvatar(filesDir.path, Base64.decode(base64, Base64.DEFAULT))
         @JavascriptInterface fun retirerAvatar() { Moteur.changerAvatar(filesDir.path, ByteArray(0)) }
         @Suppress("DEPRECATION")
         @JavascriptInterface fun choisirAvatar() = runOnUiThread {
@@ -280,9 +288,17 @@ class MainActivity : Activity() {
         @JavascriptInterface fun couperPersonne(id: Int, oui: Boolean) = Moteur.couperPersonne(id, oui)
         @JavascriptInterface fun reglages(): String = JSONObject().put("maintenir", this@MainActivity.serveurs.maintenir)
             .put("bruit", this@MainActivity.serveurs.bruit).put("theme", this@MainActivity.serveurs.theme).put("clair", clair())
-            .put("langue", this@MainActivity.serveurs.langue).put("banniere", this@MainActivity.serveurs.banniere).put("version", packageManager.getPackageInfo(packageName, 0).versionName).toString()
+            .put("langue", this@MainActivity.serveurs.langue).put("banniere", this@MainActivity.serveurs.banniere)
+            .put("fidele", this@MainActivity.serveurs.fidele).put("version", packageManager.getPackageInfo(packageName, 0).versionName).toString()
         @JavascriptInterface fun modeMaintenir(oui: Boolean) { this@MainActivity.serveurs.maintenir = oui; Moteur.modeMaintenir(oui) }
         @JavascriptInterface fun reductionBruit(oui: Boolean) { this@MainActivity.serveurs.bruit = oui; Moteur.reductionBruit(oui) }
+        @JavascriptInterface fun sonFidele(oui: Boolean) {
+            this@MainActivity.serveurs.fidele = oui
+            runOnUiThread {
+                VoixService.actif?.changerFidelite(oui) ?: run { VoixService.fidele = oui }
+                volumeControlStream = VoixService.volume
+            }
+        }
         @JavascriptInterface fun sorties(): String {
             val v = VoixService.actif ?: return "[]"
             return JSONArray(v.sorties().map {

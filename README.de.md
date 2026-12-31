@@ -195,7 +195,7 @@ Um dich **zweimal mit demselben Server** zu verbinden, braucht deine Rolle die B
 
 ### Spitzname, Avatar und Identität
 
-Klicke auf deinen Namen (unten), um den **Spitznamen zu ändern**, und im Inspektor auf „Avatar ändern“, um einen auszuwählen (PNG, JPEG oder WebP, automatisch zugeschnitten und verkleinert). Der Avatar wird **nur im Arbeitsspeicher des Servers** gehalten
+Klicke auf deinen Namen (unten), um den **Spitznamen zu ändern**, und im Inspektor auf „Avatar ändern“, um einen auszuwählen (PNG, JPEG oder WebP) und zuzuschneiden. Das geht auch in den Einstellungen, sogar ohne Verbindung. Der Avatar wird **nur im Arbeitsspeicher des Servers** gehalten
 und verschwindet, wenn du gehst. Der auf dem Verbindungsbildschirm eingegebene Spitzname hat bei jeder Verbindung Vorrang, es sei denn, ein Administrator hat dir einen auferlegt.
 
 Deine **Identität** ist ein beim ersten Start erzeugter Schlüssel: `identity.key`. Er trägt deine Rollen und beweist, wer du bist: **Sichere ihn und gib ihn nie weiter**, und kopiere ihn, wenn du den Computer wechselst.
@@ -268,6 +268,7 @@ Berechtigungen vergeben, die du selbst besitzt. Der Server entscheidet alles: Di
   oder, sobald die Rolle zugewiesen ist, über den Inspektor oder per Rechtsklick. Ein Schlüssel (`RFC-…`) ist einmalig und wird nur einmal angezeigt.
 - **Sich selbst Rollen geben**: Ein Administrator kann sich Rollen niedrigerer Priorität (Fahrer, Team A …) geben und wieder entziehen, was ihm erlaubt, diese Rollen in Flüsterlisten zu verwenden. Er kann sich weder seine eigene Administratorrolle entziehen
   noch einem anderen Administrator eine Rolle entziehen (hinzufügen ist in Ordnung).
+- **Angezeigte Rolle**: Neben einem Spitznamen steht die Rolle mit der höchsten Priorität. Bei Gleichstand die mit den meisten Berechtigungen, danach die alphabetisch erste.
 - **Name und Farbe der Administratorrolle**: Ein Administrator mit allen Berechtigungen kann **jede** Rolle umbenennen und umfärben, auch seine eigene („Admiral“, „Big Boss“ …). Priorität und Rechte bleiben eingefroren.
 - **Lesbare Farben**: Liegt die Farbe einer Rolle zu nah am Hintergrund des Designs (fast schwarz auf dunkel, Pastell auf hell), wird der **Text** ihres Namens automatisch aufgehellt oder abgedunkelt; der Punkt behält die echte Farbe.
 - Es gibt immer mindestens eine Rolle mit allen Rechten. Das Löschen einer Rolle entzieht sie sofort allen, die sie hatten, und eine Rolle, die noch für einen Kanal reserviert ist, kann nicht gelöscht werden.

@@ -3,4 +3,5 @@ build/
 local.properties
 app/src/main/jniLibs/
 app/src/main/assets/ui/i18n.js
+app/src/main/assets/ui/crop.js
 app/src/main/assets/ui/pc-*.js

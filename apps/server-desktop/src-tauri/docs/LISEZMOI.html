@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.35.0</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
+<header class="top"><strong>Riftcom 0.36.0</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom est une alternative <strong>libre, légère et auto-hébergeable</strong> à TeamSpeak 3 : salons vocaux, chat, messages privés, chuchotements, annonces,
 rôles et permissions, le tout chiffré. Il est écrit en Rust et distribué sous licence MPL-2.0.</p>
@@ -170,7 +170,7 @@ Si quelqu'un <strong>coupe ton son de son côté</strong>, tu en es averti (icô
   le mot de passe ou l'identité du serveur a changé. Le bouton « Annuler » du bandeau jaune abandonne.</li>
 </ul>
 <h3 id="pseudo-avatar-et-identité">Pseudo, avatar et identité</h3>
-<p>Clic sur ton nom (en bas) pour <strong>changer de pseudo</strong>, et sur « Changer l'avatar » dans l'inspecteur pour en choisir un (PNG, JPEG ou WebP, recadré et réduit automatiquement). L'avatar est conservé <strong>en mémoire sur le serveur seulement</strong>
+<p>Clic sur ton nom (en bas) pour <strong>changer de pseudo</strong>, et sur « Changer l'avatar » dans l'inspecteur pour en choisir un (PNG, JPEG ou WebP) et le cadrer. Il se choisit aussi dans les Réglages, même sans être connecté. L'avatar est conservé <strong>en mémoire sur le serveur seulement</strong>
 et disparaît quand tu pars. Le pseudo saisi sur l'écran de connexion est prioritaire à chaque connexion, sauf si un administrateur t'en a imposé un.</p>
 <p>Ton <strong>identité</strong> est une clé créée au premier lancement : <code>identity.key</code>. Elle porte tes rôles et prouve que tu es toi : <strong>sauvegarde-la, ne la partage jamais</strong>, et copie-la pour changer d'ordinateur.
 Les rôles, bans et pseudos imposés lui sont attachés : changer de pseudo, d'adresse ou de PC sans elle ne contourne rien.</p>
@@ -279,6 +279,7 @@ des permissions que l'on possède soi-même. Le serveur décide de tout : l'inte
   ou, une fois le rôle attribué, depuis l'inspecteur ou un clic droit. Une clé (<code>RFC-…</code>) est à usage unique et affichée une seule fois.</li>
 <li><strong>S'attribuer des rôles</strong> : un administrateur peut se donner des rôles de priorité inférieure (pilotes, équipe A…) et les retirer, ce qui permet de s'en servir dans les listes de chuchotement. Il ne peut ni retirer son propre rôle d'administrateur,
   ni retirer un rôle à un autre administrateur (en ajouter, oui).</li>
+<li><strong>Rôle affiché</strong> : à côté d'un pseudo, c'est le rôle de plus haute priorité. À égalité, celui qui donne le plus de permissions, puis le premier par ordre alphabétique.</li>
 <li><strong>Nom et couleur du rôle administrateur</strong> : un administrateur qui a toutes les permissions peut renommer et recolorer <strong>n'importe quel</strong> rôle, y compris le sien (« Amiral », « Big boss »…). Sa priorité et ses droits restent figés.</li>
 <li><strong>Couleurs lisibles</strong> : si la couleur d'un rôle est trop proche du fond du thème (presque noir sur fond sombre, pastel sur fond clair), le <strong>texte</strong> de son nom est éclairci ou assombri automatiquement ; la pastille garde la vraie couleur.</li>
 <li>Il reste toujours au moins un rôle avec tous les droits. Supprimer un rôle le retire aussitôt à ceux qui l'avaient, et un rôle encore réservé à un salon ne peut pas être supprimé.</li>

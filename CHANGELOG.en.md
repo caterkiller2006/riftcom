@@ -3,6 +3,13 @@
 Numbering: `0.<milestone>.<fix>`. The network **protocol** number is independent: a client and a server only understand each other if it is identical.
 When the protocol changes, **update the server before the clients**. The full guide is in `README`.
 
+## 0.36.0 — image framing and displayed role (protocol 10, unchanged)
+
+- **Framing**: an avatar or a server icon can be framed before it is sent, like the banner.
+- **Whole image**: an avatar, icon or banner can be shrunk until the whole image is visible. The empty space is filled with a blurred copy of the image.
+- **Avatar in Settings**: choose it without being connected.
+- **Displayed role**: when several roles have the same priority, the one granting the most permissions is shown, then the first in alphabetical order. It no longer depends on the order in which they were given. **The server must be up to date.**
+
 ## 0.35.0 — long soundboard sounds (protocol 10, unchanged)
 
 - **New permission** `long_sounds` (*Long sounds*): roles that have it can send sounds of up to 5 minutes, for example an anthem before a race. Without it, the limit stays at 30 seconds. Roles with every permission already have it.

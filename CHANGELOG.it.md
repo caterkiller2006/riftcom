@@ -3,6 +3,13 @@
 Numerazione: `0.<tappa>.<correzione>`. Il numero di **protocollo** di rete è indipendente: un client e un server si capiscono solo se coincide.
 Quando il protocollo cambia, **aggiorna il server prima dei client**. La guida completa è nel `README`.
 
+## 0.36.0 — inquadratura delle immagini e ruolo mostrato (protocollo 10, invariato)
+
+- **Inquadratura**: un avatar o l'icona di un server si inquadra prima dell'invio, come il banner.
+- **Immagine intera**: un avatar, un'icona o un banner si può ridurre fino a vederlo per intero. Lo spazio vuoto è riempito dall'immagine stessa, sfocata.
+- **Avatar nelle Impostazioni**: si sceglie senza essere connessi.
+- **Ruolo mostrato**: quando più ruoli hanno la stessa priorità, viene mostrato quello che dà più permessi, poi il primo in ordine alfabetico. Non dipende più dall'ordine di assegnazione. **Il server deve essere aggiornato.**
+
 ## 0.35.0 — suoni lunghi nel soundboard (protocollo 10, invariato)
 
 - **Nuovo permesso** `long_sounds` (*Suoni lunghi*): i ruoli che lo hanno inviano suoni fino a 5 minuti, per esempio un inno prima di una gara. Senza, il limite resta di 30 secondi. I ruoli con tutti i permessi lo hanno già.

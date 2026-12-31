@@ -111,4 +111,8 @@ class Serveurs(c: Context) {
     var bruit: Boolean
         get() = prefs.getBoolean("bruit", true)
         set(v) = prefs.edit().putBoolean("bruit", v).apply()
+    /** Son par la voie de la musique ; désactivé au départ : sans casque, l'anti-écho y est moins sûr. */
+    var fidele: Boolean
+        get() = prefs.getBoolean("fidele", false)
+        set(v) = prefs.edit().putBoolean("fidele", v).apply()
 }

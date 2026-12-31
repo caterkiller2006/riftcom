@@ -38,7 +38,7 @@ class ParlerActivity : Activity() {
             return finish()
         }
         Journal.note("Grand bouton ouvert" + if (getSystemService(KeyguardManager::class.java).isKeyguardLocked) " sur écran verrouillé" else "")
-        volumeControlStream = AudioManager.STREAM_VOICE_CALL
+        volumeControlStream = VoixService.volume
         val col = colonne(this, 24).apply { gravity = Gravity.CENTER_HORIZONTAL; setBackgroundColor(Color.rgb(11, 14, 20)) }
         titre = texte(this, "", 22f, Color.WHITE).apply { gravity = Gravity.CENTER }
         bouton = Button(this).apply { isAllCaps = false; textSize = 20f; setTextColor(Color.WHITE); stateListAnimator = null }

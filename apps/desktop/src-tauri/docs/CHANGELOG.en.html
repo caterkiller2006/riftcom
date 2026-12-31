@@ -20,10 +20,17 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.35.0</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
+<header class="top"><strong>Riftcom 0.36.0</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
 <h1 id="changelog">Changelog</h1>
 <p>Numbering: <code>0.&lt;milestone&gt;.&lt;fix&gt;</code>. The network <strong>protocol</strong> number is independent: a client and a server only understand each other if it is identical.
 When the protocol changes, <strong>update the server before the clients</strong>. The full guide is in <code>README</code>.</p>
+<h2 id="0360--image-framing-and-displayed-role-protocol-10-unchanged">0.36.0 — image framing and displayed role (protocol 10, unchanged)</h2>
+<ul>
+<li><strong>Framing</strong>: an avatar or a server icon can be framed before it is sent, like the banner.</li>
+<li><strong>Whole image</strong>: an avatar, icon or banner can be shrunk until the whole image is visible. The empty space is filled with a blurred copy of the image.</li>
+<li><strong>Avatar in Settings</strong>: choose it without being connected.</li>
+<li><strong>Displayed role</strong>: when several roles have the same priority, the one granting the most permissions is shown, then the first in alphabetical order. It no longer depends on the order in which they were given. <strong>The server must be up to date.</strong></li>
+</ul>
 <h2 id="0350--long-soundboard-sounds-protocol-10-unchanged">0.35.0 — long soundboard sounds (protocol 10, unchanged)</h2>
 <ul>
 <li><strong>New permission</strong> <code>long_sounds</code> (<em>Long sounds</em>): roles that have it can send sounds of up to 5 minutes, for example an anthem before a race. Without it, the limit stays at 30 seconds. Roles with every permission already have it.</li>

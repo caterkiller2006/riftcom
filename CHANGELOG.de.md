@@ -3,6 +3,13 @@
 Nummerierung: `0.<Meilenstein>.<Korrektur>`. Die Nummer des Netzwerk-**Protokolls** ist unabhängig: Ein Client und ein Server verstehen sich nur, wenn sie übereinstimmt.
 Ändert sich das Protokoll, **aktualisiere zuerst den Server, dann die Clients**. Die vollständige Anleitung steht in der `README`.
 
+## 0.36.0 — Bildausschnitt und angezeigte Rolle (Protokoll 10, unverändert)
+
+- **Bildausschnitt**: Avatar und Serversymbol werden vor dem Senden zugeschnitten, wie das Banner.
+- **Ganzes Bild**: Avatar, Symbol und Banner lassen sich verkleinern, bis das ganze Bild sichtbar ist. Der leere Bereich wird mit dem unscharfen Bild selbst gefüllt.
+- **Avatar in den Einstellungen**: auch ohne Verbindung auswählbar.
+- **Angezeigte Rolle**: Haben mehrere Rollen dieselbe Priorität, wird die mit den meisten Berechtigungen angezeigt, danach die alphabetisch erste. Die Reihenfolge der Vergabe spielt keine Rolle mehr. **Der Server muss aktuell sein.**
+
 ## 0.35.0 — lange Töne im Soundboard (Protokoll 10, unverändert)
 
 - **Neue Berechtigung** `long_sounds` (*Lange Töne*): Rollen mit dieser Berechtigung senden Töne von bis zu 5 Minuten, zum Beispiel eine Hymne vor einem Rennen. Ohne sie bleibt die Grenze bei 30 Sekunden. Rollen mit allen Berechtigungen haben sie bereits.

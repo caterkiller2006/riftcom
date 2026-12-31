@@ -19,9 +19,9 @@ export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$ANDROID_HOME/ndk/$NDK/toolcha
 cargo build --locked -p riftcom-mobile --release --target aarch64-linux-android
 mkdir -p apps/android/app/src/main/jniLibs/arm64-v8a
 cp target/aarch64-linux-android/release/libriftcom_mobile.so apps/android/app/src/main/jniLibs/arm64-v8a/
-# Traductions communes avec l'application PC : une seule source, copiée ici à chaque construction.
+# Traductions et cadrage communs avec l'application PC : une seule source, copiés ici à chaque construction.
 UI=apps/android/app/src/main/assets/ui
-cp apps/desktop/ui/i18n.js "$UI/"
+cp apps/desktop/ui/i18n.js apps/desktop/ui/crop.js "$UI/"
 for l in en es it de; do cp "apps/desktop/ui/lang/$l.js" "$UI/pc-$l.js"; done
 cd apps/android
 gradle --console=plain -q --parallel ":app:lint${TYPE^}" ":app:assemble${TYPE^}"

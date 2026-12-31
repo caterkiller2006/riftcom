@@ -921,6 +921,7 @@ fn roles_nicknames_and_avatars_work_from_the_engine() {
     assert!(bob.engine.set_avatar("pas du base64 !").is_err());
     assert!(bob.engine.set_avatar(&riftcom_app::b64::encode(b"<svg xmlns='http://www.w3.org/2000/svg'/>")).is_err());
     assert!(bob.engine.set_avatar(&riftcom_app::b64::encode(&vec![0xFF; 60_000])).is_err(), "trop lourde");
+    assert!(bob.engine.own_avatar().is_none());
     bob.engine.set_avatar(&riftcom_app::b64::encode(&png)).unwrap();
     let st = admin.wait_state(|s| s.users.iter().any(|u| u.session == bob_session && !u.avatar.is_empty())).expect("avatar annoncé");
     let hex = st.users.iter().find(|u| u.session == bob_session).unwrap().avatar.clone();
@@ -938,6 +939,7 @@ fn roles_nicknames_and_avatars_work_from_the_engine() {
     // Reconnexion : l'avatar est renvoyé tout seul (le serveur ne garde rien).
     bob.engine.disconnect();
     admin.wait_state(|s| s.users.iter().all(|u| u.session != bob_session)).expect("Bob est parti");
+    assert_eq!(bob.engine.own_avatar().as_ref(), Some(&url), "visible hors connexion");
     bob.connect_trusting(&srv, "Bob2");
     // Le pseudo de l'écran de connexion est prioritaire sur celui d'avant ; l'avatar, lui, est renvoyé tout seul.
     let st = admin.wait_state(|s| s.users.iter().any(|u| u.nick == "Bob2" && u.avatar == hex)).expect("avatar renvoyé à la reconnexion");

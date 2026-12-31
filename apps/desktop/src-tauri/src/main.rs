@@ -377,6 +377,11 @@ fn remove_avatar(app: State<'_, AppState>, session: u32) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn own_avatar(app: State<'_, AppState>) -> Option<String> {
+    app.engine.own_avatar()
+}
+
+#[tauri::command]
 fn avatar_data(app: State<'_, AppState>, hash: String) -> Option<String> {
     app.engine.avatar_data(&hash)
 }
@@ -551,6 +556,7 @@ fn main() {
             clear_avatar,
             remove_avatar,
             avatar_data,
+            own_avatar,
             silence,
             save_channel,
             move_channel,
