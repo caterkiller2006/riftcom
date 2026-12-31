@@ -65,6 +65,19 @@ is_admin 9990 secret "$p3" id3
 docker rm -f essai >/dev/null
 docker compose --env-file "$here/../docker/.env.example" -f "$here/../docker/compose.yaml" config -q
 
+step "Script Docker : question au clavier quand Compose manque"
+# Compose est déjà sur cette machine : de faux programmes font croire qu'il manque, puis qu'apt l'installe.
+mkdir "$work/faux"
+printf '#!/bin/bash\n[ "$1 $2" = "compose version" ] && [ ! -e %s/apt ] && exit 1\nexec %s "$@"\n' "$work" "$(command -v docker)" >"$work/faux/docker"
+printf '#!/bin/bash\necho "$@" >>%s/apt\n' "$work" >"$work/faux/apt-get"
+printf '#!/bin/bash\nexit 0\n' >"$work/faux/apt-cache"
+chmod +x "$work/faux/"*
+keys() { printf "$1" | sudo script -qec "env PATH='$work/faux:$PATH' bash $here/../docker/install-docker.sh list" /dev/null; }
+keys 'n\n' || true
+[ ! -e "$work/apt" ] || fail "Compose installé malgré le refus"
+keys 'o\n' || true
+grep -q '^install .*docker-compose' "$work/apt" || fail "réponse au clavier perdue"
+
 step "Script Docker : installation"
 # Un registre local tient lieu de ghcr.io : les mises à jour sont de vrais téléchargements.
 registry=localhost:5000/riftcom-server:latest

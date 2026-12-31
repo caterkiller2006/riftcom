@@ -62,11 +62,11 @@ RIFTCOM_YES=1: install Docker Compose without asking, if it is missing."
 
 # ask <variable> <question fr> <question en> [secret]
 ask() {
-  local answer=""
+  local typed="" # pas le nom d'une variable de l'appelant : elle recevrait la réponse à sa place
   { : </dev/tty; } 2>/dev/null || die "Aucun clavier : donne les réglages par variables (voir : riftcom-docker help)." "No keyboard: give the settings as variables (see: riftcom-docker help)."
   printf '%s ' "$(t "$2" "$3")" >/dev/tty
-  if [ "${4:-}" = secret ]; then IFS= read -rs answer </dev/tty; echo >/dev/tty; else IFS= read -r answer </dev/tty; fi
-  printf -v "$1" '%s' "$answer"
+  if [ "${4:-}" = secret ]; then IFS= read -rs typed </dev/tty; echo >/dev/tty; else IFS= read -r typed </dev/tty; fi
+  printf -v "$1" '%s' "$typed"
 }
 
 # ---- prérequis
@@ -84,7 +84,7 @@ need_docker() {
     if [ "$missing" = Docker ]; then packages="docker.io"; fi
     # Le nom du paquet dépend de l'origine de Docker : dépôt de Docker d'abord, puis Ubuntu, Mint et Debian récents.
     for p in docker-compose-plugin docker-compose-v2; do
-      if apt-cache show "$p" >/dev/null 2>&1; then packages="$packages $p"; break; fi
+      if apt-cache show "$p" >/dev/null 2>&1; then packages="${packages:+$packages }$p"; break; fi
       [ "$p" = docker-compose-v2 ] && packages=""
     done
   fi

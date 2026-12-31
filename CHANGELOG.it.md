@@ -3,6 +3,11 @@
 Numerazione: `0.<tappa>.<correzione>`. Il numero di **protocollo** di rete è indipendente: un client e un server si capiscono solo se coincide.
 Quando il protocollo cambia, **aggiorna il server prima dei client**. La guida completa è nel `README`.
 
+## 0.36.2 — Docker Compose installato dallo script (protocollo 10, invariato)
+
+- **Server Docker**: quando manca Docker Compose, rispondere «y» ora lo installa davvero. La risposta veniva ignorata.
+- Nulla cambia nelle applicazioni Windows.
+
 ## 0.36.1 — script per Docker (protocollo 10, invariato)
 
 - **Server Docker**: un solo script, `install-docker.sh`, installa, aggiorna, ferma, avvia e configura i server. In seguito si chiama `riftcom-docker`.

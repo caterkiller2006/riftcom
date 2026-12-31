@@ -3,6 +3,11 @@
 Nummerierung: `0.<Meilenstein>.<Korrektur>`. Die Nummer des Netzwerk-**Protokolls** ist unabhängig: Ein Client und ein Server verstehen sich nur, wenn sie übereinstimmt.
 Ändert sich das Protokoll, **aktualisiere zuerst den Server, dann die Clients**. Die vollständige Anleitung steht in der `README`.
 
+## 0.36.2 — Docker Compose vom Skript installiert (Protokoll 10, unverändert)
+
+- **Docker-Server**: Fehlt Docker Compose, wird es mit der Antwort „y“ jetzt wirklich installiert. Die Antwort wurde ignoriert.
+- An den Windows-Anwendungen ändert sich nichts.
+
 ## 0.36.1 — Docker-Skript (Protokoll 10, unverändert)
 
 - **Docker-Server**: Ein einziges Skript, `install-docker.sh`, installiert, aktualisiert, stoppt, startet und konfiguriert die Server. Danach heißt es `riftcom-docker`.

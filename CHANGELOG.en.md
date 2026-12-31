@@ -3,6 +3,11 @@
 Numbering: `0.<milestone>.<fix>`. The network **protocol** number is independent: a client and a server only understand each other if it is identical.
 When the protocol changes, **update the server before the clients**. The full guide is in `README`.
 
+## 0.36.2 — Docker Compose installed by the script (protocol 10, unchanged)
+
+- **Docker server**: when Docker Compose is missing, answering "y" now really installs it. The answer was ignored.
+- Nothing changes in the Windows applications.
+
 ## 0.36.1 — Docker script (protocol 10, unchanged)
 
 - **Docker server**: a single script, `install-docker.sh`, installs, updates, stops, starts and configures the servers. It is then called `riftcom-docker`.

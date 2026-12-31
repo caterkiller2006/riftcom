@@ -20,10 +20,15 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.36.1</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
+<header class="top"><strong>Riftcom 0.36.2</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
 <h1 id="changelog">Changelog</h1>
 <p>Numbering: <code>0.&lt;milestone&gt;.&lt;fix&gt;</code>. The network <strong>protocol</strong> number is independent: a client and a server only understand each other if it is identical.
 When the protocol changes, <strong>update the server before the clients</strong>. The full guide is in <code>README</code>.</p>
+<h2 id="0362--docker-compose-installed-by-the-script-protocol-10-unchanged">0.36.2 — Docker Compose installed by the script (protocol 10, unchanged)</h2>
+<ul>
+<li><strong>Docker server</strong>: when Docker Compose is missing, answering "y" now really installs it. The answer was ignored.</li>
+<li>Nothing changes in the Windows applications.</li>
+</ul>
 <h2 id="0361--docker-script-protocol-10-unchanged">0.36.1 — Docker script (protocol 10, unchanged)</h2>
 <ul>
 <li><strong>Docker server</strong>: a single script, <code>install-docker.sh</code>, installs, updates, stops, starts and configures the servers. It is then called <code>riftcom-docker</code>.</li>
