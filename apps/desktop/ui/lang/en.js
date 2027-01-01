@@ -94,6 +94,8 @@ window.OV_LANGS.en = {
   'Effacer': 'Clear',
   'Chaque appui coupe ou rétablit le micro (ou le casque). Fonctionnent aussi quand un jeu est au premier plan.': 'Each press mutes or unmutes the microphone (or the headset). They also work while a game is in the foreground.',
   'Raccourci non enregistré': 'Shortcut not saved',
+  'Anti-écho (haut-parleurs)': 'Echo cancellation (speakers)',
+  'Retire de ton micro les voix et les sons que Riftcom joue sur tes haut-parleurs, pour que les autres ne s\'entendent pas en écho. Il n\'agit pas sur le son des jeux ou d\'autres logiciels. Avec un casque, laisse-le désactivé : il peut baisser un peu ta voix.': 'Removes from your microphone the voices and sounds that Riftcom plays on your speakers, so that the others do not hear themselves as an echo. It does not affect the sound of games or other software. With a headset, leave it off: it can lower your voice a little.',
   'Réduction de bruit': 'Noise reduction',
   'Atténue souffle, ventilateur et bruits de clavier avant l\'envoi de ta voix (RNNoise, traité sur ton ordinateur). Désactivée par défaut ; essaie-la avec la barre de niveau ci-dessus.': 'Reduces hiss, fan and keyboard noise before your voice is sent (RNNoise, processed on your computer). Off by default; try it with the level bar above.',
   'Mot de passe retenu indisponible': 'Saved password unavailable',

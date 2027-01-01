@@ -17,7 +17,7 @@
 **¿Por qué Riftcom?** Un servidor propio, sin suscripción ni cuenta de terceros, en un único ejecutable.
 
 - 🔒 **Comunicaciones cifradas** entre cada cliente y el servidor (ChaCha20-Poly1305), con la identidad del servidor comprobada mediante su huella digital.
-- 🎙️ **Voz Opus** con detección de voz o push-to-talk, reducción de ruido y ganancia del micrófono.
+- 🎙️ **Voz Opus** con detección de voz o push-to-talk, reducción de ruido, cancelación de eco y ganancia del micrófono.
 - 🗣️ **Susurros** con atajo de teclado (a personas, canales o roles) y **anuncios forzados**.
 - 🛡️ **Roles y permisos** editables en caliente, administración desde el cliente (*Admin Node*), vetos, canales protegidos.
 - 🗂️ **Varios servidores a la vez**, cada uno en su pestaña, y el micrófono sigue a la pestaña mostrada.
@@ -210,6 +210,7 @@ Para conectarte **dos veces al mismo servidor**, tu rol necesita el permiso `dou
 - **Detección de voz** (umbral ajustable con una barra de nivel) o **push-to-talk**: una tecla, una combinación de teclas (hasta 4) o un botón del ratón (del 3 al 5).
   Funciona incluso con un juego en primer plano. Si el juego se ejecuta «como administrador», ejecuta también Riftcom como administrador.
 - **Nivel del micrófono** (0 a 300 %) y **reducción de ruido** (calculada en tu ordenador, desactivada por defecto): vista previa en directo mientras ajustas, «Cancelar» restablece el estado anterior.
+- **Cancelación de eco** (desactivada por defecto): si escuchas por altavoces, quita de tu micrófono las voces y los sonidos que reproduce Riftcom. No actúa sobre el sonido de los juegos ni de otros programas; con auriculares, déjala desactivada.
 - **Atajos para silenciar el micrófono y ensordecer (auriculares)**, con una tecla o una combinación. Una misma combinación solo puede usarse para una acción; los nombres de las teclas siguen la distribución de tu teclado (AZERTY incluido).
 - **Reconexión automática**: si el servidor deja de responder durante 8 segundos, Riftcom lo reintenta solo (con esperas crecientes), te devuelve a tu canal con tu estado de silencio y se detiene si
   la contraseña o la identidad del servidor han cambiado. El botón «Cancelar» del aviso amarillo abandona el intento.

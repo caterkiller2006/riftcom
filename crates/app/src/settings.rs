@@ -134,6 +134,8 @@ pub struct Settings {
     pub mic_gain: u32,
     /// Réduction de bruit du micro (RNNoise) ; désactivée par défaut.
     pub noise_suppression: bool,
+    /// Anti-écho, pour qui joue le son sur haut-parleurs ; désactivé par défaut.
+    pub echo_cancel: bool,
     /// Volume général, 0 à 100.
     pub master_volume: u32,
     /// Push-to-talk : n'émettre que la touche choisie enfoncée (au lieu de la détection de voix).
@@ -181,6 +183,7 @@ impl Default for Settings {
             vad: 0.01,
             mic_gain: 100,
             noise_suppression: false,
+            echo_cancel: false,
             master_volume: 100,
             ptt_enabled: false,
             ptt_key: None,
@@ -422,6 +425,7 @@ mod tests {
         assert_eq!((s.vad, s.master_volume, s.input_device), (0.01, 100, None));
         assert_eq!(s.mic_gain, 100, "réglage absent (ancienne version) : micro inchangé");
         assert!(!s.noise_suppression, "réglage absent : pas de réduction de bruit");
+        assert!(!s.echo_cancel, "réglage absent : pas d'anti-écho");
         fs::write(dir.join(FILE), r#"{ "mic_gain": 9000 }"#).unwrap();
         assert_eq!(Settings::load(&dir).mic_gain, 300, "plafonné à 300 %");
         let _ = fs::remove_dir_all(&dir);

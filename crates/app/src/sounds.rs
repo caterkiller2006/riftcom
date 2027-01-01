@@ -16,6 +16,7 @@ use std::time::{Duration, Instant};
 
 use riftcom_client::audio;
 use riftcom_client::codec::SAMPLE_RATE;
+use riftcom_client::echo::Speakers;
 use riftcom_client::playout::Playout;
 use serde::{Deserialize, Serialize};
 
@@ -383,15 +384,21 @@ struct Play {
 }
 
 /// Joue les sons depuis son propre fil : ouvrir une sortie audio peut prendre un instant, le reste ne doit pas attendre.
-#[derive(Default)]
 pub struct Player {
     tx: OnceLock<Sender<Play>>,
+    /// Ces sons aussi sont notés pour l'anti-écho.
+    speakers: Arc<Speakers>,
 }
 
 impl Player {
+    pub fn new(speakers: Arc<Speakers>) -> Self {
+        Self { tx: OnceLock::new(), speakers }
+    }
+
     pub fn play(&self, samples: Vec<f32>, device: Option<String>) {
         let tx = self.tx.get_or_init(|| {
             let (tx, rx) = mpsc::channel::<Play>();
+            let speakers = self.speakers.clone();
             let _ = thread::Builder::new().name("riftcom-sons".into()).spawn(move || {
                 let mut open: Option<(Option<String>, Arc<Mutex<Playout>>, cpal::Stream)> = None;
                 loop {
@@ -406,6 +413,7 @@ impl Player {
                     if open.as_ref().is_none_or(|(d, ..)| *d != play.device) {
                         open = None; // fermer l'ancienne avant d'ouvrir la nouvelle
                         let playout = Arc::new(Mutex::new(Playout::new()));
+                        playout.lock().unwrap_or_else(|e| e.into_inner()).set_speakers(speakers.clone());
                         let stream = audio::pick_output(play.device.as_deref())
                             .and_then(|d| audio::start_playback(&d, &audio::output_config(&d)?, playout.clone()));
                         match stream {

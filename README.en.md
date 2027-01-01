@@ -17,7 +17,7 @@
 **Why Riftcom?** A server of your own, with no subscription or third-party account, in a single executable.
 
 - 🔒 **Encrypted communications** between each client and the server (ChaCha20-Poly1305), server identity checked by fingerprint.
-- 🎙️ **Opus voice** with voice detection or push-to-talk, noise reduction, mic gain.
+- 🎙️ **Opus voice** with voice detection or push-to-talk, noise reduction, echo cancellation, mic gain.
 - 🗣️ **Whispers** by hotkey (to people, channels or roles) and **forced announcements**.
 - 🛡️ **Roles and permissions** editable on the fly, administration from the client (*Admin Node*), bans, protected channels.
 - 🗂️ **Several servers at once**, each in its own tab, with the mic following the tab on screen.
@@ -210,6 +210,7 @@ To connect **twice to the same server**, your role needs the `double_connection`
 - **Voice detection** (adjustable threshold with a level bar) or **push-to-talk**: one key, a key combination (up to 4) or a mouse button (3 to 5).
   It works even when a game is in the foreground. If the game runs "as administrator", run Riftcom as administrator too.
 - **Microphone level** (0 to 300 %) and **noise reduction** (computed on your computer, off by default): live preview while adjusting, "Cancel" restores the previous state.
+- **Echo cancellation** (off by default): if you listen on speakers, it removes the voices and sounds played by Riftcom from your microphone. It does not affect the sound of games or other software; with a headset, leave it off.
 - **Mute microphone and Deafen (headset) shortcuts**, with a key or a combination. A given combination can only be used for one action; key names follow your keyboard layout (AZERTY included).
 - **Automatic reconnection**: if the server stops answering for 8 seconds, Riftcom retries by itself (with growing delays), puts you back in your channel with your mute/deafen state, and stops if
   the server's password or identity has changed. The yellow banner's "Cancel" button gives up.

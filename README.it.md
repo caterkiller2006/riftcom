@@ -17,7 +17,7 @@
 **Perché Riftcom?** Un server tutto tuo, senza abbonamenti né account di terze parti, in un unico eseguibile.
 
 - 🔒 **Comunicazioni cifrate** tra ogni client e il server (ChaCha20-Poly1305), con identità del server verificata tramite impronta digitale.
-- 🎙️ **Voce Opus** con rilevamento della voce o push-to-talk, riduzione del rumore e guadagno del microfono.
+- 🎙️ **Voce Opus** con rilevamento della voce o push-to-talk, riduzione del rumore, cancellazione dell'eco e guadagno del microfono.
 - 🗣️ **Sussurri** con scorciatoia da tastiera (a persone, canali o ruoli) e **annunci forzati**.
 - 🛡️ **Ruoli e permessi** modificabili a caldo, amministrazione dal client (*Admin Node*), ban, canali protetti.
 - 🗂️ **Più server contemporaneamente**, ognuno nella sua scheda, con il microfono che segue la scheda visualizzata.
@@ -210,6 +210,7 @@ Per connetterti **due volte allo stesso server**, il tuo ruolo deve avere il per
 - **Rilevamento della voce** (soglia regolabile con una barra di livello) oppure **push-to-talk**: un tasto, una combinazione di tasti (fino a 4) o un pulsante del mouse (da 3 a 5).
   Funziona anche con un gioco in primo piano. Se il gioco è eseguito «come amministratore», esegui anche Riftcom come amministratore.
 - **Livello del microfono** (da 0 a 300 %) e **riduzione del rumore** (calcolata sul tuo computer, disattivata per impostazione predefinita): anteprima dal vivo durante la regolazione, «Annulla» ripristina lo stato precedente.
+- **Cancellazione dell'eco** (disattivata per impostazione predefinita): se ascolti dagli altoparlanti, toglie dal tuo microfono le voci e i suoni riprodotti da Riftcom. Non agisce sull'audio dei giochi o di altri programmi; con le cuffie, lasciala disattivata.
 - **Scorciatoie per disattivare il microfono e l'audio (cuffie)**, con un tasto o una combinazione. Una stessa combinazione può servire per una sola azione; i nomi dei tasti seguono il layout della tua tastiera (AZERTY compreso).
 - **Riconnessione automatica**: se il server smette di rispondere per 8 secondi, Riftcom riprova da solo (con attese crescenti), ti rimette nel tuo canale con lo stato di microfono e cuffie e si ferma se
   la password o l'identità del server sono cambiate. Il pulsante «Annulla» del banner giallo interrompe i tentativi.

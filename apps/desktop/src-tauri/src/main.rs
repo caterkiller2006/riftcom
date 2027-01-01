@@ -417,6 +417,11 @@ fn preview_noise_suppression(app: State<'_, AppState>, on: bool) {
 }
 
 #[tauri::command]
+fn preview_echo_cancel(app: State<'_, AppState>, on: bool) {
+    app.engine.preview_echo_cancel(on);
+}
+
+#[tauri::command]
 fn preview_mic_gain(app: State<'_, AppState>, percent: u32) {
     app.engine.preview_mic_gain(percent);
 }
@@ -504,6 +509,7 @@ fn main() {
             hide_to_tray,
             preview_mic_gain,
             preview_noise_suppression,
+            preview_echo_cancel,
             hub_password_set,
             hub_password_get,
             hub_password_forget,

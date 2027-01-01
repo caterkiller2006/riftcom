@@ -17,7 +17,7 @@
 **Warum Riftcom?** Ein eigener Server, ohne Abo und ohne Konto bei Dritten, in einer einzigen ausführbaren Datei.
 
 - 🔒 **Verschlüsselte Kommunikation** zwischen jedem Client und dem Server (ChaCha20-Poly1305), Serveridentität per Fingerabdruck geprüft.
-- 🎙️ **Opus-Sprache** mit Spracherkennung oder Push-to-Talk, Rauschunterdrückung und Mikrofonverstärkung.
+- 🎙️ **Opus-Sprache** mit Spracherkennung oder Push-to-Talk, Rauschunterdrückung, Echounterdrückung und Mikrofonverstärkung.
 - 🗣️ **Flüstern** per Tastenkürzel (an Personen, Kanäle oder Rollen) und **erzwungene Durchsagen**.
 - 🛡️ **Rollen und Berechtigungen** im laufenden Betrieb bearbeitbar, Administration im Client (*Admin Node*), Sperren, geschützte Kanäle.
 - 🗂️ **Mehrere Server gleichzeitig**, jeder in seinem Tab, und das Mikrofon folgt dem angezeigten Tab.
@@ -210,6 +210,7 @@ Um dich **zweimal mit demselben Server** zu verbinden, braucht deine Rolle die B
 - **Spracherkennung** (Schwellenwert mit Pegelanzeige einstellbar) oder **Push-to-Talk**: eine Taste, eine Tastenkombination (bis zu 4) oder eine Maustaste (3 bis 5).
   Funktioniert auch, wenn ein Spiel im Vordergrund läuft. Läuft das Spiel „als Administrator“, starte auch Riftcom als Administrator.
 - **Mikrofonpegel** (0 bis 300 %) und **Rauschunterdrückung** (auf deinem Computer berechnet, standardmäßig aus): Live-Vorschau beim Einstellen, „Abbrechen“ stellt den vorherigen Zustand wieder her.
+- **Echounterdrückung** (standardmäßig aus): Wenn du über Lautsprecher hörst, entfernt sie die von Riftcom abgespielten Stimmen und Sounds aus deinem Mikrofon. Auf den Ton von Spielen oder anderen Programmen wirkt sie nicht; mit einem Headset lass sie ausgeschaltet.
 - **Tastenkürzel zum Stummschalten von Mikrofon und Ton (Headset)**, mit einer Taste oder einer Kombination. Eine bestimmte Kombination kann nur für eine Aktion verwendet werden; die Tastennamen folgen deinem Tastaturlayout (AZERTY eingeschlossen).
 - **Automatische Wiederverbindung**: Antwortet der Server 8 Sekunden lang nicht, versucht Riftcom es selbst erneut (mit wachsenden Wartezeiten), setzt dich mit deinem Stummschaltungszustand zurück in deinen Kanal und hört auf, wenn
   sich Passwort oder Identität des Servers geändert haben. Die Schaltfläche „Abbrechen“ im gelben Banner gibt auf.

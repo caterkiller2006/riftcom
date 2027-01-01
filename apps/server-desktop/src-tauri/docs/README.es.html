@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.36.3</strong> &nbsp;·&nbsp; <a href="README.es.html">Guía (README)</a><a href="CHANGELOG.es.html">Historial de cambios</a></header>
+<header class="top"><strong>Riftcom 0.37.0</strong> &nbsp;·&nbsp; <a href="README.es.html">Guía (README)</a><a href="CHANGELOG.es.html">Historial de cambios</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom es una alternativa <strong>gratuita, ligera y autoalojable</strong> a TeamSpeak 3: canales de voz, chat, mensajes privados, susurros, anuncios,
 roles y permisos, todo cifrado. Está escrito en Rust y se distribuye bajo la licencia MPL-2.0.</p>
@@ -181,6 +181,7 @@ Si alguien <strong>te silencia en su equipo</strong>, se te avisa (icono y mensa
 <li><strong>Detección de voz</strong> (umbral ajustable con una barra de nivel) o <strong>push-to-talk</strong>: una tecla, una combinación de teclas (hasta 4) o un botón del ratón (del 3 al 5).
   Funciona incluso con un juego en primer plano. Si el juego se ejecuta «como administrador», ejecuta también Riftcom como administrador.</li>
 <li><strong>Nivel del micrófono</strong> (0 a 300 %) y <strong>reducción de ruido</strong> (calculada en tu ordenador, desactivada por defecto): vista previa en directo mientras ajustas, «Cancelar» restablece el estado anterior.</li>
+<li><strong>Cancelación de eco</strong> (desactivada por defecto): si escuchas por altavoces, quita de tu micrófono las voces y los sonidos que reproduce Riftcom. No actúa sobre el sonido de los juegos ni de otros programas; con auriculares, déjala desactivada.</li>
 <li><strong>Atajos para silenciar el micrófono y ensordecer (auriculares)</strong>, con una tecla o una combinación. Una misma combinación solo puede usarse para una acción; los nombres de las teclas siguen la distribución de tu teclado (AZERTY incluido).</li>
 <li><strong>Reconexión automática</strong>: si el servidor deja de responder durante 8 segundos, Riftcom lo reintenta solo (con esperas crecientes), te devuelve a tu canal con tu estado de silencio y se detiene si
   la contraseña o la identidad del servidor han cambiado. El botón «Cancelar» del aviso amarillo abandona el intento.</li>

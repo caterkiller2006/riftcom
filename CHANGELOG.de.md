@@ -3,6 +3,12 @@
 Nummerierung: `0.<Meilenstein>.<Korrektur>`. Die Nummer des Netzwerk-**Protokolls** ist unabhängig: Ein Client und ein Server verstehen sich nur, wenn sie übereinstimmt.
 Ändert sich das Protokoll, **aktualisiere zuerst den Server, dann die Clients**. Die vollständige Anleitung steht in der `README`.
 
+## 0.37.0 — Echounterdrückung bei Lautsprechern (Protokoll 10, unverändert)
+
+- **Echounterdrückung** (Einstellungen, standardmäßig aus): Wenn du über Lautsprecher hörst, schickt dein Mikrofon die von Riftcom abgespielten Stimmen und Sounds nicht mehr an die anderen zurück.
+- Auf den Ton von Spielen oder anderen Programmen wirkt sie nicht. Mit einem Headset lass sie ausgeschaltet.
+- Der Server ändert sich nicht.
+
 ## 0.36.3 — Abschluss der Übernahme eines Docker-Servers (Protokoll 10, unverändert)
 
 - **Docker-Server**: Am Ende von `riftcom-docker adopt` lässt dich das Skript prüfen und bietet dann an, den alten Container zu löschen, wenn alles funktioniert, oder ihn wieder zu starten. Die Daten werden nie gelöscht.

@@ -5,6 +5,7 @@ use std::collections::{HashMap, VecDeque};
 use std::time::{Duration, Instant};
 
 use crate::codec::{Decoder, FRAME};
+use crate::echo::Speakers;
 use crate::reorder::{Action, Reorder};
 
 /// Tampon de gigue : on attend 60 ms avant de lancer un flux.
@@ -88,11 +89,19 @@ pub struct Playout {
     background: Option<f32>,
     /// Son du soundboard que je joue (je l'entends aussi, au volume général).
     board: Option<(std::sync::Arc<Vec<f32>>, usize)>,
+    /// Où noter ce que je joue, pour l'anti-écho (et le numéro de cette sortie).
+    speakers: Option<(std::sync::Arc<Speakers>, u64)>,
 }
 
 impl Playout {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Note ici tout ce qui est joué, pour que l'anti-écho le retire du micro.
+    pub fn set_speakers(&mut self, speakers: std::sync::Arc<Speakers>) {
+        let source = speakers.source();
+        self.speakers = Some((speakers, source));
     }
 
     /// Joue un son (48 kHz mono) par-dessus le reste.
@@ -288,6 +297,9 @@ impl Playout {
             *pos < samples.len()
         });
         self.limiter.process(out);
+        if let Some((speakers, source)) = &self.speakers {
+            speakers.write(*source, out, Instant::now());
+        }
     }
 
     /// Retire les locuteurs silencieux depuis longtemps.

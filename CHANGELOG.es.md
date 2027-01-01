@@ -3,6 +3,12 @@
 Numeración: `0.<hito>.<corrección>`. El número de **protocolo** de red es independiente: un cliente y un servidor solo se entienden si coincide.
 Cuando cambia el protocolo, **actualiza el servidor antes que los clientes**. La guía completa está en `README`.
 
+## 0.37.0 — cancelación de eco en altavoces (protocolo 10, sin cambios)
+
+- **Cancelación de eco** (Ajustes, desactivada por defecto): si escuchas por altavoces, tu micrófono ya no devuelve a los demás las voces y los sonidos que reproduce Riftcom.
+- No actúa sobre el sonido de los juegos ni de otros programas. Con auriculares, déjala desactivada.
+- El servidor no cambia.
+
 ## 0.36.3 — fin de la recuperación de un servidor Docker (protocolo 10, sin cambios)
 
 - **Servidor Docker**: al final de `riftcom-docker adopt`, el script te deja comprobarlo y luego propone eliminar el contenedor antiguo si todo funciona, o volver a ponerlo en marcha. Los datos nunca se borran.

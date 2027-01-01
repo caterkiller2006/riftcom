@@ -94,6 +94,8 @@ window.OV_LANGS.de = {
   'Effacer': 'Löschen',
   'Chaque appui coupe ou rétablit le micro (ou le casque). Fonctionnent aussi quand un jeu est au premier plan.': 'Jeder Tastendruck schaltet das Mikrofon (oder das Headset) stumm oder wieder ein. Sie funktionieren auch, wenn ein Spiel im Vordergrund läuft.',
   'Raccourci non enregistré': 'Tastenkürzel nicht gespeichert',
+  'Anti-écho (haut-parleurs)': 'Echounterdrückung (Lautsprecher)',
+  'Retire de ton micro les voix et les sons que Riftcom joue sur tes haut-parleurs, pour que les autres ne s\'entendent pas en écho. Il n\'agit pas sur le son des jeux ou d\'autres logiciels. Avec un casque, laisse-le désactivé : il peut baisser un peu ta voix.': 'Entfernt aus deinem Mikrofon die Stimmen und Sounds, die Riftcom über deine Lautsprecher abspielt, damit die anderen sich nicht als Echo hören. Auf den Ton von Spielen oder anderen Programmen wirkt sie nicht. Mit einem Headset lass sie ausgeschaltet: Sie kann deine Stimme etwas leiser machen.',
   'Réduction de bruit': 'Rauschunterdrückung',
   'Atténue souffle, ventilateur et bruits de clavier avant l\'envoi de ta voix (RNNoise, traité sur ton ordinateur). Désactivée par défaut ; essaie-la avec la barre de niveau ci-dessus.': 'Dämpft Rauschen, Lüfter und Tastaturgeräusche, bevor deine Stimme gesendet wird (RNNoise, auf deinem Computer verarbeitet). Standardmäßig deaktiviert; probiere sie mit der Pegelanzeige oben aus.',
   'Mot de passe retenu indisponible': 'Gespeichertes Passwort nicht verfügbar',

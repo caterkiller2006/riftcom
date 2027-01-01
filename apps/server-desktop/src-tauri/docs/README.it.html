@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.36.3</strong> &nbsp;·&nbsp; <a href="README.it.html">Guida (README)</a><a href="CHANGELOG.it.html">Registro delle modifiche</a></header>
+<header class="top"><strong>Riftcom 0.37.0</strong> &nbsp;·&nbsp; <a href="README.it.html">Guida (README)</a><a href="CHANGELOG.it.html">Registro delle modifiche</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom è un'alternativa <strong>gratuita, leggera e self-hosted</strong> a TeamSpeak 3: canali vocali, chat, messaggi privati, sussurri, annunci,
 ruoli e permessi, tutto cifrato. È scritto in Rust e rilasciato con licenza MPL-2.0.</p>
@@ -181,6 +181,7 @@ Se qualcuno <strong>ti disattiva dalla sua parte</strong>, vieni avvisato (icona
 <li><strong>Rilevamento della voce</strong> (soglia regolabile con una barra di livello) oppure <strong>push-to-talk</strong>: un tasto, una combinazione di tasti (fino a 4) o un pulsante del mouse (da 3 a 5).
   Funziona anche con un gioco in primo piano. Se il gioco è eseguito «come amministratore», esegui anche Riftcom come amministratore.</li>
 <li><strong>Livello del microfono</strong> (da 0 a 300 %) e <strong>riduzione del rumore</strong> (calcolata sul tuo computer, disattivata per impostazione predefinita): anteprima dal vivo durante la regolazione, «Annulla» ripristina lo stato precedente.</li>
+<li><strong>Cancellazione dell'eco</strong> (disattivata per impostazione predefinita): se ascolti dagli altoparlanti, toglie dal tuo microfono le voci e i suoni riprodotti da Riftcom. Non agisce sull'audio dei giochi o di altri programmi; con le cuffie, lasciala disattivata.</li>
 <li><strong>Scorciatoie per disattivare il microfono e l'audio (cuffie)</strong>, con un tasto o una combinazione. Una stessa combinazione può servire per una sola azione; i nomi dei tasti seguono il layout della tua tastiera (AZERTY compreso).</li>
 <li><strong>Riconnessione automatica</strong>: se il server smette di rispondere per 8 secondi, Riftcom riprova da solo (con attese crescenti), ti rimette nel tuo canale con lo stato di microfono e cuffie e si ferma se
   la password o l'identità del server sono cambiate. Il pulsante «Annulla» del banner giallo interrompe i tentativi.</li>

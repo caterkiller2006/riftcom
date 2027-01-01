@@ -94,6 +94,8 @@ window.OV_LANGS.it = {
   'Effacer': 'Cancella',
   'Chaque appui coupe ou rétablit le micro (ou le casque). Fonctionnent aussi quand un jeu est au premier plan.': 'Ogni pressione disattiva o riattiva il microfono (o le cuffie). Funzionano anche con un gioco in primo piano.',
   'Raccourci non enregistré': 'Scorciatoia non salvata',
+  'Anti-écho (haut-parleurs)': 'Cancellazione dell\'eco (altoparlanti)',
+  'Retire de ton micro les voix et les sons que Riftcom joue sur tes haut-parleurs, pour que les autres ne s\'entendent pas en écho. Il n\'agit pas sur le son des jeux ou d\'autres logiciels. Avec un casque, laisse-le désactivé : il peut baisser un peu ta voix.': 'Toglie dal tuo microfono le voci e i suoni che Riftcom riproduce dai tuoi altoparlanti, così gli altri non si sentono in eco. Non agisce sull\'audio dei giochi o di altri programmi. Con le cuffie, lasciala disattivata: può abbassare un po\' la tua voce.',
   'Réduction de bruit': 'Riduzione del rumore',
   'Atténue souffle, ventilateur et bruits de clavier avant l\'envoi de ta voix (RNNoise, traité sur ton ordinateur). Désactivée par défaut ; essaie-la avec la barre de niveau ci-dessus.': 'Attenua fruscio, ventola e rumore della tastiera prima dell\'invio della tua voce (RNNoise, elaborato sul tuo computer). Disattivata per impostazione predefinita; provala con la barra del livello qui sopra.',
   'Mot de passe retenu indisponible': 'Password salvata non disponibile',

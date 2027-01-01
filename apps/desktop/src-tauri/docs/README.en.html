@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.36.3</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
+<header class="top"><strong>Riftcom 0.37.0</strong> &nbsp;·&nbsp; <a href="README.en.html">Guide (README)</a><a href="CHANGELOG.en.html">Changelog</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom is a <strong>free, lightweight, self-hostable</strong> alternative to TeamSpeak 3: voice channels, chat, private messages, whispers, announcements,
 roles and permissions, all encrypted. It is written in Rust and released under the MPL-2.0 licence.</p>
@@ -181,6 +181,7 @@ If someone <strong>mutes you on their side</strong>, you are told (icon and mess
 <li><strong>Voice detection</strong> (adjustable threshold with a level bar) or <strong>push-to-talk</strong>: one key, a key combination (up to 4) or a mouse button (3 to 5).
   It works even when a game is in the foreground. If the game runs "as administrator", run Riftcom as administrator too.</li>
 <li><strong>Microphone level</strong> (0 to 300 %) and <strong>noise reduction</strong> (computed on your computer, off by default): live preview while adjusting, "Cancel" restores the previous state.</li>
+<li><strong>Echo cancellation</strong> (off by default): if you listen on speakers, it removes the voices and sounds played by Riftcom from your microphone. It does not affect the sound of games or other software; with a headset, leave it off.</li>
 <li><strong>Mute microphone and Deafen (headset) shortcuts</strong>, with a key or a combination. A given combination can only be used for one action; key names follow your keyboard layout (AZERTY included).</li>
 <li><strong>Automatic reconnection</strong>: if the server stops answering for 8 seconds, Riftcom retries by itself (with growing delays), puts you back in your channel with your mute/deafen state, and stops if
   the server's password or identity has changed. The yellow banner's "Cancel" button gives up.</li>

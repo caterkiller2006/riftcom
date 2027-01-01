@@ -12,6 +12,7 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use cpal::traits::{DeviceTrait, HostTrait};
+use riftcom_client::echo::Speakers;
 use riftcom_client::net::{self, ConnectError, TxControls};
 use riftcom_client::session::Session;
 use riftcom_client::state::Event;
@@ -91,6 +92,8 @@ struct Tabs {
     live: [AtomicBool; TABS],
     /// Cet onglet est en retrait et montre un salon déjà entendu dans un autre onglet : il se tait.
     same_place: [AtomicBool; TABS],
+    /// Ce que jouent tous les onglets, pour l'anti-écho.
+    speakers: Arc<Speakers>,
 }
 
 impl Tabs {
@@ -225,17 +228,21 @@ impl Engine {
         let initial_shortcuts = all_shortcuts(&settings, &board);
         let volumes = Volumes::load(&cfg.config_dir);
         let emit = Arc::new(emit);
+        let speakers = Arc::new(Speakers::default());
+        speakers.set_enabled(settings.echo_cancel);
         let common = Arc::new(Tabs {
             focus: Mutex::new(Focus { view: 0, active: 0, order: vec![0] }),
             sessions: Default::default(),
             requests: Default::default(),
             live: Default::default(),
             same_place: Default::default(),
+            speakers: speakers.clone(),
         });
         let settings = Arc::new(Mutex::new(settings));
         let volumes = Arc::new(Mutex::new(volumes));
         let board = Arc::new(Mutex::new(board));
-        let (board_playing, player, played) = (Default::default(), Default::default(), Default::default());
+        let (board_playing, played) = (Default::default(), Default::default());
+        let player = Arc::new(sounds::Player::new(speakers));
         let ptt_key = Arc::new(Mutex::new(initial_ptt));
         let whisper_keys = Arc::new(Mutex::new(initial_whisper_keys));
         let shortcuts = Arc::new(Mutex::new(initial_shortcuts));
@@ -770,6 +777,11 @@ impl Engine {
         }
     }
 
+    /// Essai de l'anti-écho pendant qu'on règle (même principe).
+    pub fn preview_echo_cancel(&self, on: bool) {
+        self.shared.tabs.speakers.set_enabled(on);
+    }
+
     /// Volume général (0 à 100) ; mémorisé dans les réglages.
     pub fn set_master_volume(&self, percent: u32) {
         let percent = percent.min(100);
@@ -807,6 +819,7 @@ impl Engine {
             session.tx_controls().set_noise_suppression(new.noise_suppression);
             session.set_master_volume(new.master_volume);
         }
+        self.shared.tabs.speakers.set_enabled(new.echo_cancel);
         *lock(&self.shared.ptt_key) = new.effective_ptt_key();
         *lock(&self.shared.whisper_keys) = new.whisper_keys();
         let moved = {
@@ -904,11 +917,12 @@ impl Drop for AudioRig {
     }
 }
 
-fn start_audio(session: &Arc<Session>, settings: &Settings) -> (AudioRig, Vec<String>) {
+fn start_audio(session: &Arc<Session>, settings: &Settings, speakers: &Arc<Speakers>) -> (AudioRig, Vec<String>) {
     let mut warnings = Vec::new();
     let stop = Arc::new(AtomicBool::new(false));
     let mut rig = AudioRig { _input: None, _output: None, stop: stop.clone(), worker: None };
 
+    lock(&session.playout()).set_speakers(speakers.clone());
     match audio::pick_output(settings.output_device.as_deref()).and_then(|d| {
         let cfg = audio::output_config(&d)?;
         audio::start_playback(&d, &cfg, session.playout())
@@ -926,6 +940,7 @@ fn start_audio(session: &Arc<Session>, settings: &Settings) -> (AudioRig, Vec<St
     });
     match input {
         Ok((stream, prx, mut tx)) => {
+            tx.set_speakers(speakers.clone());
             rig._input = Some(stream);
             let stop = stop.clone();
             rig.worker = thread::Builder::new()
@@ -1057,7 +1072,7 @@ fn supervisor(shared: Arc<Shared>, rx: Receiver<Cmd>) {
                     r.rig = None; // arrête l'ancien avant d'ouvrir le nouveau
                     if shared.cfg.audio {
                         let settings = lock(&shared.settings).clone();
-                        let (rig, warnings) = start_audio(&r.session, &settings);
+                        let (rig, warnings) = start_audio(&r.session, &settings, &shared.tabs.speakers);
                         for w in warnings {
                             (shared.emit)(UiEvent::Notice(w));
                         }
@@ -1233,7 +1248,7 @@ fn do_connect(shared: &Arc<Shared>, req: ConnectRequest, restore: Option<Restore
     *lock(&shared.server_label) = address.clone();
     shared.set_session(Some(session.clone()));
     let (rig, ptt) = if shared.cfg.audio {
-        let (rig, warnings) = start_audio(&session, &settings);
+        let (rig, warnings) = start_audio(&session, &settings, &shared.tabs.speakers);
         for w in warnings {
             (shared.emit)(UiEvent::Notice(w));
         }

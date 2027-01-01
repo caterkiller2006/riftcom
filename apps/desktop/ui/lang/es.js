@@ -94,6 +94,8 @@ window.OV_LANGS.es = {
   'Effacer': 'Borrar',
   'Chaque appui coupe ou rétablit le micro (ou le casque). Fonctionnent aussi quand un jeu est au premier plan.': 'Cada pulsación silencia o reactiva el micrófono (o los auriculares). También funcionan con un juego en primer plano.',
   'Raccourci non enregistré': 'Atajo no guardado',
+  'Anti-écho (haut-parleurs)': 'Cancelación de eco (altavoces)',
+  'Retire de ton micro les voix et les sons que Riftcom joue sur tes haut-parleurs, pour que les autres ne s\'entendent pas en écho. Il n\'agit pas sur le son des jeux ou d\'autres logiciels. Avec un casque, laisse-le désactivé : il peut baisser un peu ta voix.': 'Quita de tu micrófono las voces y los sonidos que Riftcom reproduce por tus altavoces, para que los demás no se oigan con eco. No actúa sobre el sonido de los juegos ni de otros programas. Con auriculares, déjala desactivada: puede bajar un poco tu voz.',
   'Réduction de bruit': 'Reducción de ruido',
   'Atténue souffle, ventilateur et bruits de clavier avant l\'envoi de ta voix (RNNoise, traité sur ton ordinateur). Désactivée par défaut ; essaie-la avec la barre de niveau ci-dessus.': 'Atenúa el soplido, el ventilador y el ruido del teclado antes de enviar tu voz (RNNoise, procesado en tu ordenador). Desactivada por defecto; pruébala con la barra de nivel de arriba.',
   'Mot de passe retenu indisponible': 'Contraseña guardada no disponible',

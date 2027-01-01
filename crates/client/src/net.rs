@@ -12,6 +12,7 @@ use riftcom_protocol::{fingerprint, Channel, ClientHandshake, DenyReason, Identi
 
 use crate::codec::{Encoder, FRAME, MAX_ENCODED, SAMPLE_RATE};
 use crate::control::ControlLink;
+use crate::echo::{Canceller, Speakers};
 use crate::playout::Playout;
 use crate::resample::LinearResampler;
 
@@ -477,6 +478,9 @@ pub struct Transmitter {
     sound_enc: Option<Encoder>,
     /// Débruiteur RNNoise, créé à la première utilisation (il garde un peu d'historique entre les trames).
     denoiser: Option<Box<nnnoiseless::DenoiseState<'static>>>,
+    /// Ce que jouent les haut-parleurs, et l'anti-écho qui s'en sert (créé quand l'option est activée).
+    speakers: Option<Arc<Speakers>>,
+    canceller: Option<Box<Canceller>>,
     resampler: Option<LinearResampler>,
     pending: Vec<f32>,
     scratch: Vec<f32>,
@@ -519,6 +523,8 @@ impl Transmitter {
             enc: Encoder::new()?,
             sound_enc: None,
             denoiser: None,
+            speakers: None,
+            canceller: None,
             resampler,
             pending: Vec::with_capacity(FRAME * 4),
             scratch: Vec::new(),
@@ -554,6 +560,11 @@ impl Transmitter {
         self.muted = Some(flag);
     }
 
+    /// Anti-écho : il retire du micro ce que ces haut-parleurs jouent, tant qu'il y est activé.
+    pub fn set_speakers(&mut self, speakers: Arc<Speakers>) {
+        self.speakers = Some(speakers);
+    }
+
     /// Aucun micro disponible : ni seuil de voix ni touche ne peuvent ouvrir l'émission.
     pub fn set_no_mic(&mut self) {
         self.no_mic = true;
@@ -563,6 +574,9 @@ impl Transmitter {
     pub fn feed(&mut self, mono: &[f32]) {
         if self.muted.as_ref().is_some_and(|m| m.load(Ordering::Relaxed)) {
             self.pending.clear();
+            if let Some(c) = &mut self.canceller {
+                c.skip();
+            }
             self.hangover = 0;
             self.cut_tail = 0;
             if self.speaking {
@@ -629,7 +643,19 @@ impl Transmitter {
         };
         let paused = self.controls.as_ref().is_some_and(|c| c.is_paused());
         let cut = cut_by_sound || paused;
-        // Niveau du micro réglé par l'utilisateur : appliqué d'abord, pour que seuil, vumètre et voix envoyée en tiennent compte.
+        // Anti-écho en tout premier : il compare le micro tel quel à ce qui vient d'être joué.
+        let cleaned: Vec<f32>;
+        let frame: &[f32] = match self.speakers.as_ref().filter(|s| s.enabled() && !paused && !self.no_mic) {
+            Some(s) => {
+                cleaned = self.canceller.get_or_insert_with(|| Box::new(Canceller::new())).process(frame, s, Instant::now());
+                &cleaned
+            }
+            None => {
+                self.canceller = None;
+                frame
+            }
+        };
+        // Niveau du micro réglé par l'utilisateur : appliqué ensuite, pour que seuil, vumètre et voix envoyée en tiennent compte.
         let gain = self.controls.as_ref().map_or(1.0, |c| c.gain_percent() as f32 / 100.0);
         let amplified: Vec<f32>;
         let frame: &[f32] = if (gain - 1.0).abs() > f32::EPSILON {
@@ -989,6 +1015,37 @@ mod tests {
             tx.feed(&noise(FRAME, 0.05, &mut seed));
         }
         assert!(tx.packets_sent > sent, "réduction coupée : le souffle repart");
+    }
+
+    /// Toute la chaîne : ce que le lecteur joue revient dans le micro, et ne doit plus ouvrir l'émission.
+    #[test]
+    fn with_echo_cancelling_what_i_hear_is_not_sent_back() {
+        let sent_with = |on: bool| {
+            let (a, _b, client, _server) = pair();
+            let mut tx = Transmitter::new(a, Arc::new(client.sealer), 48_000, 0.01, false).unwrap();
+            let speakers = Arc::new(Speakers::default());
+            speakers.set_enabled(on);
+            let mut playout = Playout::new();
+            playout.set_speakers(speakers.clone());
+            tx.set_speakers(speakers);
+            let far = crate::echo::tests::babble(48_000 * 6, 3);
+            playout.play_sound(far.clone());
+            let (mut played, mut half, mut before) = (Vec::new(), [0f32; 480], 0);
+            for k in 0..300 {
+                for _ in 0..2 {
+                    playout.mix(&mut half);
+                    played.extend_from_slice(&half);
+                }
+                if k == 150 {
+                    before = tx.packets_sent; // l'outil a eu 3 s pour apprendre la pièce
+                }
+                let mic: Vec<f32> = crate::echo::tests::room(&played)[k * FRAME..].iter().map(|x| x * 2.0).collect();
+                tx.feed(&mic);
+            }
+            tx.packets_sent - before
+        };
+        assert!(sent_with(false) > 50, "sans anti-écho, le son des haut-parleurs repart");
+        assert_eq!(sent_with(true), 0, "avec, rien ne repart");
     }
 
     #[test]

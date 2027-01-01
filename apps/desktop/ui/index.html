@@ -21,7 +21,7 @@
           <img src="logo.png" alt="Riftcom" class="w-9 h-9 shrink-0 drop-shadow-[0_0_8px_rgb(var(--accent-soft)/0.35)]">
           <div data-nav-label class="hidden md:block overflow-hidden">
             <div class="font-bold text-sm tracking-tight text-ink leading-none">Riftcom</div>
-            <div id="app-version" class="text-[11px] text-sky-400 font-mono mt-1" title="Version de l'application">v0.36.3</div>
+            <div id="app-version" class="text-[11px] text-sky-400 font-mono mt-1" title="Version de l'application">v0.37.0</div>
           </div>
         </div>
 
@@ -849,6 +849,12 @@
             <input id="set-denoise" type="checkbox" class="rounded"> Réduction de bruit
           </label>
           <p class="text-[11px] text-slate-500 mt-1.5">Atténue souffle, ventilateur et bruits de clavier avant l'envoi de ta voix (RNNoise, traité sur ton ordinateur). Désactivée par défaut ; essaie-la avec la barre de niveau ci-dessus.</p>
+        </div>
+        <div class="mb-4">
+          <label class="flex items-center gap-2 text-xs font-medium text-slate-300 cursor-pointer">
+            <input id="set-echo" type="checkbox" class="rounded"> Anti-écho (haut-parleurs)
+          </label>
+          <p class="text-[11px] text-slate-500 mt-1.5">Retire de ton micro les voix et les sons que Riftcom joue sur tes haut-parleurs, pour que les autres ne s'entendent pas en écho. Il n'agit pas sur le son des jeux ou d'autres logiciels. Avec un casque, laisse-le désactivé : il peut baisser un peu ta voix.</p>
         </div>
         <div id="vad-block">
           <div class="flex items-center justify-between text-xs mb-1.5">

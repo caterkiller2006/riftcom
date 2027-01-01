@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.36.3</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
+<header class="top"><strong>Riftcom 0.37.0</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom est une alternative <strong>libre, légère et auto-hébergeable</strong> à TeamSpeak 3 : salons vocaux, chat, messages privés, chuchotements, annonces,
 rôles et permissions, le tout chiffré. Il est écrit en Rust et distribué sous licence MPL-2.0.</p>
@@ -181,6 +181,7 @@ Si quelqu'un <strong>coupe ton son de son côté</strong>, tu en es averti (icô
 <li><strong>Détection de voix</strong> (seuil réglable, avec barre de niveau) ou <strong>push-to-talk</strong> : une touche, une combinaison de touches (jusqu'à 4) ou un bouton de souris (3 à 5).
   Il fonctionne même quand un jeu est au premier plan. Si le jeu est lancé « en tant qu'administrateur », lance Riftcom en administrateur aussi.</li>
 <li><strong>Niveau du micro</strong> (0 à 300 %) et <strong>réduction de bruit</strong> (calculée sur ton ordinateur, désactivée par défaut) : essai en direct pendant le réglage, « Annuler » rétablit l'ancien état.</li>
+<li><strong>Anti-écho</strong> (désactivé par défaut) : si tu écoutes sur haut-parleurs, il retire de ton micro les voix et les sons joués par Riftcom. Il n'agit pas sur le son des jeux ou d'autres logiciels ; avec un casque, laisse-le désactivé.</li>
 <li><strong>Raccourcis Couper le micro et Sourdine (casque)</strong>, avec une touche ou une combinaison. Une même combinaison ne peut servir qu'à une action ; les noms de touches suivent ton clavier (AZERTY compris).</li>
 <li><strong>Reconnexion automatique</strong> : si le serveur ne répond plus pendant 8 secondes, Riftcom réessaie seul (de plus en plus espacé), te remet dans ton salon avec ton état muet/sourd, et s'arrête si
   le mot de passe ou l'identité du serveur a changé. Le bouton « Annuler » du bandeau jaune abandonne.</li>

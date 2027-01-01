@@ -3,6 +3,12 @@
 Numérotation : `0.<jalon>.<correctif>`. Le numéro de **protocole** réseau est indépendant : un client et un serveur ne se comprennent que s'il est identique.
 Quand le protocole change, **mets le serveur à jour avant les clients**. Le guide complet est dans `README`.
 
+## 0.37.0 — anti-écho sur haut-parleurs (protocole 10, inchangé)
+
+- **Anti-écho** (Réglages, désactivé par défaut) : si tu écoutes sur haut-parleurs, ton micro ne renvoie plus aux autres les voix et les sons joués par Riftcom.
+- Il n'agit pas sur le son des jeux ou des autres logiciels. Avec un casque, laisse-le désactivé.
+- Le serveur ne change pas.
+
 ## 0.36.3 — fin de la reprise d'un serveur Docker (protocole 10, inchangé)
 
 - **Serveur Docker** : à la fin de `riftcom-docker adopt`, le script te laisse vérifier, puis propose de supprimer l'ancien conteneur si tout marche, ou de le remettre. Les données ne sont jamais effacées.

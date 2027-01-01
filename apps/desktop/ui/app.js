@@ -19,7 +19,7 @@
 
   const S = {
     state: emptyState(),
-    settings: { nick: '', address: '', input_device: null, output_device: null, vad: 0.01, mic_gain: 100, noise_suppression: false, master_volume: 100, ptt_enabled: false, ptt_key: null, mute_key: null, deafen_key: null, whisper_profiles: [] },
+    settings: { nick: '', address: '', input_device: null, output_device: null, vad: 0.01, mic_gain: 100, noise_suppression: false, echo_cancel: false, master_volume: 100, ptt_enabled: false, ptt_key: null, mute_key: null, deafen_key: null, whisper_profiles: [] },
     draftKey: null,           // touche de push-to-talk choisie dans la fenêtre de réglages
     draftMute: null,          // raccourci « micro coupé / rétabli » choisi dans la fenêtre de réglages
     draftDeafen: null,        // raccourci « sourdine » idem
@@ -1175,6 +1175,7 @@
     $('set-vad').value = Math.round(S.settings.vad * 1000);
     $('set-gain').value = S.settings.mic_gain ?? 100;
     $('set-denoise').checked = !!S.settings.noise_suppression;
+    $('set-echo').checked = !!S.settings.echo_cancel;
     updateGainLabel();
     $('set-close-tray').checked = !!S.settings.close_to_tray;
     $('set-check-updates').checked = S.settings.check_updates !== false;
@@ -2439,7 +2440,7 @@
       case 'ctx-toggle': case 'ctx-new': case 'ctx-dm': case 'ctx-mute': case 'ctx-rename': case 'ctx-kick': case 'ctx-ban': case 'ctx-join': case 'ctx-move': case 'ctx-silence': case 'ctx-move-here': case 'ctx-edit-nick': case 'ctx-avatar-set': case 'ctx-avatar-clear': case 'ctx-move-group': case 'ctx-chan-silence': case 'ctx-bulk-prof': case 'ctx-bulk-new': case 'ctx-chan-new': case 'ctx-role-add': case 'ctx-role-del':
         onCtxAction(el.dataset.action, el);
         break;
-      case 'settings-cancel': applyTheme(S.settings.theme); hide('modal-settings'); invoke('preview_mic_gain', { percent: S.settings.mic_gain ?? 100 }).catch(() => {}); invoke('preview_noise_suppression', { on: !!S.settings.noise_suppression }).catch(() => {}); break;
+      case 'settings-cancel': applyTheme(S.settings.theme); hide('modal-settings'); invoke('preview_mic_gain', { percent: S.settings.mic_gain ?? 100 }).catch(() => {}); invoke('preview_noise_suppression', { on: !!S.settings.noise_suppression }).catch(() => {}); invoke('preview_echo_cancel', { on: !!S.settings.echo_cancel }).catch(() => {}); break;
       case 'shortcut-pick':
         S.capturing = true;
         S.captureTarget = el.dataset.target;
@@ -2669,6 +2670,7 @@
       vad: Number($('set-vad').value) / 1000,
       mic_gain: Number($('set-gain').value),
       noise_suppression: $('set-denoise').checked,
+      echo_cancel: $('set-echo').checked,
       sounds: S.draftSounds,
       ptt_enabled: ptt,
       ptt_key: S.draftKey,
@@ -2783,6 +2785,7 @@
   $('set-theme').addEventListener('change', () => applyTheme($('set-theme').value)); // aperçu immédiat ; annulé si on ferme sans enregistrer
   // Essai en direct : agit tout de suite sur le micro ; « Annuler » rétablit le niveau enregistré.
   $('set-denoise').addEventListener('change', () => invoke('preview_noise_suppression', { on: $('set-denoise').checked }).catch(() => {}));
+  $('set-echo').addEventListener('change', () => invoke('preview_echo_cancel', { on: $('set-echo').checked }).catch(() => {}));
   $('set-gain').addEventListener('input', () => { updateGainLabel(); invoke('preview_mic_gain', { percent: Number($('set-gain').value) }).catch(() => {}); });
   document.querySelectorAll('input[name="set-mode"]').forEach((r) => r.addEventListener('change', renderMode));
   $('trust-confirm').addEventListener('input', () => {
@@ -2824,7 +2827,7 @@
     if (updateWindow()) { closeUpdate(); return; } // les réglages restent ouverts dessous
     if (S.crop) { endCrop(false); return; } // les réglages restent ouverts dessous
     closeCtx();
-    if (!$('modal-settings').classList.contains('hidden')) { applyTheme(S.settings.theme); invoke('preview_mic_gain', { percent: S.settings.mic_gain ?? 100 }).catch(() => {}); invoke('preview_noise_suppression', { on: !!S.settings.noise_suppression }).catch(() => {}); }
+    if (!$('modal-settings').classList.contains('hidden')) { applyTheme(S.settings.theme); invoke('preview_mic_gain', { percent: S.settings.mic_gain ?? 100 }).catch(() => {}); invoke('preview_noise_suppression', { on: !!S.settings.noise_suppression }).catch(() => {}); invoke('preview_echo_cancel', { on: !!S.settings.echo_cancel }).catch(() => {}); }
     hide('modal-settings');
     hide('modal-password');
     hide('modal-welcome');

@@ -9,6 +9,7 @@ pub mod avatars;
 pub mod b64;
 pub mod codec;
 pub mod control;
+pub mod echo;
 pub mod identity_store;
 pub mod net;
 pub mod playout;

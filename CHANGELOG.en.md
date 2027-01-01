@@ -3,6 +3,12 @@
 Numbering: `0.<milestone>.<fix>`. The network **protocol** number is independent: a client and a server only understand each other if it is identical.
 When the protocol changes, **update the server before the clients**. The full guide is in `README`.
 
+## 0.37.0 — echo cancellation on speakers (protocol 10, unchanged)
+
+- **Echo cancellation** (Settings, off by default): if you listen on speakers, your microphone no longer sends the voices and sounds played by Riftcom back to the others.
+- It does not affect the sound of games or other software. With a headset, leave it off.
+- The server does not change.
+
 ## 0.36.3 — finishing a Docker server takeover (protocol 10, unchanged)
 
 - **Docker server**: at the end of `riftcom-docker adopt`, the script lets you check, then offers to delete the old container if everything works, or to put it back. The data is never erased.
