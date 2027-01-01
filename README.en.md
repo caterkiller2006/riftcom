@@ -24,7 +24,7 @@
 - 🎵 **Soundboard**: your sounds by click or hotkey, to your channel or a whisper profile.
 - 🖼️ **Customizable server**: name, icon, banner and welcome message.
 - 🐧 **Windows or Linux server**, with an install script or Docker (PC and 64-bit ARM).
-- 📱 **Android app**: voice with the screen off, chat, private messages and a *Hold* button on the lock screen.
+- 📱 **Android app**: voice with the screen off, chat, private messages, soundboard and a *Hold* button on the lock screen.
 - 🔌 **REST API** (HTTPS) and command line for automation.
 - 🎨 **Themes** (Riftcom dark, Cendre, Indigo, Clair…), interface in **French, English, Spanish, Italian and German**.
 
@@ -132,7 +132,7 @@ The script asks for a name, a port and a password, then shows the **fingerprint*
 
 The settings are in `/opt/riftcom/<name>`, and the data is in a Docker volume that neither an update nor a removal erases.
 
-**Server already started by hand** with `docker run`: `sudo riftcom-docker adopt <container>` takes it over with its data, port and password.
+**Server already started by hand** with `docker run`: `sudo riftcom-docker adopt <container>` takes it over with its data, port and password. Then check from the application: the script offers to delete the old container if everything works, or to put it back.
 
 **Without the script**: start from [`compose.yaml`](https://github.com/caterkiller2006/riftcom/blob/main/deploy/docker/compose.yaml) and its [`.env.example`](https://github.com/caterkiller2006/riftcom/blob/main/deploy/docker/.env.example). To update, in their folder:
 
@@ -167,7 +167,9 @@ You need Android 8 or later and a 64-bit processor (almost every phone since 201
 2. Android asks you to **allow your browser to install apps**: accept, then go back. Play Protect may also warn that it does not know the app: it does not come from the Play Store.
 3. Add your server with its address, then **compare the fingerprint** shown with the one given by the administrator. Allow the microphone and notifications.
 
-Voice keeps working with the screen off. With *Hold to talk*, the Riftcom notification opens a large button, even on the lock screen. Server administration and the Soundboard remain on PC.
+Voice keeps working with the screen off. With *Hold to talk*, the Riftcom notification opens a large button, even on the lock screen. Server administration remains on PC.
+
+**Sounds**: if your role has the `soundboard` permission, the *Sounds* tab plays audio files from your phone. Tap a tile to send it, tap it again to stop it; *Just for me* sends it to nobody. *Edit* sets the name, color, volume and who hears it: your channel, or a channel, a role or a person to whisper it to. These sounds are separate from those on the PC.
 
 **Whispering**: tap a person or a channel, then *Whisper*. A purple bar appears above the microphone: hold it to talk; **+** adds people, channels or roles. When someone whispers to you, it offers to reply. Your role needs the `whisper` permission.
 

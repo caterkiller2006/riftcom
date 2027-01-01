@@ -43,6 +43,14 @@ object Moteur {
     /** Tableau vide : retire l'avatar. Renvoie la raison d'un refus. */
     @JvmStatic external fun changerAvatar(dossier: String, image: ByteArray): String
     @JvmStatic external fun reductionBruit(oui: Boolean)
+    /** Soundboard : la liste des sons, en JSON. */
+    @JvmStatic external fun sons(dossier: String): String
+    @JvmStatic external fun garderSons(dossier: String, json: String): String
+    /** `pcm` : fichier 16 bits mono. Renvoie `{sound, seconds}` ou `{error}`. */
+    @JvmStatic external fun ajouterSon(dossier: String, pcm: String, frequence: Int): String
+    /** Renvoie la raison d'un refus, vide si le son est parti. */
+    @JvmStatic external fun jouerSon(id: Int, pourMoi: Boolean): String
+    @JvmStatic external fun arreterSon()
 
     /** Fermeture en cours : à attendre avant de se reconnecter, sinon elle fermerait la nouvelle connexion. */
     @Volatile var fermeture: Thread? = null

@@ -7,10 +7,11 @@ use std::time::{Duration, Instant};
 
 use riftcom_client::net;
 use riftcom_client::session::Session;
-use riftcom_mobile::{images, set_own_avatar, Failure, Phone, RATE, ROOM};
+use riftcom_mobile::{images, pads, set_own_avatar, Failure, Phone, RATE, ROOM};
 use riftcom_protocol::{fingerprint, Identity, ServerIdentity};
 use riftcom_server::store::TokenStore;
 use riftcom_server::{Config, Server};
+use serde_json::json;
 
 const PASSWORD: &str = "secret-de-test";
 const JEUX: u64 = 3;
@@ -309,11 +310,17 @@ struct Trio {
     a: Phone,
     b: Phone,
     c: Phone,
+    fp: String,
     _admin: Session,
     _rt: tokio::runtime::Runtime,
 }
 
 fn trio(other: &str) -> Trio {
+    trio_in(dir(), other)
+}
+
+/// `home` : dossier d'Alex.
+fn trio_in(home: PathBuf, other: &str) -> Trio {
     let d = dir();
     let tokens = d.join("tokens.json");
     let cfg = Config { identities_path: Some(d.join("identities.json")), tokens_path: Some(tokens.clone()), ..Config::default() };
@@ -321,7 +328,7 @@ fn trio(other: &str) -> Trio {
     let token = TokenStore::load(&tokens).unwrap().create("admin").unwrap();
     let conn = net::connect(&addr, "root", 6, PASSWORD, &Identity::generate(), &token, &mut |_: &str, _: &[u8; 32]| true).unwrap();
     let admin = Session::start(conn, false).unwrap();
-    let [a, b, c] = ["Alex", "Camille", "Nolan"].map(|n| Phone::connect(dir(), &addr, n, PASSWORD, &fp, "").ok().unwrap());
+    let [a, b, c] = [("Alex", home), ("Camille", dir()), ("Nolan", dir())].map(|(n, d)| Phone::connect(d, &addr, n, PASSWORD, &fp, "").ok().unwrap());
     wait("tout le monde se voit", || admin.snapshot().users.len() == 4 && [&a, &b, &c].iter().all(|p| p.state()["count"] == 4));
     assert_eq!(a.state()["whisper"]["can"], false, "sans rôle, pas de chuchotement");
     a.whisper_to(&["c:3".into()]);
@@ -333,7 +340,7 @@ fn trio(other: &str) -> Trio {
     wait("rôle reçu", || a.state()["whisper"]["can"] == true);
     a.set_noise(false);
     b.set_noise(false);
-    Trio { a, b, c, _admin: admin, _rt: rt }
+    Trio { a, b, c, fp, _admin: admin, _rt: rt }
 }
 
 /// Comme `heard`, pour deux personnes à la fois.
@@ -343,7 +350,7 @@ fn heard_by(from: &Phone, a: &Phone, b: &Phone) -> (bool, bool) {
 
 #[test]
 fn a_whisper_reaches_only_its_targets() {
-    let Trio { a, b, c, _admin, _rt } = trio("Nolan");
+    let Trio { a, b, c, _admin, _rt, .. } = trio("Nolan");
     assert_eq!(a.state()["whisper"]["to"].as_array().unwrap().len(), 0);
     // Détection de voix : sans chuchotement, tout le salon entend.
     assert_eq!(heard_by(&a, &b, &c), (true, true));
@@ -382,7 +389,7 @@ fn a_whisper_reaches_only_its_targets() {
 
 #[test]
 fn a_whisper_never_falls_back_to_the_room() {
-    let Trio { a, b, c, _admin, _rt } = trio("personne");
+    let Trio { a, b, c, _admin, _rt, .. } = trio("personne");
     a.whisper_to(&[key(&a, "Camille")]);
     a.whisper(slot(&a));
     a.network_changed();
@@ -398,7 +405,7 @@ fn a_whisper_never_falls_back_to_the_room() {
 
 #[test]
 fn answering_a_whisper_keeps_the_chosen_group() {
-    let Trio { a, b, c, _admin, _rt } = trio("Camille");
+    let Trio { a, b, c, _admin, _rt, .. } = trio("Camille");
     a.whisper_to(&[key(&a, "Nolan"), format!("c:{JEUX}")]);
     b.whisper_to(&[key(&b, "Alex")]);
     b.whisper(slot(&b));
@@ -413,4 +420,121 @@ fn answering_a_whisper_keeps_the_chosen_group() {
     assert_eq!(a.state()["whisper"]["reply"], false);
     a.whisper_close();
     wait("plus rien", || slot(&a) == 0);
+}
+
+/// Un son d'une note continue, ajouté comme le ferait l'application.
+fn pad(d: &std::path::Path, seconds: f64, rate: u32) -> String {
+    let pcm: Vec<u8> = (0..(seconds * rate as f64) as usize)
+        .flat_map(|k| (((2.0 * std::f64::consts::PI * 440.0 * k as f64 / rate as f64).sin() * 12000.0) as i16).to_le_bytes())
+        .collect();
+    let (sound, length) = pads::add(d, &pcm, rate).unwrap();
+    assert!((length as f64 - seconds).abs() < 0.01);
+    sound
+}
+
+/// Micro silencieux pendant 500 ms : qui entend quelque chose ? Le premier est celui qui joue le son.
+fn sound_heard(all: [&Phone; 3]) -> [bool; 3] {
+    let n = (RATE / 50) as usize;
+    let mut energy = [0f64; 3];
+    let start = Instant::now();
+    for i in 0..25u64 {
+        all[0].mic(&vec![0; n]);
+        for (p, e) in all.iter().zip(&mut energy) {
+            let mut out = vec![0i16; n];
+            p.fill(&mut out);
+            if i >= 15 {
+                *e += out.iter().map(|&x| (x as f64).powi(2)).sum::<f64>() / n as f64;
+            }
+        }
+        thread::sleep((start + Duration::from_millis(20 * (i + 1))).saturating_duration_since(Instant::now()));
+    }
+    energy.map(|e| (e / 10.0).sqrt() > 1000.0)
+}
+
+/// Le silence revient : rien en route avant la mesure suivante.
+fn quiet(all: [&Phone; 3]) {
+    sound_heard(all);
+    assert_eq!(sound_heard(all), [false; 3]);
+}
+
+#[test]
+fn a_sound_goes_to_the_room_to_one_person_or_only_to_me() {
+    let d = dir();
+    let Trio { a, b, c, fp, _admin: admin, _rt } = trio_in(d.clone(), "personne");
+    let all = [&a, &b, &c];
+    let sound = pad(&d, 20.0, 44_100);
+    let long = pad(&d, 31.0, RATE);
+    let list = |to: &str, server: &str| {
+        let p = |id: u64, sound: &str, to: &str| json!({"id": id, "name": "Note", "color": "#1d4ed8", "sound": sound, "volume": 80, "cut": true, "to": to, "to_name": "Camille", "server": server});
+        pads::save(&d, &json!({"cols": 2, "pads": [p(1, &sound, ""), p(2, &sound, to), p(3, &long, "")]}).to_string()).unwrap();
+    };
+    list(&key(&a, "Camille"), &fp);
+    let playing = |p: &Phone| p.state()["board"]["playing"].clone();
+    assert!(b.play_pad(1, false).unwrap_err().contains("permission"), "sans le droit, rien ne part");
+    let rights = |list: &[&str]| admin.save_group(false, "commissaire", "Commissaire", "#38bdf8", 60, list.iter().map(|r| r.to_string()).collect());
+    rights(&["whisper", "soundboard"]);
+    wait("droit reçu", || a.state()["board"]["can"] == true);
+    assert_eq!(b.state()["board"]["can"], false);
+    assert!(a.play_pad(3, false).unwrap_err().contains("Sons longs"));
+    a.play_pad(3, true).unwrap();
+    rights(&["whisper", "soundboard", "long_sounds"]);
+    wait("long son accepté", || a.play_pad(3, false).is_ok());
+    rights(&["whisper", "soundboard"]);
+    wait("droit retiré : le son s'arrête", || playing(&a).is_null());
+    quiet(all);
+
+    a.play_pad(1, false).unwrap();
+    assert_eq!(sound_heard(all), [true; 3], "tout le salon, et moi");
+    assert_eq!((playing(&a)["id"].clone(), a.state()["board"]["cut"].clone()), (json!(1), json!(true)));
+    a.stop_pad();
+    assert!(playing(&a).is_null());
+    quiet(all);
+
+    a.play_pad(1, true).unwrap();
+    assert_eq!(sound_heard(all), [true, false, false], "pour moi seul");
+    // Un autre son remplace le premier : vers Camille seulement.
+    a.play_pad(2, false).unwrap();
+    sound_heard(all);
+    assert_eq!(sound_heard(all), [true, true, false], "chuchoté à Camille");
+    // Changer la cible de la voix pendant ce temps ne change pas celle du son.
+    a.whisper_to(&[key(&a, "Nolan")]);
+    assert_eq!(sound_heard(all), [true, true, false]);
+    a.whisper_close();
+    // Micro coupé : le son s'arrête, et on ne peut pas en relancer.
+    a.set_muted(true);
+    wait("son arrêté par le micro coupé", || playing(&a).is_null());
+    assert!(a.play_pad(1, false).unwrap_err().contains("micro"));
+    a.play_pad(1, true).unwrap();
+    a.stop_pad();
+    a.set_muted(false);
+    quiet(all);
+
+    // Le même choix sur un autre serveur ne désigne personne : refusé, jamais envoyé au salon.
+    list("c:3", "autre-serveur");
+    assert!(a.play_pad(2, false).unwrap_err().contains("Choisis"));
+    list(&key(&a, "Camille"), &fp);
+    // Une coupure arrête le son ; il ne reprend pas tout seul.
+    a.play_pad(2, false).unwrap();
+    a.network_changed();
+    wait("reconnexion", || a.state()["reconnections"] == 1 && a.state()["status"] == "online");
+    assert!(playing(&a).is_null());
+    assert_eq!(sound_heard(all), [false; 3]);
+    drop(b);
+    wait("Camille est partie", || a.state()["count"] == 3);
+    assert!(a.play_pad(2, false).unwrap_err().contains("Camille n'est pas connecté"));
+}
+
+#[test]
+fn unused_sounds_are_erased_and_bad_ones_refused() {
+    let d = dir();
+    let (one, two) = (pad(&d, 0.5, RATE), pad(&d, 0.7, RATE));
+    let files = || std::fs::read_dir(d.join("soundboard")).unwrap().count();
+    assert_eq!(files(), 2);
+    pads::save(&d, &json!({"pads": [{"id": 1, "sound": one}]}).to_string()).unwrap();
+    assert_eq!((files(), pads::load(&d)["pads"][0]["sound"] == one), (1, true));
+    assert_ne!(one, two);
+    assert!(pads::save(&d, "{").is_err());
+    assert_eq!(pads::load(&d)["pads"].as_array().unwrap().len(), 1, "une liste illisible ne remplace rien");
+    assert!(pads::add(&d, &[], RATE).is_err() && pads::add(&d, &[0; 8], 0).is_err());
+    assert!(pads::add(&d, &vec![0; 2 * 8000 * 301], 8000).unwrap_err().contains("5 minutes"));
 }

@@ -5,10 +5,11 @@ use std::sync::{Arc, Mutex};
 
 use jni::objects::{JByteArray, JClass, JShortArray, JString};
 use jni::sys::{jboolean, jint, jstring};
+use std::path::Path;
 use jni::JNIEnv;
 use serde_json::json;
 
-use crate::{images, lock, set_own_avatar, Failure, Phone};
+use crate::{images, lock, pads, set_own_avatar, Failure, Phone};
 
 static PHONE: Mutex<Option<Arc<Phone>>> = Mutex::new(None);
 
@@ -186,6 +187,44 @@ pub extern "system" fn Java_org_riftcom_client_Moteur_fermerChuchotement(_: JNIE
 pub extern "system" fn Java_org_riftcom_client_Moteur_chuchoter(_: JNIEnv, _: JClass, slot: jint) {
     if let Some(p) = phone() {
         p.whisper(slot.clamp(0, 8) as u8);
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_org_riftcom_client_Moteur_sons(mut env: JNIEnv, _: JClass, dir: JString) -> jstring {
+    let dir = text(&mut env, &dir);
+    give(&env, pads::load(dir.as_ref()).to_string())
+}
+
+/// Chaîne vide : enregistré ; sinon la raison.
+#[no_mangle]
+pub extern "system" fn Java_org_riftcom_client_Moteur_garderSons(mut env: JNIEnv, _: JClass, dir: JString, json: JString) -> jstring {
+    let (dir, json) = (text(&mut env, &dir), text(&mut env, &json));
+    give(&env, pads::save(dir.as_ref(), &json).err().unwrap_or_default())
+}
+
+/// `pcm` : fichier décodé par Android (16 bits mono à `rate`). Renvoie `{sound, seconds}` ou `{error}`.
+#[no_mangle]
+pub extern "system" fn Java_org_riftcom_client_Moteur_ajouterSon(mut env: JNIEnv, _: JClass, dir: JString, pcm: JString, rate: jint) -> jstring {
+    let (dir, pcm) = (text(&mut env, &dir), text(&mut env, &pcm));
+    let added = std::fs::read(pcm).map_err(|e| e.to_string()).and_then(|d| pads::add(Path::new(&dir), &d, rate.max(0) as u32));
+    give(&env, match added {
+        Ok((sound, seconds)) => json!({"sound": sound, "seconds": seconds}),
+        Err(e) => json!({"error": e}),
+    }.to_string())
+}
+
+/// Chaîne vide : le son est parti ; sinon la raison du refus.
+#[no_mangle]
+pub extern "system" fn Java_org_riftcom_client_Moteur_jouerSon(env: JNIEnv, _: JClass, id: jint, solo: jboolean) -> jstring {
+    let answer = phone().map_or(Err("Tu n'es plus connecté.".into()), |p| p.play_pad(id as u64, solo != 0));
+    give(&env, answer.err().unwrap_or_default())
+}
+
+#[no_mangle]
+pub extern "system" fn Java_org_riftcom_client_Moteur_arreterSon(_: JNIEnv, _: JClass) {
+    if let Some(p) = phone() {
+        p.stop_pad();
     }
 }
 

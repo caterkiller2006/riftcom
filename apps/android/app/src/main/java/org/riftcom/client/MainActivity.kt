@@ -36,6 +36,7 @@ import kotlin.concurrent.thread
 
 const val CONVERSATION = "conversation"
 private const val CHOIX_AVATAR = 7
+private const val CHOIX_SON = 8
 private const val PAGE = "https://riftcom.invalid/"
 
 /** L'écran de l'application : une page embarquée (assets/ui) qui ne parle qu'à `Pont`. */
@@ -50,6 +51,8 @@ class MainActivity : Activity() {
     private var aOuvrir: String? = null
     /** Image choisie, en attente de cadrage dans la page. */
     @Volatile private var aCadrer: String? = null
+    /** Son choisi et décodé, en attente de réglage dans la page. */
+    @Volatile private var sonLu: JSONObject? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(b: Bundle?) {
@@ -109,7 +112,12 @@ class MainActivity : Activity() {
     override fun onActivityResult(code: Int, resultat: Int, d: Intent?) {
         super.onActivityResult(code, resultat, d)
         val uri = d?.data ?: return
-        if (code != CHOIX_AVATAR || resultat != RESULT_OK) return
+        if (resultat != RESULT_OK) return
+        if (code == CHOIX_SON) {
+            js("sonEnLecture()")
+            thread { sonLu = lireSon(applicationContext, uri); runOnUiThread { proposerSon() } }
+        }
+        if (code != CHOIX_AVATAR) return
         thread {
             aCadrer = lireImage(contentResolver, uri)
             runOnUiThread { if (aCadrer == null) js("avatarChange('Image illisible.')") else proposerCadrage() }
@@ -118,6 +126,7 @@ class MainActivity : Activity() {
 
     /** Si Android a fermé l'écran pendant le choix de l'image, le cadrage attend que la page soit revenue. */
     private fun proposerCadrage() { if (prete && aCadrer != null) js("avatarChoisi()") }
+    private fun proposerSon() { if (prete) sonLu?.let { sonLu = null; js("sonChoisi($it)") } }
 
     override fun onNewIntent(i: Intent) {
         super.onNewIntent(i)
@@ -145,7 +154,7 @@ class MainActivity : Activity() {
             else WebResourceResponse("text/plain", "utf-8", 404, "Absent", emptyMap(), "".byteInputStream())
         }
         override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest) = true
-        override fun onPageFinished(v: WebView, url: String) { prete = true; if (visible) js("visible(true)"); ouvrirConversation(); proposerCadrage() }
+        override fun onPageFinished(v: WebView, url: String) { prete = true; if (visible) js("visible(true)"); ouvrirConversation(); proposerCadrage(); proposerSon() }
         // Android peut fermer le moteur d'affichage pour libérer de la mémoire : la voix continue, on refait seulement l'écran.
         override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean { prete = false; recreate(); return true }
     }
@@ -290,6 +299,16 @@ class MainActivity : Activity() {
             // Le sélecteur d'Android ne donne accès qu'à l'image choisie : aucune autorisation sur la galerie.
             val i = if (Build.VERSION.SDK_INT >= 33) Intent(MediaStore.ACTION_PICK_IMAGES) else Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE)
             if (runCatching { startActivityForResult(i.setType("image/*"), CHOIX_AVATAR) }.isFailure) js("avatarChange('Image illisible.')")
+        }
+        @JavascriptInterface fun sons() = Moteur.sons(filesDir.path)
+        @JavascriptInterface fun garderSons(json: String) = Moteur.garderSons(filesDir.path, json)
+        @JavascriptInterface fun jouerSon(id: Int, pourMoi: Boolean) = Moteur.jouerSon(id, pourMoi)
+        @JavascriptInterface fun arreterSon() = Moteur.arreterSon()
+        @Suppress("DEPRECATION")
+        @JavascriptInterface fun choisirSon() = runOnUiThread {
+            // Comme pour l'avatar : accès au seul fichier choisi. Certains téléphones rangent les .ogg hors de « audio ».
+            val i = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("audio/*", "application/ogg"))
+            if (runCatching { startActivityForResult(i, CHOIX_SON) }.isFailure) js("sonChoisi({error:'Son illisible.'})")
         }
         @JavascriptInterface fun choisirTheme(t: String) { this@MainActivity.serveurs.theme = t; runOnUiThread { habiller() } }
         @JavascriptInterface fun choisirLangue(l: String) { this@MainActivity.serveurs.langue = l }

@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.36.2</strong> &nbsp;·&nbsp; <a href="README.de.html">Anleitung (README)</a><a href="CHANGELOG.de.html">Änderungsprotokoll</a></header>
+<header class="top"><strong>Riftcom 0.36.3</strong> &nbsp;·&nbsp; <a href="README.de.html">Anleitung (README)</a><a href="CHANGELOG.de.html">Änderungsprotokoll</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom ist eine <strong>kostenlose, schlanke, selbst hostbare</strong> Alternative zu TeamSpeak 3: Sprachkanäle, Chat, Privatnachrichten, Flüstern, Durchsagen,
 Rollen und Berechtigungen, alles verschlüsselt. Es ist in Rust geschrieben und steht unter der MPL-2.0-Lizenz.</p>
@@ -127,7 +127,7 @@ sudo riftcom-docker port haupt 9990  (UDP-Port ändern)
 sudo riftcom-docker add              (ein weiterer Server)
 </code></pre>
 <p>Die Einstellungen liegen in <code>/opt/riftcom/&lt;name&gt;</code>, die Daten in einem Docker-Volume, das weder ein Update noch ein Entfernen löscht.</p>
-<p><strong>Server bereits von Hand gestartet</strong> mit <code>docker run</code>: <code>sudo riftcom-docker adopt &lt;container&gt;</code> übernimmt ihn mit Daten, Port und Passwort.</p>
+<p><strong>Server bereits von Hand gestartet</strong> mit <code>docker run</code>: <code>sudo riftcom-docker adopt &lt;container&gt;</code> übernimmt ihn mit Daten, Port und Passwort. Prüfe ihn danach in der Anwendung: Das Skript bietet an, den alten Container zu löschen, wenn alles funktioniert, oder ihn wieder zu starten.</p>
 <p><strong>Ohne das Skript</strong>: Nimm <a href="https://github.com/caterkiller2006/riftcom/blob/main/deploy/docker/compose.yaml"><code>compose.yaml</code></a> und die zugehörige <a href="https://github.com/caterkiller2006/riftcom/blob/main/deploy/docker/.env.example"><code>.env.example</code></a> als Ausgangspunkt. Zum Aktualisieren in deren Ordner:</p>
 <pre><code>docker compose pull
 docker compose up -d
@@ -153,7 +153,8 @@ docker compose up -d
 <li>Android bittet darum, <strong>deinem Browser das Installieren von Apps zu erlauben</strong>: Stimme zu und gehe dann zurück. Play Protect warnt eventuell auch, dass es die App nicht kennt: Sie stammt nicht aus dem Play Store.</li>
 <li>Füge deinen Server mit seiner Adresse hinzu und <strong>vergleiche den angezeigten Fingerabdruck</strong> mit dem des Administrators. Erlaube Mikrofon und Benachrichtigungen.</li>
 </ol>
-<p>Die Sprachverbindung läuft bei ausgeschaltetem Bildschirm weiter. Mit <em>Halten zum Sprechen</em> öffnet die Riftcom-Benachrichtigung eine große Taste, auch auf dem Sperrbildschirm. Serververwaltung und Soundboard bleiben dem PC vorbehalten.</p>
+<p>Die Sprachverbindung läuft bei ausgeschaltetem Bildschirm weiter. Mit <em>Halten zum Sprechen</em> öffnet die Riftcom-Benachrichtigung eine große Taste, auch auf dem Sperrbildschirm. Die Serververwaltung bleibt dem PC vorbehalten.</p>
+<p><strong>Töne</strong>: Hat deine Rolle die Berechtigung <code>soundboard</code>, spielt der Tab <em>Töne</em> Audiodateien deines Telefons ab. Tippe auf ein Feld, um es zu senden, und noch einmal, um es anzuhalten; <em>Nur für mich</em> sendet an niemanden. Mit <em>Bearbeiten</em> stellst du Name, Farbe, Lautstärke und Empfänger ein: deinen Kanal oder einen Kanal, eine Rolle oder eine Person, der du den Ton zuflüsterst. Diese Töne sind unabhängig von denen auf dem PC.</p>
 <p><strong>Flüstern</strong>: Tippe auf eine Person oder einen Kanal, dann auf <em>Flüstern</em>. Über dem Mikrofon erscheint eine violette Leiste: Halte sie zum Sprechen gedrückt; mit <strong>+</strong> fügst du Personen, Kanäle oder Rollen hinzu. Flüstert dir jemand zu, bietet sie an zu antworten. Deine Rolle braucht die Berechtigung <code>whisper</code>.</p>
 <p>Das Telefon hat eine eigene Identität: Für den Server ist es eine weitere Person, die ihre Rollen braucht.</p>
 <p>Ein Kurzbefehl des Telefons auf den <strong>Lautstärketasten</strong> (Taschenlampe oder Kamera per Doppeldruck) reagiert möglicherweise nicht, solange Riftcom verbunden ist: Honor und Huawei zum Beispiel reservieren diese Tasten dann für die Lautstärke, wie bei einem Anruf oder bei Musik. Er funktioniert wieder, sobald du den Server verlässt.</p>

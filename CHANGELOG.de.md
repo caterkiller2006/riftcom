@@ -3,6 +3,11 @@
 Nummerierung: `0.<Meilenstein>.<Korrektur>`. Die Nummer des Netzwerk-**Protokolls** ist unabhängig: Ein Client und ein Server verstehen sich nur, wenn sie übereinstimmt.
 Ändert sich das Protokoll, **aktualisiere zuerst den Server, dann die Clients**. Die vollständige Anleitung steht in der `README`.
 
+## 0.36.3 — Abschluss der Übernahme eines Docker-Servers (Protokoll 10, unverändert)
+
+- **Docker-Server**: Am Ende von `riftcom-docker adopt` lässt dich das Skript prüfen und bietet dann an, den alten Container zu löschen, wenn alles funktioniert, oder ihn wieder zu starten. Die Daten werden nie gelöscht.
+- An den Windows-Anwendungen ändert sich nichts.
+
 ## 0.36.2 — Docker Compose vom Skript installiert (Protokoll 10, unverändert)
 
 - **Docker-Server**: Fehlt Docker Compose, wird es mit der Antwort „y“ jetzt wirklich installiert. Die Antwort wurde ignoriert.

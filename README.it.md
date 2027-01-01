@@ -24,7 +24,7 @@
 - 🎵 **Soundboard**: i tuoi suoni con un clic o un tasto, verso il tuo canale o un profilo di sussurro.
 - 🖼️ **Server personalizzabile**: nome, icona, banner e messaggio di benvenuto.
 - 🐧 **Server Windows o Linux**, con uno script di installazione o Docker (PC e ARM a 64 bit).
-- 📱 **App Android**: voce a schermo spento, chat, messaggi privati e pulsante *Tieni premuto* sulla schermata di blocco.
+- 📱 **App Android**: voce a schermo spento, chat, messaggi privati, soundboard e pulsante *Tieni premuto* sulla schermata di blocco.
 - 🔌 **API REST** (HTTPS) e riga di comando per l'automazione.
 - 🎨 **Temi** (Riftcom scuro, Cendre, Indigo, Clair…), interfaccia in **francese, inglese, spagnolo, italiano e tedesco**.
 
@@ -132,7 +132,7 @@ Lo script chiede un nome, una porta e una password, poi mostra l'**impronta digi
 
 Le impostazioni sono in `/opt/riftcom/<nome>` e i dati in un volume Docker che né un aggiornamento né una rimozione cancellano.
 
-**Server già avviato a mano** con `docker run`: `sudo riftcom-docker adopt <contenitore>` lo riprende con i suoi dati, la sua porta e la sua password.
+**Server già avviato a mano** con `docker run`: `sudo riftcom-docker adopt <contenitore>` lo riprende con i suoi dati, la sua porta e la sua password. Poi verifica dall'applicazione: lo script propone di eliminare il vecchio contenitore se tutto funziona, o di rimetterlo in funzione.
 
 **Senza lo script**: parti da [`compose.yaml`](https://github.com/caterkiller2006/riftcom/blob/main/deploy/docker/compose.yaml) e dal suo [`.env.example`](https://github.com/caterkiller2006/riftcom/blob/main/deploy/docker/.env.example). Per aggiornare, nella loro cartella:
 
@@ -167,7 +167,9 @@ Servono Android 8 o successivo e un processore a 64 bit (quasi tutti i telefoni 
 2. Android chiede di **consentire al browser di installare app**: accetta, poi torna indietro. Play Protect può anche avvisare che non conosce l'app: non proviene dal Play Store.
 3. Aggiungi il tuo server con il suo indirizzo, poi **confronta l'impronta digitale** mostrata con quella fornita dall'amministratore. Consenti il microfono e le notifiche.
 
-La voce continua a schermo spento. Con *Tieni premuto per parlare*, la notifica di Riftcom apre un grande pulsante, anche sulla schermata di blocco. L'amministrazione del server e la Soundboard restano sul PC.
+La voce continua a schermo spento. Con *Tieni premuto per parlare*, la notifica di Riftcom apre un grande pulsante, anche sulla schermata di blocco. L'amministrazione del server resta sul PC.
+
+**Suoni**: se il tuo ruolo ha il permesso `soundboard`, la scheda *Suoni* riproduce i file audio del telefono. Tocca una casella per inviarla, toccala di nuovo per fermarla; *Solo per me* non la invia a nessuno. *Modifica* regola il nome, il colore, il volume e chi lo sente: il tuo canale, oppure un canale, un ruolo o una persona a cui sussurrarlo. Questi suoni sono indipendenti da quelli del PC.
 
 **Sussurrare**: tocca una persona o un canale, poi *Sussurra*. Sopra il microfono appare una barra viola: tienila premuta per parlare; il **+** aggiunge persone, canali o ruoli. Quando qualcuno ti sussurra, ti propone di rispondere. Il tuo ruolo deve avere il permesso `whisper`.
 

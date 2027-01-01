@@ -2,6 +2,14 @@
 
 La numérotation est propre à Android. Le **protocole** réseau, lui, est commun : le téléphone et le serveur ne se comprennent que s'il est identique.
 
+## 0.4.0 — soundboard (protocole 10)
+
+- **Sons** : un nouvel onglet, si ton rôle a la permission `soundboard`. Choisis des fichiers audio du téléphone, puis touche une case pour les envoyer. Elle se touche de nouveau pour arrêter.
+- **Qui l'entend** : ton salon, ou un salon, un rôle ou une personne à qui le son est chuchoté. *Pour moi seul* ne l'envoie à personne.
+- **Réglages de chaque son** : nom, couleur, volume, et micro coupé ou non pendant qu'il joue. La grille a 2 ou 3 colonnes.
+- **Durée** : 30 secondes, ou 5 minutes avec la permission `long_sounds`.
+- **Son en cours** : il s'affiche au-dessus du micro dans tous les onglets, avec *Stop*. Un appel téléphonique l'arrête.
+
 ## 0.3.0 — son haute qualité, cadrage de l'avatar (protocole 10)
 
 - **Son haute qualité**, à activer dans les réglages, pour le haut-parleur et les casques filaires : les voix et les sons passent par la voie de la musique au lieu de celle d'un appel. Sur haut-parleur, les autres peuvent s'entendre en écho : dans ce cas, désactive-le.

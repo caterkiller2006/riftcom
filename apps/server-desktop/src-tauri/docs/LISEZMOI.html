@@ -20,7 +20,7 @@ th{background:var(--code)}
 li{margin:.25em 0}
 </style></head>
 <body><main>
-<header class="top"><strong>Riftcom 0.36.2</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
+<header class="top"><strong>Riftcom 0.36.3</strong> &nbsp;·&nbsp; <a href="LISEZMOI.html">Guide (LISEZMOI)</a><a href="CHANGELOG.html">Journal des changements</a></header>
 <h1 id="riftcom">Riftcom</h1>
 <p>Riftcom est une alternative <strong>libre, légère et auto-hébergeable</strong> à TeamSpeak 3 : salons vocaux, chat, messages privés, chuchotements, annonces,
 rôles et permissions, le tout chiffré. Il est écrit en Rust et distribué sous licence MPL-2.0.</p>
@@ -127,7 +127,7 @@ sudo riftcom-docker port principal 9990  (changer le port UDP)
 sudo riftcom-docker add                  (un serveur de plus)
 </code></pre>
 <p>Les réglages sont dans <code>/opt/riftcom/&lt;nom&gt;</code>, et les données dans un volume Docker que ni une mise à jour ni un retrait n'effacent.</p>
-<p><strong>Serveur déjà lancé à la main</strong> avec <code>docker run</code> : <code>sudo riftcom-docker adopt &lt;conteneur&gt;</code> le reprend avec ses données, son port et son mot de passe.</p>
+<p><strong>Serveur déjà lancé à la main</strong> avec <code>docker run</code> : <code>sudo riftcom-docker adopt &lt;conteneur&gt;</code> le reprend avec ses données, son port et son mot de passe. Vérifie ensuite depuis l'application : le script propose de supprimer l'ancien conteneur si tout marche, ou de le remettre.</p>
 <p><strong>Sans le script</strong> : pars de <a href="https://github.com/caterkiller2006/riftcom/blob/main/deploy/docker/compose.yaml"><code>compose.yaml</code></a> et de son <a href="https://github.com/caterkiller2006/riftcom/blob/main/deploy/docker/.env.example"><code>.env.example</code></a>. La mise à jour se fait alors dans leur dossier :</p>
 <pre><code>docker compose pull
 docker compose up -d
@@ -153,7 +153,8 @@ docker compose up -d
 <li>Android demande d'<strong>autoriser ton navigateur à installer des applications</strong> : accepte, puis reviens en arrière. Play Protect peut aussi prévenir que l'application lui est inconnue : elle ne vient pas du Play Store.</li>
 <li>Ajoute ton serveur avec son adresse, puis <strong>compare l'empreinte</strong> affichée avec celle que donne l'administrateur. Autorise le micro et les notifications.</li>
 </ol>
-<p>La voix continue écran éteint. Avec <em>Maintenir pour parler</em>, la notification de Riftcom ouvre un grand bouton, même sur l'écran verrouillé. L'administration du serveur et le Soundboard restent sur PC.</p>
+<p>La voix continue écran éteint. Avec <em>Maintenir pour parler</em>, la notification de Riftcom ouvre un grand bouton, même sur l'écran verrouillé. L'administration du serveur reste sur PC.</p>
+<p><strong>Sons</strong> : si ton rôle a la permission <code>soundboard</code>, l'onglet <em>Sons</em> lit les fichiers audio de ton téléphone. Touche une case pour l'envoyer, touche-la encore pour l'arrêter ; <em>Pour moi seul</em> ne l'envoie à personne. <em>Modifier</em> règle le nom, la couleur, le volume et qui l'entend : ton salon, ou un salon, un rôle ou une personne à qui le chuchoter. Ces sons sont indépendants de ceux du PC.</p>
 <p><strong>Chuchoter</strong> : touche une personne ou un salon, puis <em>Chuchoter</em>. Une barre violette apparaît au-dessus du micro : maintiens-la pour parler, le <strong>+</strong> ajoute des personnes, des salons ou des rôles. Quand on te chuchote, elle propose de répondre. Ton rôle doit avoir la permission <code>whisper</code>.</p>
 <p>Le téléphone a sa propre identité : pour le serveur, c'est une personne de plus, à qui donner ses rôles.</p>
 <p>Un raccourci du téléphone sur les <strong>touches de volume</strong> (lampe torche, appareil photo par double appui) peut ne pas répondre tant que Riftcom est connecté : Honor et Huawei, par exemple, réservent alors ces touches au réglage du son, comme pendant un appel ou de la musique. Il revient dès que tu quittes le serveur.</p>

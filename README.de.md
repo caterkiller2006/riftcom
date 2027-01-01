@@ -24,7 +24,7 @@
 - 🎵 **Soundboard**: deine Sounds per Klick oder Taste, an deinen Kanal oder ein Flüsterprofil.
 - 🖼️ **Anpassbarer Server**: Name, Symbol, Banner und Begrüßungsnachricht.
 - 🐧 **Windows- oder Linux-Server**, mit Installationsskript oder Docker (PC und 64-Bit-ARM).
-- 📱 **Android-App**: Sprache bei ausgeschaltetem Bildschirm, Chat, Privatnachrichten und eine *Halten*-Taste auf dem Sperrbildschirm.
+- 📱 **Android-App**: Sprache bei ausgeschaltetem Bildschirm, Chat, Privatnachrichten, Soundboard und eine *Halten*-Taste auf dem Sperrbildschirm.
 - 🔌 **REST-API** (HTTPS) und Kommandozeile zur Automatisierung.
 - 🎨 **Designs** (Riftcom dunkel, Cendre, Indigo, Clair …), Oberfläche in **Französisch, Englisch, Spanisch, Italienisch und Deutsch**.
 
@@ -132,7 +132,7 @@ Das Skript fragt nach Name, Port und Passwort und zeigt dann den **Fingerabdruck
 
 Die Einstellungen liegen in `/opt/riftcom/<name>`, die Daten in einem Docker-Volume, das weder ein Update noch ein Entfernen löscht.
 
-**Server bereits von Hand gestartet** mit `docker run`: `sudo riftcom-docker adopt <container>` übernimmt ihn mit Daten, Port und Passwort.
+**Server bereits von Hand gestartet** mit `docker run`: `sudo riftcom-docker adopt <container>` übernimmt ihn mit Daten, Port und Passwort. Prüfe ihn danach in der Anwendung: Das Skript bietet an, den alten Container zu löschen, wenn alles funktioniert, oder ihn wieder zu starten.
 
 **Ohne das Skript**: Nimm [`compose.yaml`](https://github.com/caterkiller2006/riftcom/blob/main/deploy/docker/compose.yaml) und die zugehörige [`.env.example`](https://github.com/caterkiller2006/riftcom/blob/main/deploy/docker/.env.example) als Ausgangspunkt. Zum Aktualisieren in deren Ordner:
 
@@ -167,7 +167,9 @@ Nötig sind Android 8 oder neuer und ein 64-Bit-Prozessor (fast alle Telefone se
 2. Android bittet darum, **deinem Browser das Installieren von Apps zu erlauben**: Stimme zu und gehe dann zurück. Play Protect warnt eventuell auch, dass es die App nicht kennt: Sie stammt nicht aus dem Play Store.
 3. Füge deinen Server mit seiner Adresse hinzu und **vergleiche den angezeigten Fingerabdruck** mit dem des Administrators. Erlaube Mikrofon und Benachrichtigungen.
 
-Die Sprachverbindung läuft bei ausgeschaltetem Bildschirm weiter. Mit *Halten zum Sprechen* öffnet die Riftcom-Benachrichtigung eine große Taste, auch auf dem Sperrbildschirm. Serververwaltung und Soundboard bleiben dem PC vorbehalten.
+Die Sprachverbindung läuft bei ausgeschaltetem Bildschirm weiter. Mit *Halten zum Sprechen* öffnet die Riftcom-Benachrichtigung eine große Taste, auch auf dem Sperrbildschirm. Die Serververwaltung bleibt dem PC vorbehalten.
+
+**Töne**: Hat deine Rolle die Berechtigung `soundboard`, spielt der Tab *Töne* Audiodateien deines Telefons ab. Tippe auf ein Feld, um es zu senden, und noch einmal, um es anzuhalten; *Nur für mich* sendet an niemanden. Mit *Bearbeiten* stellst du Name, Farbe, Lautstärke und Empfänger ein: deinen Kanal oder einen Kanal, eine Rolle oder eine Person, der du den Ton zuflüsterst. Diese Töne sind unabhängig von denen auf dem PC.
 
 **Flüstern**: Tippe auf eine Person oder einen Kanal, dann auf *Flüstern*. Über dem Mikrofon erscheint eine violette Leiste: Halte sie zum Sprechen gedrückt; mit **+** fügst du Personen, Kanäle oder Rollen hinzu. Flüstert dir jemand zu, bietet sie an zu antworten. Deine Rolle braucht die Berechtigung `whisper`.
 

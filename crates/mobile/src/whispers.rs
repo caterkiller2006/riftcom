@@ -10,8 +10,11 @@ use serde_json::{json, Value};
 
 use crate::talks;
 
+/// Numéros 1 à 6 pour la voix ; les derniers sont réservés aux sons du soundboard (`pads`).
+pub(crate) const VOICE_SLOTS: u8 = MAX_WHISPER_SLOTS - 2;
+
 #[derive(Clone, PartialEq, Debug)]
-enum To {
+pub(crate) enum To {
     /// Identifiant stable : le numéro de session, lui, change à chaque connexion.
     Person(u64),
     Channel(u32),
@@ -20,7 +23,7 @@ enum To {
 
 impl To {
     /// `p:` personne, `c:` salon, `r:` rôle.
-    fn parse(key: &str) -> Option<To> {
+    pub(crate) fn parse(key: &str) -> Option<To> {
         let (kind, id) = key.split_once(':')?;
         match kind {
             "p" => talks::uid_of(id).map(To::Person),
@@ -30,7 +33,7 @@ impl To {
         }
     }
 
-    fn exists(&self, st: &ServerState) -> bool {
+    pub(crate) fn exists(&self, st: &ServerState) -> bool {
         match self {
             To::Person(uid) => st.session_of_uid(*uid).is_some(),
             To::Channel(id) => st.channels.contains_key(id),
@@ -47,7 +50,7 @@ impl To {
     }
 }
 
-fn targets(to: &[To], st: &ServerState) -> Vec<WhisperTarget> {
+pub(crate) fn targets(to: &[To], st: &ServerState) -> Vec<WhisperTarget> {
     let mut out = Vec::new();
     for t in to {
         match t {
@@ -138,8 +141,8 @@ impl Whispers {
         self.heard = now;
         self.chosen.retain(|t| t.exists(&st));
         self.reply = self.reply.filter(|&u| To::Person(u).exists(&st));
-        // Jamais de changement pendant une phrase, fin de mot comprise.
-        if self.held != 0 || s.tx_controls().sending_slot() != 0 {
+        // Jamais de changement pendant une phrase, fin de mot comprise. Un son chuchoté, lui, a sa propre liste.
+        if self.held != 0 || (1..=VOICE_SLOTS).contains(&s.tx_controls().sending_slot()) {
             return;
         }
         let to = match self.reply {
@@ -156,7 +159,7 @@ impl Whispers {
         }
         self.before = std::mem::take(&mut self.line);
         if !to.is_empty() {
-            self.last = self.last % MAX_WHISPER_SLOTS + 1;
+            self.last = self.last % VOICE_SLOTS + 1;
             s.set_whisper(self.last, false, sent.clone());
             self.line = Line { slot: self.last, to, sent };
         }

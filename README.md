@@ -24,7 +24,7 @@
 - 🎵 **Soundboard** : tes sons au clic ou au clavier, vers ton salon ou un profil de chuchotement.
 - 🖼️ **Serveur personnalisable** : nom, icône, bannière et message d'arrivée.
 - 🐧 **Serveur Windows ou Linux**, avec un script d'installation ou Docker (PC et ARM 64 bits).
-- 📱 **Application Android** : voix écran éteint, chat, messages privés et bouton *Maintenir* sur l'écran verrouillé.
+- 📱 **Application Android** : voix écran éteint, chat, messages privés, soundboard et bouton *Maintenir* sur l'écran verrouillé.
 - 🔌 **API REST** (HTTPS) et ligne de commande pour automatiser.
 - 🎨 **Thèmes** (sombre, Cendre, Indigo, Clair…), interface en **français, anglais, espagnol, italien et allemand**.
 
@@ -132,7 +132,7 @@ Le script demande un nom, un port et un mot de passe, puis affiche l'**empreinte
 
 Les réglages sont dans `/opt/riftcom/<nom>`, et les données dans un volume Docker que ni une mise à jour ni un retrait n'effacent.
 
-**Serveur déjà lancé à la main** avec `docker run` : `sudo riftcom-docker adopt <conteneur>` le reprend avec ses données, son port et son mot de passe.
+**Serveur déjà lancé à la main** avec `docker run` : `sudo riftcom-docker adopt <conteneur>` le reprend avec ses données, son port et son mot de passe. Vérifie ensuite depuis l'application : le script propose de supprimer l'ancien conteneur si tout marche, ou de le remettre.
 
 **Sans le script** : pars de [`compose.yaml`](https://github.com/caterkiller2006/riftcom/blob/main/deploy/docker/compose.yaml) et de son [`.env.example`](https://github.com/caterkiller2006/riftcom/blob/main/deploy/docker/.env.example). La mise à jour se fait alors dans leur dossier :
 
@@ -167,7 +167,9 @@ Il faut Android 8 ou plus récent, avec un processeur 64 bits (presque tous les 
 2. Android demande d'**autoriser ton navigateur à installer des applications** : accepte, puis reviens en arrière. Play Protect peut aussi prévenir que l'application lui est inconnue : elle ne vient pas du Play Store.
 3. Ajoute ton serveur avec son adresse, puis **compare l'empreinte** affichée avec celle que donne l'administrateur. Autorise le micro et les notifications.
 
-La voix continue écran éteint. Avec *Maintenir pour parler*, la notification de Riftcom ouvre un grand bouton, même sur l'écran verrouillé. L'administration du serveur et le Soundboard restent sur PC.
+La voix continue écran éteint. Avec *Maintenir pour parler*, la notification de Riftcom ouvre un grand bouton, même sur l'écran verrouillé. L'administration du serveur reste sur PC.
+
+**Sons** : si ton rôle a la permission `soundboard`, l'onglet *Sons* lit les fichiers audio de ton téléphone. Touche une case pour l'envoyer, touche-la encore pour l'arrêter ; *Pour moi seul* ne l'envoie à personne. *Modifier* règle le nom, la couleur, le volume et qui l'entend : ton salon, ou un salon, un rôle ou une personne à qui le chuchoter. Ces sons sont indépendants de ceux du PC.
 
 **Chuchoter** : touche une personne ou un salon, puis *Chuchoter*. Une barre violette apparaît au-dessus du micro : maintiens-la pour parler, le **+** ajoute des personnes, des salons ou des rôles. Quand on te chuchote, elle propose de répondre. Ton rôle doit avoir la permission `whisper`.
 

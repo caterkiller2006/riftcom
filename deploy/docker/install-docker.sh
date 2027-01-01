@@ -230,9 +230,17 @@ add() {
   say "Docker ouvre lui-même ce port sur la machine. Sur un VPS, ouvre aussi le port UDP $port chez l'hébergeur ; chez toi, redirige-le dans ta box." "Docker opens this port on the machine itself. On a VPS, also open UDP port $port at the hosting provider; at home, forward it in your router."
 }
 
+put_back() { # put_back <nom> <conteneur gardé> <son ancien nom> <son redémarrage> : retire le nouveau, relance l'ancien
+  compose "$1" down || true
+  forget "$1"
+  docker rename "$2" "$3"
+  docker update --restart="${4:-no}" "$3" >/dev/null
+  docker start "$3" >/dev/null
+}
+
 # Reprend un conteneur lancé à la main : mêmes données, même port, même mot de passe.
 adopt() {
-  local old="${1:-}" name="${2:-}" env port ip store extra kept i=1
+  local old="${1:-}" name="${2:-}" env port ip store extra kept answer="" i=1
   [ -n "$old" ] && docker inspect "$old" >/dev/null 2>&1 || die "Donne le nom du conteneur à reprendre. Voir : docker ps -a" "Give the name of the container to take over. See: docker ps -a"
   old="$(docker inspect -f '{{.Name}}' "$old")"; old="${old#/}"
   case "$(docker inspect -f '{{.Config.Image}} {{json .Config.Entrypoint}}' "$old")" in *riftcom-server*) ;; *) die "« $old » n'est pas un serveur Riftcom." "\"$old\" is not a Riftcom server." ;; esac
@@ -264,15 +272,24 @@ adopt() {
   docker rename "$old" "$kept"
   if ! up "$name"; then
     why "$name"
-    compose "$name" down || true
-    forget "$name"
-    docker rename "$kept" "$old"
-    docker update --restart="${restart:-no}" "$old" >/dev/null
-    docker start "$old" >/dev/null
+    put_back "$name" "$kept" "$old" "$restart"
     die "Le nouveau conteneur n'a pas démarré (raison ci-dessus). L'ancien a été remis en marche." "The new container did not start (reason above). The old one was started again."
   fi
   say "Repris sous le nom « $name », port UDP $port, avec ses salons, ses rôles et son empreinte." "Taken over as \"$name\", UDP port $port, with its channels, roles and fingerprint."
-  say "Vérifie-le depuis l'application, puis retire l'ancien conteneur (les données restent) : docker rm $kept" "Check it from the application, then remove the old container (the data stays): docker rm $kept"
+  # Sans clavier, on ne supprime rien : seule une personne peut dire que tout marche.
+  if [ "$YES" != 1 ] && { : </dev/tty; } 2>/dev/null; then
+    echo
+    say "Connecte-toi maintenant avec l'application pour vérifier. L'ancien conteneur est arrêté, mais gardé." "Connect now with the application to check. The old container is stopped, but kept."
+    while true; do
+      ask answer "Tout marche ? o : supprimer l'ancien conteneur (les données restent) ; n : remettre l'ancien ; Entrée : décider plus tard" "Does everything work? y: delete the old container (the data stays); n: put the old one back; Enter: decide later"
+      case "$answer" in
+        [oOyY]*) docker rm "$kept" >/dev/null; say "Ancien conteneur supprimé." "Old container deleted."; return ;;
+        [nN]*) put_back "$name" "$kept" "$old" "$restart"; say "L'ancien conteneur « $old » a été remis en marche." "The old container \"$old\" was started again."; return ;;
+        "") break ;;
+      esac
+    done
+  fi
+  say "Quand tu auras vérifié, retire l'ancien conteneur (les données restent) : docker rm $kept" "Once you have checked, remove the old container (the data stays): docker rm $kept"
 }
 
 # L'image contient la version de ce script qui va avec elle.

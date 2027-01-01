@@ -95,7 +95,7 @@ class VoixService : Service() {
             // Seule une prise de son passagère (appel) met en pause : après une perte définitive (vidéo lancée ailleurs),
             // Android ne rend jamais la main, et la conversation doit continuer.
             enPause = quoi == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
-            if (enPause) Moteur.maintenir(false)
+            if (enPause) { Moteur.maintenir(false); Moteur.arreterSon() }
             Journal.note(when (quoi) {
                 AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> "En pause : appel ou autre application"
                 AudioManager.AUDIOFOCUS_GAIN -> "Son rendu à Riftcom"

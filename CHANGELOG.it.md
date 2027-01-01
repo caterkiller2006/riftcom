@@ -3,6 +3,11 @@
 Numerazione: `0.<tappa>.<correzione>`. Il numero di **protocollo** di rete è indipendente: un client e un server si capiscono solo se coincide.
 Quando il protocollo cambia, **aggiorna il server prima dei client**. La guida completa è nel `README`.
 
+## 0.36.3 — fine della ripresa di un server Docker (protocollo 10, invariato)
+
+- **Server Docker**: alla fine di `riftcom-docker adopt`, lo script ti lascia verificare, poi propone di eliminare il vecchio contenitore se tutto funziona, o di rimetterlo in funzione. I dati non vengono mai cancellati.
+- Nulla cambia nelle applicazioni Windows.
+
 ## 0.36.2 — Docker Compose installato dallo script (protocollo 10, invariato)
 
 - **Server Docker**: quando manca Docker Compose, rispondere «y» ora lo installa davvero. La risposta veniva ignorata.

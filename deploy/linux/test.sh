@@ -98,8 +98,13 @@ sleep 2
 docker logs riftcom >"$work/s2" 2>&1
 s2="$(print_of "$work/s2")"
 is_admin 9992 'a$b "c"' "$s2" ids2 "$(key_of "$work/s2")"
-sudo env RIFTCOM_IMAGE="$registry" riftcom-docker adopt riftcom deux
-docker rm riftcom-ancien >/dev/null
+adopt() { { sleep 10; printf "$1"; } | sudo script -qec "env RIFTCOM_IMAGE=$registry riftcom-docker adopt riftcom deux" /dev/null; }
+adopt 'n\n' # tout ne marche pas : l'ancien revient
+[ "$(docker inspect -f '{{.State.Running}}' riftcom)" = true ] && ! docker inspect riftcom-deux >/dev/null 2>&1 || fail "ancien conteneur non remis"
+sleep 2
+is_admin 9992 'a$b "c"' "$s2" ids2
+adopt 'o\n' # tout marche : l'ancien disparaît, ses données restent
+! docker inspect riftcom-ancien >/dev/null 2>&1 || fail "ancien conteneur encore là"
 is_admin 9992 'a$b "c"' "$s2" ids2
 
 step "Script Docker : mise à jour"

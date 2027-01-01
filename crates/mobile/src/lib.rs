@@ -5,6 +5,7 @@
 
 mod jni_api;
 pub mod images;
+pub mod pads;
 mod talks;
 mod volumes;
 mod whispers;
@@ -23,6 +24,7 @@ use riftcom_client::{avatars, identity_store};
 use riftcom_protocol::{fingerprint, AvatarHash, DenyReason, Identity};
 use serde_json::{json, Value};
 
+use crate::pads::Board;
 use crate::talks::Talks;
 use crate::volumes::Volumes;
 use crate::whispers::Whispers;
@@ -98,6 +100,7 @@ struct Shared {
     people: Mutex<People>,
     talks: Mutex<Talks>,
     whispers: Mutex<Whispers>,
+    board: Mutex<Board>,
     /// (dernier envoi de mon avatar, un changement attend d'être annoncé)
     avatar: Mutex<(Option<Instant>, bool)>,
     /// Dernier avertissement du serveur, numéroté pour que l'écran ne le montre qu'une fois.
@@ -270,6 +273,7 @@ impl Shared {
                 s.apply_channel_bitrate();
                 self.apply_people(&s);
                 self.update_whispers(&s);
+                lock(&self.board).watch(&s);
                 let (sent, waiting) = *lock(&self.avatar);
                 if waiting && sent.is_none_or(|t| t.elapsed() > AVATAR_DELAY) {
                     self.send_avatar(&s);
@@ -282,6 +286,7 @@ impl Shared {
                 // On ne garde pas le verrou pendant la fermeture : le son continue de tourner à vide.
                 let old = lock(&self.live).take();
                 drop(old);
+                lock(&self.board).stop(None);
                 attempt = 0;
                 next_try = Instant::now();
             } else if moved {
@@ -356,6 +361,7 @@ impl Phone {
             notice: Mutex::new((0, String::new())),
             talks: Mutex::new(Talks::default()),
             whispers: Mutex::new(Whispers::default()),
+            board: Mutex::new(Board::default()),
             avatar: Mutex::new((None, false)),
             dir,
             target: Target { server: server.trim().into(), nick: nick.trim().into(), password: password.into() },
@@ -523,6 +529,18 @@ impl Phone {
         self.refresh_whispers();
     }
 
+    /// Joue un son de la liste, pour les autres ou (`solo`) pour moi seul ; en cas de refus, la raison à afficher.
+    pub fn play_pad(&self, id: u64, solo: bool) -> Result<(), String> {
+        let session = lock(&self.shared.live).as_ref().map(|l| l.session.clone());
+        let Some(s) = session else { return Err("Reconnexion en cours : son non envoyé.".into()) };
+        lock(&self.shared.board).play(&self.shared.dir, &s, id, solo)
+    }
+
+    pub fn stop_pad(&self) {
+        let session = lock(&self.shared.live).as_ref().map(|l| l.session.clone());
+        lock(&self.shared.board).stop(session.as_deref());
+    }
+
     fn refresh_whispers(&self) {
         let session = lock(&self.shared.live).as_ref().map(|l| l.session.clone());
         if let Some(s) = session {
@@ -592,11 +610,12 @@ impl Phone {
                 }));
             });
             let c = s.tx_controls();
-            (rtt, level, talking, me, held) = (s.rtt_ms(), c.level(), c.is_speaking(), st.me, c.ptt_held());
+            (rtt, level, talking, me, held) = (s.rtt_ms(), c.level(), c.is_speaking() && c.sending_slot() == 0, st.me, c.ptt_held());
             loss = lock(&s.playout()).average_loss_percent();
         }
         let snapshot = session.as_ref().map(|s| s.snapshot());
         let whisper = snapshot.as_ref().map(|st| lock(&self.shared.whispers).state(st));
+        let board = session.as_ref().map(|s| lock(&self.shared.board).state(s));
         let mut talks = lock(&self.shared.talks);
         let (room_unread, privates) = (talks.room_unread(w.channel), talks.list(snapshot.as_ref()));
         let status = lock(&self.shared.status);
@@ -605,7 +624,7 @@ impl Phone {
             "status": status.state, "detail": status.detail, "server": self.shared.target.server, "name": name, "slots": slots, "count": count,
             "icon": icon, "banner": banner, "link": link,
             "me": me, "talks": talks.version, "room_unread": room_unread, "privates": privates, "popup": talks.popup,
-            "whisper": whisper, "notice": notice.0, "notice_text": notice.1,
+            "whisper": whisper, "board": board, "notice": notice.0, "notice_text": notice.1,
             "channel": w.channel, "channels": channels, "muted": w.muted, "deafened": w.deafened, "ptt": w.ptt, "noise": w.noise,
             "talking": talking, "held": held, "level": level, "rtt": rtt, "loss": loss, "reconnections": *lock(&self.shared.reconnections),
         })

@@ -27,6 +27,11 @@ const ICONS = {
   whis: 'M7 9a5 5 0 0110 0c0 4-4 4.5-4 8a3 3 0 01-5 2M10 9a2 2 0 014 0c0 1-1 1.5-1.5 2',
   shut: 'M6 6l12 12M18 6L6 18',
   check: 'M5 12l5 5 9-10',
+  note: 'M9 18V5l11-2v13M9 18a3 3 0 11-6 0 3 3 0 016 0zm11-2a3 3 0 11-6 0 3 3 0 016 0z',
+  stop: 'M7 7h10v10H7z',
+  pen: 'M4 20l1-4L16 5l3 3L8 19z',
+  left: 'M19 12H5l5-5M5 12l5 5',
+  right: 'M5 12h14l-5-5M19 12l-5 5',
 };
 const icon = (n, z = 22) => `<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${n === 'more' ? 3 : 2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
 
@@ -82,7 +87,7 @@ function colorStyle(color) {
 }
 const roleTag = u => u.role ? `<small translate="no"${colorStyle(u.color)}>${esc(u.role)}</small>` : '';
 
-let view = 'srv';      // srv (serveurs), tree (salons), chat, dms (conversations privées), dm (une conversation), set (réglages)
+let view = 'srv';      // srv (serveurs), tree (salons), chat, dms (conversations privées), dm (une conversation), son (soundboard), set (réglages)
 let peer = '';         // personne de la conversation ouverte
 let drafts = {};       // brouillon de chaque conversation
 let unreadBefore = 0;
@@ -116,6 +121,7 @@ function sheet(html) {
 function shut() {
   $('sheet').hidden = $('veil').hidden = true;
   $('sheet').innerHTML = '';
+  padClosed();
   document.activeElement?.blur();
 }
 
@@ -159,7 +165,9 @@ function refresh() {
     toast(`${p.nick} : ${p.last.length > 90 ? p.last.slice(0, 90) + '…' : p.last}`, p.key);
   }
   unreadBefore = unread;
+  if (view === 'son' && !hasBoard()) return go('tree'); // droit retiré entre-temps
   if (view === 'tree') drawTree();
+  if (view === 'son') drawSons();
   if (view === 'dms') drawPrivates();
   if (view === 'chat' || view === 'dm') drawTalk();
   drawHead();
@@ -183,6 +191,9 @@ function drawHead() {
   } else if (view === 'dm') {
     const p = partner();
     html = `${backButton()}<div class="g"><b translate="no">${esc(p.nick)}</b><small>${p.online ? 'Message privé' : 'Plus connecté'}</small></div><button class="ib" data-a="forget" aria-label="Effacer la conversation">${icon('more')}</button>`;
+  } else if (view === 'son') {
+    const n = board.pads.length;
+    html = `<div class="g"><b>Soundboard</b><small>${editing ? 'Touche une case pour la régler' : n ? `${n} son${n > 1 ? 's' : ''}` : 'Aucun son'}</small></div>${n ? `<button class="mod ${editing ? 'on' : ''}" data-a="editSounds">${editing ? 'Terminé' : 'Modifier'}</button>` : ''}`;
   } else if (view === 'set') {
     html = `<div class="g"><b>Réglages</b><small>Sur ce téléphone</small></div>`;
   } else {
@@ -233,9 +244,10 @@ function text(el, t) { if (el.dataset.fr !== t) { el.dataset.fr = t; el.textCont
 // Les onglets du bas ; avant la connexion, seulement ceux qui servent déjà.
 function drawNav() {
   const settings = ['set', 'gear', 'Réglages', hasUpdate ? '!' : 0];
-  const tabs = state ? [['tree', 'tree', 'Salons', 0], ['chat', 'chat', 'Chat', state.room_unread], ['dms', 'mail', 'Messages', state.privates.reduce((n, p) => n + p.unread, 0)], settings]
+  const tabs = state ? [['tree', 'tree', 'Salons', 0], ['chat', 'chat', 'Chat', state.room_unread], ['dms', 'mail', 'Messages', state.privates.reduce((n, p) => n + p.unread, 0)], ...hasBoard() ? [['son', 'note', 'Sons', 0]] : [], settings]
     : [['srv', 'srv', 'Serveurs', 0], settings];
   const html = tabs.map(([v, i, t, n]) => `<button data-a="go" data-v="${v}" class="${view === v || (v === 'dms' && view === 'dm') ? 'on' : ''}">${icon(i)}${t}${n ? `<span class="pt">${n > 99 ? '99+' : n}</span>` : ''}</button>`).join('');
+  $('nav').className = tabs.length > 4 ? 'n5' : '';
   if ($('nav').dataset.html !== html) $('nav').innerHTML = $('nav').dataset.html = html;
 }
 
@@ -245,15 +257,17 @@ function drawDock() {
   if (!state) return;
   const cut = isCut(), ptt = state.ptt && !cut;
   const names = (here()?.users || []).filter(u => u.speaking && !u.whisper && !u.cut && u.id !== state.me).map(u => u.nick);
-  const label = cut ? 'Micro coupé' : ptt ? (holding || state.held ? 'Tu parles' : 'Maintenir') : 'Micro actif';
-  const key = [cut, ptt, state.deafened].join();
+  const paused = micCutBySound();
+  const label = cut ? 'Micro coupé' : paused ? 'Coupé par le son' : ptt ? (holding || state.held ? 'Tu parles' : 'Maintenir') : 'Micro actif';
+  const key = [cut, ptt, paused, state.deafened].join();
   if ($('dock').dataset.key !== key) {
     $('dock').dataset.key = key;
-    $('dock').innerHTML = `<div class="where"><span class="lvl"><i></i></span><span id="where"></span></div><div id="wb" class="wb" hidden><button id="wh" class="wh">${icon('whis')}<span></span></button><button data-a="pickWhisper" aria-label="Choisir les destinataires">${icon('plus')}</button><button data-a="closeWhisper" aria-label="Fermer le chuchotement">${icon('shut')}</button></div><div class="ctl"><button id="mic" class="mic ${cut ? 'off' : ptt ? 'ptt' : ''}" data-a="mic">${icon(cut ? 'off' : 'mic')}<span></span></button><button data-a="deaf" class="${state.deafened ? 'off' : ''}" aria-label="${state.deafened ? 'Rétablir le casque' : 'Couper le casque'}">${icon(state.deafened ? 'headoff' : 'head', 24)}</button><button data-a="out" aria-label="Sortie du son">${icon('spk', 24)}</button><button data-a="exit" class="er" aria-label="Quitter le serveur">${icon('exit', 24)}</button></div>`;
+    $('dock').innerHTML = `<div class="where"><span class="lvl"><i></i></span><span id="where"></span></div><div id="wb" class="wb" hidden><button id="wh" class="wh">${icon('whis')}<span></span></button><button data-a="pickWhisper" aria-label="Choisir les destinataires">${icon('plus')}</button><button data-a="closeWhisper" aria-label="Fermer le chuchotement">${icon('shut')}</button></div><div id="snd" class="son" hidden><div class="txt">${icon('note')}<span><b translate="no"></b><small><span class="reste" translate="no"></span> · <span class="pour"></span></small></span></div><button data-a="stopSound">${icon('stop')}Stop</button></div><div class="ctl"><button id="mic" class="mic ${cut ? 'off' : paused ? 'pause' : ptt ? 'ptt' : ''}" data-a="mic">${icon(cut || paused ? 'off' : 'mic')}<span></span></button><button data-a="deaf" class="${state.deafened ? 'off' : ''}" aria-label="${state.deafened ? 'Rétablir le casque' : 'Couper le casque'}">${icon(state.deafened ? 'headoff' : 'head', 24)}</button><button data-a="out" aria-label="Sortie du son">${icon('spk', 24)}</button><button data-a="exit" class="er" aria-label="Quitter le serveur">${icon('exit', 24)}</button></div>`;
   }
   text($('mic').lastChild, label);
-  $('mic').classList.toggle('talk', ptt && (holding || state.held));
+  $('mic').classList.toggle('talk', ptt && !paused && (holding || state.held));
   $('dock').querySelector('.lvl i').style.width = Math.min(100, cut ? 0 : state.level * 400) + '%';
+  drawPlaying();
   const w = state.whisper, whisperer = everyone().find(u => u.whisper && !u.cut);
   // Sous un doigt posé, la barre reste en place même si tous les destinataires sont partis.
   $('wb').hidden = !whispering && !w?.to.length;
@@ -428,6 +442,8 @@ function go(v) {
   if (v === 'tree' && state) drawTree();
   if (talk) drawTalk();
   if (v === 'dms' && state) drawPrivates();
+  editing = false;
+  if (v === 'son' && state) drawSons();
   if (v === 'srv') drawServers();
   if (v === 'set') drawSettings();
   drawHead();
@@ -577,6 +593,7 @@ const actions = {
   drop2: d => { call('supprimer', d.id); shut(); drawServers(); },
   trust: () => connect(pending), again: () => connect(pending),
   retry: () => connect({ ...pending, motDePasse: $('f-pass').value, retenir: $('f-keep').checked }),
+  ...soundActions,
   replace: () => {
     // Le mot à taper est celui affiché, dans la langue de l'interface ; le moteur, lui, attend toujours le même.
     if ($('f-word').value.trim().toUpperCase() !== OVi18n.t('REMPLACER')) return toast('Tape REMPLACER pour confirmer.');
@@ -588,6 +605,7 @@ document.addEventListener('click', e => {
   const key = e.target.closest('#toast') && $('toast').dataset.key;
   if (!e.target.closest('#wh')) $('toast').hidden = true; // la barre a pu dire pourquoi elle ne chuchote pas
   if (key && state) return openPrivate(key);
+  if (e.target.id === 'veil' && $('dests')) return padSheet();
   if (e.target.id === 'veil') { if (!pending?.busy) shut(); return; }
   const b = e.target.closest('[data-a]');
   if (b) actions[b.dataset.a](b.dataset);
@@ -595,6 +613,7 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.id === 'txt' && !e.shiftKey && !e.isComposing) { e.preventDefault(); return send(); }
   if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+  if (e.target.id === 'pname') return e.target.blur();
   if (e.target.id !== 'f-word') $('sheet').querySelector('.big')?.click();
 });
 document.addEventListener('submit', e => { e.preventDefault(); send(); });
@@ -659,9 +678,12 @@ window.visible = on => {
 window.ouvrirConversation = key => { refresh(); if (state) openPrivate(key); };
 const home = () => view === 'dm' ? 'dms' : state ? 'tree' : 'srv';
 window.retour = () => {
+  if ($('dests')) { padSheet(); return true; }
   if (!$('sheet').hidden) { if (!pending?.busy) shut(); return true; }
+  if (editing) { soundActions.editSounds(); return true; }
   if (view === home()) return false;
   go(home());
   return true;
 };
+readBoard();
 apparence();
