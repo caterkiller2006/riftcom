@@ -17,12 +17,16 @@ bash deploy/latest-linux.sh "$t/web/latest.json" "$bundle" http://127.0.0.1:8899
 python3 -m http.server 8899 --bind 127.0.0.1 --directory "$t/web" > "$t/serveur.txt" 2>&1 &
 trap 'kill %1 2> /dev/null || true; pkill -x riftcom-desktop || true' EXIT
 
+# Fabriquer l'ancienne efface l'AppImage de la nouvelle : on met le dossier à l'abri, et on le remet ensuite.
+cp -a "$bundle" "$t/bundle"
 # L'ancienne : même programme, mais version, clé, adresse et page d'essai.
 jq -n --arg k "$pub" '{version: "0.0.1", build: {frontendDist: "../essais/maj"},
   plugins: {updater: {pubkey: $k, endpoints: ["http://127.0.0.1:8899/latest.json"], dangerousInsecureTransportProtocol: true}}}' > "$t/ancienne.json"
 (cd apps/desktop && cargo tauri build --config "$t/ancienne.json" -- --locked)
-mv "$bundle"/appimage/*_0.0.1_*.AppImage "$t/Riftcom.AppImage" # hors du dossier des fichiers à essayer
+mv "$bundle"/appimage/*_0.0.1_*.AppImage "$t/Riftcom.AppImage"
 mv "$bundle"/deb/*_0.0.1_*.deb "$t/ancienne.deb"
+rm -rf "${bundle:?}"
+mv "$t/bundle" "$bundle"
 
 # Attend que l'application se soit relancée sous un autre numéro de processus, et qu'elle tienne.
 relaunched() {

@@ -76,6 +76,8 @@ jobs:
         run: |
           grep -nE -A6 "panicked|^error|rror:|::error|FAILED|failed|left:|right:" journal.txt | tail -n 45 | cut -c1-300 > erreur.txt || tail -n 30 journal.txt > erreur.txt
           echo "::error::$(sed 's/%/%25/g' erreur.txt | awk '{printf "%s%%0A", $0}')"
+      - name: Les deux fichiers à essayer sont bien là
+        run: ls -l apps/desktop/src-tauri/target/release/bundle/appimage/*.AppImage apps/desktop/src-tauri/target/release/bundle/deb/*.deb
       - name: Fichiers à essayer
         if: always()
         uses: actions/upload-artifact@v7
