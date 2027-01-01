@@ -1,0 +1,14 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "targets": ["appimage", "deb"],
+    "category": "SocialNetworking",
+    "shortDescription": "Salon vocal Riftcom",
+    "linux": {
+      "deb": {
+        "depends": ["libayatana-appindicator3-1", "libasound2 | libasound2t64", "libdbus-1-3", "libxi6", "xdg-utils"],
+        "section": "sound"
+      }
+    }
+  }
+}

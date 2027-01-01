@@ -110,6 +110,26 @@ fn show_main(app: &AppHandle) {
     }
 }
 
+/// Le bureau affiche-t-il les icônes de notification ? Sous Linux, pas toujours (GNOME sans extension).
+fn has_tray() -> bool {
+    #[cfg(target_os = "linux")]
+    {
+        let ask = || -> zbus::Result<bool> {
+            let bus = zbus::blocking::Connection::session()?;
+            let dbus = "org.freedesktop.DBus";
+            bus.call_method(Some(dbus), "/org/freedesktop/DBus", Some(dbus), "NameHasOwner", &"org.kde.StatusNotifierWatcher")?.body().deserialize()
+        };
+        ask().unwrap_or(false)
+    }
+    #[cfg(not(target_os = "linux"))]
+    true
+}
+
+/// Cache la fenêtre dans la zone de notification ; sans icône pour la rouvrir, elle est seulement réduite.
+fn hide_window(w: &tauri::Window) {
+    let _ = if has_tray() { w.hide() } else { w.minimize() };
+}
+
 /// Quitte vraiment (le serveur est prévenu à la sortie, voir `RunEvent::Exit`).
 fn quit_app(app: &AppHandle) {
     app.exit(0);
@@ -119,7 +139,7 @@ fn quit_app(app: &AppHandle) {
 #[tauri::command]
 fn hide_to_tray(app: AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
-        let _ = w.hide();
+        hide_window(&w.as_ref().window());
     }
 }
 
@@ -437,7 +457,7 @@ fn send_private(app: State<'_, AppState>, uid: String, text: String) -> Result<(
 }
 
 /// Version de l'application et du protocole réseau (pour l'affichage).
-/// Server Hub : retient le mot de passe d'un serveur dans le coffre d'identifiants de Windows (jamais dans les réglages).
+/// Server Hub : retient le mot de passe d'un serveur dans le coffre de mots de passe du système (jamais dans les réglages).
 #[tauri::command]
 fn hub_password_set(address: String, password: String) -> Result<(), String> {
     riftcom_app::secrets::save(&address, &password)
@@ -455,10 +475,16 @@ fn hub_password_forget(address: String) {
 
 #[tauri::command]
 fn app_info(app: AppHandle) -> serde_json::Value {
-    serde_json::json!({ "version": riftcom_app::VERSION, "protocol": riftcom_app::PROTOCOL, "auto_update": update::available(&app) })
+    serde_json::json!({ "version": riftcom_app::VERSION, "protocol": riftcom_app::PROTOCOL, "auto_update": update::available(&app), "linux": cfg!(target_os = "linux"), "limited_keys": riftcom_app::ptt::keys_are_limited() })
 }
 
 fn main() {
+    // Session Wayland : la fenêtre passe par XWayland, sinon même les touches tapées dans Riftcom seraient illisibles.
+    // `GDK_BACKEND`, s'il est déjà choisi par l'utilisateur, est respecté.
+    #[cfg(target_os = "linux")]
+    if riftcom_app::ptt::keys_are_limited() && std::env::var_os("DISPLAY").is_some() && std::env::var_os("GDK_BACKEND").is_none() {
+        std::env::set_var("GDK_BACKEND", "x11"); // avant tout autre thread
+    }
     let app = tauri::Builder::default()
         // Une seule instance : relancer l'application depuis le menu Démarrer ramène la fenêtre cachée.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
@@ -469,7 +495,7 @@ fn main() {
                 let to_tray = window.app_handle().try_state::<AppState>().is_some_and(|s| s.engine.settings().close_to_tray);
                 if to_tray {
                     api.prevent_close();
-                    let _ = window.hide();
+                    hide_window(window);
                 }
             }
         })

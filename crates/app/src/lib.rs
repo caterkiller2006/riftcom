@@ -18,6 +18,8 @@ pub mod sounds;
 pub mod targets;
 pub mod themes;
 pub mod volumes;
+#[cfg(target_os = "linux")]
+mod x11keys;
 
 /// Version de l'application (celle de tout l'espace de travail : `Cargo.toml` à la racine).
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

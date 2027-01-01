@@ -860,7 +860,7 @@ impl Engine {
     pub fn list_devices(&self) -> DevicesDto {
         let host = cpal::default_host();
         let names = |it: Result<Vec<cpal::Device>, _>| -> Vec<String> {
-            it.map(|v: Vec<cpal::Device>| v.iter().filter_map(|d| d.name().ok()).collect()).unwrap_or_default()
+            it.map(|v: Vec<cpal::Device>| v.iter().filter_map(|d| d.name().ok()).filter(|n| audio::is_useful(n)).collect()).unwrap_or_default()
         };
         DevicesDto {
             inputs: names(host.input_devices().map(|i| i.collect())),
@@ -1256,6 +1256,9 @@ fn do_connect(shared: &Arc<Shared>, req: ConnectRequest, restore: Option<Restore
         let wants_ptt = lock(&shared.ptt_key).is_some() || !lock(&shared.shortcuts).is_empty();
         let shortcut_session = session.clone();
         let shortcut_shared = shared.clone();
+        if wants_ptt && ptt::keys_are_limited() {
+            (shared.emit)(UiEvent::Notice(ptt::LIMITED_KEYS.into()));
+        }
         let watcher = Some(PttWatcher::spawn(
             || SystemKeys::new().map(|s| Box::new(s) as Box<dyn KeySource>),
             move || {

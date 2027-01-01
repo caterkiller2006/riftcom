@@ -171,7 +171,7 @@
     Space: 'Espace', CapsLock: 'Verr. Maj', Tab: 'Tab', Enter: 'Entrée', Backspace: 'Retour arrière', Grave: '²',
     Mouse3: 'Souris 3 (molette)', Mouse4: 'Souris 4', Mouse5: 'Souris 5',
   };
-  // Inscription réelle des touches sur le clavier de l'utilisateur (« Key1 » est « & » en AZERTY), fournie par Windows.
+  // Inscription réelle des touches sur le clavier de l'utilisateur (« Key1 » est « & » en AZERTY), fournie par le système.
   let layoutLabels = {};
   function oneKeyLabel(k) {
     if (KEY_NAMES[k] && !layoutLabels[k]) return KEY_NAMES[k];
@@ -3108,7 +3108,7 @@
     });
   }
 
-  // ---- Server Hub : serveurs enregistrés (mot de passe facultatif, gardé dans le coffre de Windows et jamais dans les réglages)
+  // ---- Server Hub : serveurs enregistrés (mot de passe facultatif, gardé dans le coffre de mots de passe du système et jamais dans les réglages)
   function saveServers(list, extra) {
     S.saveChain = S.saveChain.then(async () => {
       try {
@@ -3166,7 +3166,7 @@
   }
 
   // Depuis l'écran de connexion directe : ouvre le Server Hub avec le formulaire d'ajout déjà rempli (adresse, pseudo, mot de passe saisi).
-  // Rien n'est enregistré tant que « Enregistrer » n'est pas validé dans ce formulaire ; le mot de passe n'ira que dans le coffre de Windows.
+  // Rien n'est enregistré tant que « Enregistrer » n'est pas validé dans ce formulaire ; le mot de passe n'ira que dans le coffre de mots de passe du système.
   function saveFromConnectForm() {
     const address = $('in-address').value.trim();
     if (!address) { toast('Adresse manquante', 'Saisis d\'abord l\'adresse du serveur.', 'error'); $('in-address').focus(); return; }
@@ -3273,7 +3273,7 @@
     let vaultError = '';
     if (v.remembered) {
       try { pw = (await invoke('hub_password_get', { address: v.address })) || ''; } catch (err) { vaultError = String(err); }
-      if (!vaultError && !pw) vaultError = 'Le mot de passe retenu pour ce serveur est introuvable dans le coffre de Windows. Ressaisis-le (ou modifie le serveur dans le Hub pour le retenir de nouveau).';
+      if (!vaultError && !pw) vaultError = 'Le mot de passe retenu pour ce serveur est introuvable dans le coffre de mots de passe du système. Ressaisis-le (ou modifie le serveur dans le Hub pour le retenir de nouveau).';
     }
     $('in-address').value = v.address;
     $('in-nick').value = v.nick || S.settings.nick || '';
@@ -3825,6 +3825,9 @@
     try {
       const info = await invoke('app_info');
       S.autoUpdate = !!info.auto_update;
+      $('ptt-help').classList.toggle('hidden', !!info.linux);
+      $('ptt-help-linux').classList.toggle('hidden', !info.linux || !!info.limited_keys);
+      $('ptt-help-wayland').classList.toggle('hidden', !info.limited_keys);
       $('app-version').textContent = `v${info.version}`;
       $('app-version').title = `Version de l'application — protocole réseau ${info.protocol}`;
     } catch (_) { /* version non affichée : sans gravité */ }

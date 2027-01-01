@@ -1,6 +1,6 @@
 //! Mots de passe de serveurs que l'utilisateur choisit de retenir (Server Hub).
 //!
-//! Ils ne vont jamais dans le fichier de réglages : ils sont confiés au coffre d'identifiants de Windows
+//! Ils ne vont jamais dans le fichier de réglages : ils sont confiés au coffre de mots de passe du système
 //! (chiffré pour la session de l'utilisateur). Sans coffre (autre système), l'enregistrement échoue avec un message clair.
 //!
 //! Rien n'échoue en silence : l'enregistrement est relu aussitôt (un coffre qui accepte l'écriture sans rien conserver est
@@ -47,18 +47,18 @@ fn key_of(address: &str) -> String {
 /// Retient le mot de passe de ce serveur (écrase l'ancien) et vérifie qu'il a bien été conservé.
 pub fn save_in(v: &dyn Vault, address: &str, password: &str) -> Result<(), String> {
     let key = key_of(address);
-    v.set(SERVICE, &key, password).map_err(|e| format!("Impossible d'enregistrer le mot de passe dans le coffre de Windows : {e}"))?;
+    v.set(SERVICE, &key, password).map_err(|e| format!("Impossible d'enregistrer le mot de passe dans le coffre de mots de passe du système : {e}"))?;
     match v.get(SERVICE, &key) {
         Ok(Some(back)) if back == password => Ok(()),
-        Ok(_) => Err("Le coffre de Windows a accepté le mot de passe mais ne l'a pas conservé : il ne pourra pas être retrouvé au prochain lancement.".to_string()),
-        Err(e) => Err(format!("Mot de passe enregistré, mais impossible de le relire dans le coffre de Windows : {e}")),
+        Ok(_) => Err("Le coffre de mots de passe du système a accepté le mot de passe mais ne l'a pas conservé : il ne pourra pas être retrouvé au prochain lancement.".to_string()),
+        Err(e) => Err(format!("Mot de passe enregistré, mais impossible de le relire dans le coffre de mots de passe du système : {e}")),
     }
 }
 
 /// Mot de passe retenu pour ce serveur : `Ok(None)` s'il n'y en a pas, `Err` si le coffre est illisible.
 pub fn load_in(v: &dyn Vault, address: &str) -> Result<Option<String>, String> {
     let key = key_of(address);
-    if let Some(p) = v.get(SERVICE, &key).map_err(|e| format!("Impossible de lire le coffre de Windows : {e}"))? {
+    if let Some(p) = v.get(SERVICE, &key).map_err(|e| format!("Impossible de lire le coffre de mots de passe du système : {e}"))? {
         return Ok(Some(p));
     }
     // Ancien nom (OpenVox) : un échec de lecture ici ne doit pas masquer l'absence de mot de passe.

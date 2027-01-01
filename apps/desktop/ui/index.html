@@ -487,7 +487,7 @@
           <div class="flex items-start justify-between gap-4">
             <div>
               <h1 class="text-base font-semibold text-ink">Server Hub</h1>
-              <p class="text-xs text-slate-400 mt-1">Tes serveurs, un clic pour se connecter. Le mot de passe est facultatif : si tu choisis de le retenir, il est gardé dans le coffre d'identifiants de Windows, jamais dans les réglages de Riftcom. Sinon, il est demandé à chaque fois.</p>
+              <p class="text-xs text-slate-400 mt-1">Tes serveurs, un clic pour se connecter. Le mot de passe est facultatif : si tu choisis de le retenir, il est gardé dans le coffre de mots de passe du système, jamais dans les réglages de Riftcom. Sinon, il est demandé à chaque fois.</p>
             </div>
             <div class="flex gap-2 shrink-0">
               <button id="hub-save-current" type="button" data-action="hub-save-current" class="hidden px-3 py-2 rounded-lg bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-slate-200 text-xs font-semibold">Enregistrer le serveur actuel</button>
@@ -805,7 +805,9 @@
               <span id="ptt-key-label" class="flex-1 font-mono text-sm bg-bg-base border border-border-strong rounded-lg px-3 py-2 text-slate-100">Aucune touche</span>
               <button type="button" id="btn-capture" data-action="capture-key" class="px-3 py-2 rounded-lg bg-bg-elevated hover:bg-bg-hover border border-border-subtle text-xs font-medium text-slate-200 disabled:opacity-60">Choisir…</button>
             </div>
-            <p class="text-[11px] text-slate-500 mt-1.5">Fonctionne même quand un jeu est au premier plan. Clavier (une touche ou une combinaison, comme Ctrl + V) ou boutons de souris 3 à 5. Si ton jeu est lancé « en tant qu'administrateur », lance aussi Riftcom en administrateur.</p>
+            <p id="ptt-help" class="text-[11px] text-slate-500 mt-1.5">Fonctionne même quand un jeu est au premier plan. Clavier (une touche ou une combinaison, comme Ctrl + V) ou boutons de souris 3 à 5. Si ton jeu est lancé « en tant qu'administrateur », lance aussi Riftcom en administrateur.</p>
+            <p id="ptt-help-linux" class="hidden text-[11px] text-slate-500 mt-1.5">Fonctionne même quand un jeu est au premier plan. Clavier (une touche ou une combinaison, comme Ctrl + V) ou boutons de souris 3 à 5.</p>
+            <p id="ptt-help-wayland" class="hidden text-[11px] text-amber-300 mt-1.5">Session Wayland : le push-to-talk et les raccourcis peuvent ne pas répondre quand une autre fenêtre est au premier plan. Utilise la détection de voix, ou une session X11.</p>
           </div>
         </div>
         <div id="shortcuts-block" class="mb-4">
@@ -941,7 +943,7 @@
       <div>
         <label class="block text-xs font-medium text-slate-300 mb-1.5" for="srv-password">Mot de passe du serveur <span class="text-slate-500 font-normal">(facultatif)</span></label>
         <input id="srv-password" type="password" autocomplete="new-password" maxlength="128" placeholder="Laisse vide pour le saisir à chaque connexion" class="w-full bg-bg-base border border-border-strong rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-sky-500/60 select-text">
-        <p class="text-[11px] text-slate-500 mt-1">Retenu dans le coffre d'identifiants de Windows, sur cet ordinateur seulement.</p>
+        <p class="text-[11px] text-slate-500 mt-1">Retenu dans le coffre de mots de passe du système, sur cet ordinateur seulement.</p>
         <label id="srv-forget-row" class="hidden flex items-center gap-2 text-xs text-slate-300 mt-2 select-none"><input id="srv-forget" type="checkbox" class="accent-sky-500"><span>Oublier le mot de passe enregistré</span></label>
       </div>
       <p id="srv-error" class="text-xs text-rose-400 min-h-[1rem]"></p>

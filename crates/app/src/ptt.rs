@@ -1,5 +1,5 @@
 //! Push-to-talk : lecture de l'état du clavier et de la souris, même quand une autre fenêtre (un jeu)
-//! est au premier plan. Sous Windows, c'est `GetAsyncKeyState` (via `device_query`) ; aucun hook installé.
+//! est au premier plan. Sous Windows, c'est `GetAsyncKeyState` (via `device_query`) ; aucun hook installé. Sous Linux : `x11keys`.
 //!
 //! Limite connue : Windows peut ne pas transmettre ces touches si le jeu est lancé « en tant
 //! qu'administrateur » alors que Riftcom ne l'est pas ; dans ce cas, lance Riftcom en administrateur aussi.
@@ -11,7 +11,9 @@ use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use device_query::{DeviceQuery, DeviceState, Keycode};
+use device_query::Keycode;
+#[cfg(not(target_os = "linux"))]
+use device_query::{DeviceQuery, DeviceState};
 use riftcom_client::net::TxControls;
 
 /// Source de l'état des touches ; remplaçable dans les tests.
@@ -20,8 +22,36 @@ pub trait KeySource {
     fn pressed(&mut self) -> HashSet<String>;
 }
 
+/// Message affiché à la connexion quand `keys_are_limited`.
+pub const LIMITED_KEYS: &str = "Session Wayland : le push-to-talk et les raccourcis peuvent ne pas répondre quand une autre fenêtre est au premier plan. Utilise la détection de voix, ou une session X11.";
+
+/// Sous Wayland, les touches ne sont lisibles que lorsque la fenêtre au premier plan est Riftcom ou un programme X11.
+pub fn keys_are_limited() -> bool {
+    cfg!(target_os = "linux") && std::env::var_os("WAYLAND_DISPLAY").is_some_and(|v| !v.is_empty())
+}
+
+#[cfg(target_os = "linux")]
+pub struct SystemKeys(crate::x11keys::X11Keys);
+
+#[cfg(target_os = "linux")]
+impl SystemKeys {
+    /// `None` sans serveur X (ni XWayland).
+    pub fn new() -> Option<Self> {
+        crate::x11keys::X11Keys::new().map(SystemKeys)
+    }
+}
+
+#[cfg(target_os = "linux")]
+impl KeySource for SystemKeys {
+    fn pressed(&mut self) -> HashSet<String> {
+        self.0.pressed()
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
 pub struct SystemKeys(DeviceState);
 
+#[cfg(not(target_os = "linux"))]
 impl SystemKeys {
     /// `None` si le système ne permet pas de lire le clavier (session sans affichage, par exemple).
     pub fn new() -> Option<Self> {
@@ -29,6 +59,7 @@ impl SystemKeys {
     }
 }
 
+#[cfg(not(target_os = "linux"))]
 impl KeySource for SystemKeys {
     fn pressed(&mut self) -> HashSet<String> {
         let mut set: HashSet<String> = self.0.get_keys().iter().map(|k| k.to_string()).collect();
@@ -110,7 +141,14 @@ pub fn layout_label(name: &str) -> Option<String> {
     }
 }
 
-/// Libellés de toutes les touches dont l'inscription dépend de la disposition (vide hors Windows).
+/// Libellés de toutes les touches dont l'inscription dépend de la disposition (vide ailleurs que sous Windows et Linux).
+#[cfg(target_os = "linux")]
+pub fn layout_labels() -> std::collections::BTreeMap<String, String> {
+    let Some(keys) = crate::x11keys::X11Keys::new() else { return Default::default() };
+    LAYOUT_KEYS.iter().filter_map(|(n, _)| keys.label(n).map(|l| (n.to_string(), l))).collect()
+}
+
+#[cfg(not(target_os = "linux"))]
 pub fn layout_labels() -> std::collections::BTreeMap<String, String> {
     LAYOUT_KEYS.iter().filter_map(|(n, _)| layout_label(n).map(|l| (n.to_string(), l))).collect()
 }

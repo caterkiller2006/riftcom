@@ -1,0 +1,59 @@
+# Client Linux à essayer (AppImage et .deb) : fabriqué à chaque envoi de la branche « client-linux », sans rien publier.
+# Ubuntu 22.04, la plus ancienne qui convienne : un programme fabriqué sur une version récente ne démarrerait pas sur les autres.
+name: Client Linux
+on:
+  push:
+    branches: [client-linux]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  client:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            apps/desktop/src-tauri
+      - name: Dépendances système
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libasound2-dev libx11-dev libxi-dev libxtst-dev libdbus-1-dev patchelf file xdg-utils xvfb xdotool imagemagick dbus-x11
+      - name: Touches et boutons de souris, avec un vrai serveur X
+        run: xvfb-run -a cargo test --locked -p riftcom-app x11keys -- --include-ignored --test-threads=1
+      - run: cargo install tauri-cli --version "=2.13.1" --locked
+      - name: AppImage et .deb
+        working-directory: apps/desktop
+        run: cargo tauri build -- --locked
+      - name: Installer le .deb et ouvrir la fenêtre
+        run: |
+          mkdir -p sortie
+          sudo apt-get install -y ./apps/desktop/src-tauri/target/release/bundle/deb/*.deb
+          cat > essai.sh <<'FIN'
+          riftcom-desktop > sortie/journal.txt 2>&1 &
+          pid=$!
+          sleep 15
+          import -window root sortie/fenetre.png
+          kill -0 "$pid" || { echo "::error::L'application s'est fermée."; cat sortie/journal.txt; exit 1; }
+          xdotool search --name '^Riftcom$' > /dev/null || { echo "::error::Fenêtre introuvable."; cat sortie/journal.txt; exit 1; }
+          kill "$pid"
+          FIN
+          xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- bash essai.sh
+      - name: L'AppImage contient de quoi afficher l'icône de notification
+        run: |
+          cd "$RUNNER_TEMP"
+          "$GITHUB_WORKSPACE"/apps/desktop/src-tauri/target/release/bundle/appimage/*.AppImage --appimage-extract > /dev/null
+          find squashfs-root -name 'lib*appindicator3.so*' | grep . || { echo "::error::Bibliothèque de l'icône absente."; exit 1; }
+      - name: Fichiers à essayer
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: riftcom-client-linux
+          path: |
+            apps/desktop/src-tauri/target/release/bundle/appimage/*.AppImage
+            apps/desktop/src-tauri/target/release/bundle/deb/*.deb
+            sortie/
+          retention-days: 14

@@ -115,7 +115,7 @@ pub struct SavedServer {
     pub address: String,
     /// Pseudo à utiliser sur ce serveur ; vide : celui des réglages.
     pub nick: String,
-    /// Un mot de passe est retenu pour ce serveur. Seulement l'indication : le mot de passe est dans le coffre de Windows.
+    /// Un mot de passe est retenu pour ce serveur. Seulement l'indication : le mot de passe est dans le coffre de mots de passe du système.
     pub remembered: bool,
 }
 

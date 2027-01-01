@@ -31,7 +31,27 @@ pub fn list_devices() {
 
 fn find(devices: impl Iterator<Item = Device>, wanted: &str) -> Option<Device> {
     let wanted = wanted.to_lowercase();
-    devices.into_iter().find(|d| d.name().map(|n| n.to_lowercase().contains(&wanted)).unwrap_or(false))
+    let mut close = None;
+    for d in devices {
+        let Ok(name) = d.name().map(|n| n.to_lowercase()) else { continue };
+        if name == wanted {
+            return Some(d); // le nom exact d'abord : sous Linux, « default » est aussi contenu dans « sysdefault:… »
+        }
+        if close.is_none() && name.contains(&wanted) {
+            close = Some(d);
+        }
+    }
+    close
+}
+
+/// Faut-il proposer cet appareil dans une liste ? ALSA (Linux) expose chaque carte sous une dizaine de noms techniques : on garde
+/// le choix du système, le serveur de son et une entrée par carte. Les noms de Windows ne sont pas concernés.
+pub fn is_useful(name: &str) -> bool {
+    !cfg!(target_os = "linux") || useful_alsa_name(name)
+}
+
+fn useful_alsa_name(name: &str) -> bool {
+    matches!(name, "default" | "pipewire" | "pulse") || name.starts_with("sysdefault:") || name.starts_with("hdmi:")
 }
 
 pub fn pick_input(name: Option<&str>) -> Result<Device, String> {
@@ -166,4 +186,19 @@ where
             None,
         )
         .map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::useful_alsa_name;
+
+    #[test]
+    fn alsa_technical_names_are_left_out_of_the_list() {
+        for n in ["default", "pipewire", "sysdefault:CARD=PCH", "hdmi:CARD=NVidia,DEV=0"] {
+            assert!(useful_alsa_name(n), "{n}");
+        }
+        for n in ["hw:CARD=PCH,DEV=0", "plughw:CARD=PCH,DEV=0", "surround51:CARD=PCH,DEV=0", "dmix:CARD=PCH,DEV=0", "samplerate", "speexrate"] {
+            assert!(!useful_alsa_name(n), "{n}");
+        }
+    }
 }

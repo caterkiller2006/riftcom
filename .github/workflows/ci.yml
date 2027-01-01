@@ -10,8 +10,8 @@ jobs:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - name: Dépendances système (audio)
-        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libx11-dev libxi-dev libxtst-dev
+      - name: Dépendances système (audio, touches, trousseau)
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libx11-dev libxi-dev libxtst-dev libdbus-1-dev
       - run: cargo build --workspace
       - run: cargo test --workspace
   linux-server:
