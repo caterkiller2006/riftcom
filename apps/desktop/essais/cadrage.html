@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<!-- Essai de ui/crop.js : s'ouvre dans un navigateur, ou par cadrage.py dans WebKitGTK. Le résultat est dans le titre. -->
+<html lang="fr"><head><meta charset="utf-8"><title>en cours</title></head>
+<body>
+<canvas id="c" width="480" height="480"></canvas><input id="z" type="range">
+<pre id="r"></pre>
+<script src="../ui/crop.js"></script>
+<script>
+  const c = document.getElementById('c'), z = document.getElementById('z'), bad = [];
+  const check = (ok, what) => { if (!ok) bad.push(what); };
+  const pixel = (cv, x, y) => [...cv.getContext('2d').getImageData(Math.floor(x * cv.width), Math.floor(y * cv.height), 1, 1).data];
+  const red = (p) => p[0] > 150 && p[1] < 60 && p[3] > 250;
+
+  /** Image rouge ; détourée : un bord transparent de 10 %. */
+  async function picture(w, h, cut) {
+    const s = document.createElement('canvas');
+    s.width = w; s.height = h;
+    const g = s.getContext('2d'), m = cut ? 0.1 : 0;
+    g.fillStyle = '#d00000';
+    g.fillRect(w * m, h * m, w * (1 - 2 * m), h * (1 - 2 * m));
+    return createImageBitmap(await new Promise((r) => s.toBlob(r, 'image/png')));
+  }
+  async function saved(crop) {
+    const data = await crop.save([256], 48 * 1024);
+    const bytes = Uint8Array.from(atob(data), (x) => x.charCodeAt(0));
+    const type = bytes[0] === 0x89 ? 'image/png' : bytes[0] === 0xff ? 'image/jpeg' : 'image/webp';
+    const bmp = await createImageBitmap(new Blob([bytes], { type }));
+    const cv = document.createElement('canvas');
+    cv.width = bmp.width; cv.height = bmp.height;
+    cv.getContext('2d').drawImage(bmp, 0, 0);
+    return [cv, type];
+  }
+  (async () => {
+    const types = new Set();
+    for (const ratio of [1, 5]) for (const [w, h] of [[400, 400], [400, 200], [200, 400], [401, 333]]) for (const cut of [false, true]) {
+      c.width = 480; c.height = 480 / ratio;
+      const name = `${w}x${h}${cut ? ' détourée' : ''}, cadre ${ratio}:1`;
+      const crop = RiftcomCrop(c, z, await picture(w, h, cut), ratio);
+      check(red(pixel(c, 0.5, 0.5)), `${name} : vide à 100 %`);
+      for (const step of [0.75, 0.5, 0.25, 0]) {
+        z.value = Number(z.min) + (100 - Number(z.min)) * step;
+        z.oninput();
+        check(red(pixel(c, 0.5, 0.5)), `${name} : vide au dézoom ${step}`);
+      }
+      crop.showWhole();
+      const [out, type] = await saved(crop);
+      types.add(type);
+      for (const [cv, where] of [[c, 'écran'], [out, `envoi ${type}`]]) {
+        check(red(pixel(cv, 0.5, 0.5)), `${name} : centre vide (${where})`);
+        const corner = pixel(cv, 0.01, 0.01);
+        if (cut) check(corner[3] < 10, `${name} : transparence perdue (${where}, ${corner})`);
+        else if (w / h !== ratio) check(corner[3] > 250 && corner[0] > 80 && corner[0] < 170, `${name} : fond flouté absent (${where}, ${corner})`);
+      }
+    }
+    // Pour mémoire : ce que fait ce moteur quand on lui demande plus que l'image.
+    c.width = c.height = 100;
+    c.getContext('2d').drawImage(await picture(400, 200, false), 0, -100, 400, 400, 0, 0, 100, 100);
+    const engine = `dessin hors image : ${red(pixel(c, 0.5, 0.5)) ? 'oui' : 'non'} ; filtre : ${'filter' in c.getContext('2d') ? 'oui' : 'non'} ; formats : ${[...types].join(', ')}`;
+    document.getElementById('r').textContent = [engine, ...bad].join('\n');
+    document.title = (bad.length ? 'ECHEC ' : 'OK ') + [engine, ...bad.slice(0, 12)].join(' | ');
+  })().catch((e) => { document.title = `ECHEC ${e}`; });
+</script>
+</body></html>

@@ -32,11 +32,27 @@ window.RiftcomCrop = (canvas, slider, image, ratio) => {
     g.clearRect(0, 0, w, h);
     if (opaque && (r[2] > W + 0.5 || r[3] > H + 0.5)) {
       const m = w / 10; // déborde du cadre : le flou n'éclaircit pas les bords
-      g.filter = `blur(${w / 40}px) brightness(.6)`;
-      g.drawImage(image, (W - fill) / 2, (H - fill / ratio) / 2, fill, fill / ratio, -m, -m, w + 2 * m, h + 2 * m);
-      g.filter = 'none';
+      const middle = [(W - fill) / 2, (H - fill / ratio) / 2, fill, fill / ratio], frame = [-m, -m, w + 2 * m, h + 2 * m];
+      if ('filter' in g) {
+        g.filter = `blur(${w / 40}px) brightness(.6)`;
+        g.drawImage(image, ...middle, ...frame);
+        g.filter = 'none';
+      } else { // WebKit (Linux) n'a pas de filtre : une miniature agrandie donne le même flou
+        const tiny = document.createElement('canvas');
+        tiny.width = 16;
+        tiny.height = Math.max(4, Math.round(16 / ratio));
+        const t = tiny.getContext('2d');
+        t.imageSmoothingQuality = 'high';
+        t.drawImage(image, ...middle, 0, 0, tiny.width, tiny.height);
+        g.drawImage(tiny, ...frame);
+        g.fillStyle = 'rgba(0, 0, 0, .4)';
+        g.fillRect(0, 0, w, h);
+      }
     }
-    g.drawImage(image, ...r, 0, 0, w, h);
+    // Seulement ce qui existe dans l'image : WebKit (Linux) ne dessine rien si la partie demandée en dépasse.
+    const k = w / r[2], left = Math.max(0, r[0]), top = Math.max(0, r[1]);
+    const sw = Math.min(W, r[0] + r[2]) - left, sh = Math.min(H, r[1] + r[3]) - top;
+    g.drawImage(image, left, top, sw, sh, (left - r[0]) * k, (top - r[1]) * k, sw * k, sh * k);
   }
   const draw = () => paint(canvas);
   /** Déplace l'image de tant de pixels d'écran. */
@@ -74,15 +90,18 @@ window.RiftcomCrop = (canvas, slider, image, ratio) => {
     showWhole() { slider.value = whole; draw(); },
     /** Dessine le cadrage dans la plus grande des largeurs proposées qui passe sous `max` octets. Renvoie du base64. */
     async save(widths, max) {
+      // Le JPEG remplirait de noir un logo détouré : sans WebP (Linux), il part en PNG.
+      const types = opaque ? ['image/webp', 'image/jpeg'] : ['image/webp', 'image/png'];
       for (const w of widths) {
         const c = document.createElement('canvas');
         c.width = w;
         c.height = Math.round(w / ratio);
         paint(c);
-        for (const type of ['image/webp', 'image/jpeg']) {
+        for (const type of types) {
           for (const q of [0.92, 0.85, 0.75, 0.65, 0.55, 0.45, 0.35]) {
             const blob = await new Promise((r) => c.toBlob(r, type, q));
             if (!blob || blob.type !== type) break; // format non géré ici : on passe au suivant
+            if (blob.size > max && type === 'image/png') break; // le PNG n'a pas de qualité réglable
             if (blob.size <= max) {
               return new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(String(f.result).split(',')[1]); f.onerror = rej; f.readAsDataURL(blob); });
             }
