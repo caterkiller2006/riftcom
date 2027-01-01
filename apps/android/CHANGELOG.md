@@ -2,9 +2,9 @@
 
 La numérotation est propre à Android. Le **protocole** réseau, lui, est commun : le téléphone et le serveur ne se comprennent que s'il est identique.
 
-## 0.4.1 — lecture des sons corrigée (protocole 10)
+## 0.4.1 — choix des sons corrigé (protocole 10)
 
-- **Sons** : des fichiers pourtant valides étaient refusés avec « Son illisible ». Riftcom les copie maintenant avant de les lire.
+- **Sons** : le choix passe par le sélecteur de fichiers d'Android. Sur certains téléphones, l'application de musique se proposait aussi, mais sans donner accès au fichier : « Son illisible ».
 - **Journal** : si un fichier est encore refusé, la raison y est détaillée, sans son nom.
 
 ## 0.4.0 — soundboard (protocole 10)

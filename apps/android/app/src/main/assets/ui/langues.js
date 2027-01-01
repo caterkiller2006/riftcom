@@ -34,6 +34,7 @@ for (const [fr, ...others] of [
   ["Tu n'as pas la permission de chuchoter.", "You do not have permission to whisper.", "No tienes permiso para susurrar.", "Non hai il permesso di sussurrare.", "Du hast keine Berechtigung zum Flüstern."],
   ["Choisis d'abord qui entend « {0} ».", "First choose who hears “{0}”.", "Elige primero quién oye «{0}».", "Scegli prima chi sente «{0}».", "Wähle zuerst, wer „{0}“ hört."],
   ["{0} n'est pas connecté.", "{0} is not connected.", "{0} no está en línea.", "{0} non è in linea.", "{0} ist nicht verbunden."],
+  ["Cette application ne donne pas accès au fichier : choisis-le depuis « Fichiers ».", "This app does not give access to the file: choose it from “Files”.", "Esta aplicación no da acceso al archivo: elígelo desde «Archivos».", "Questa app non dà accesso al file: sceglilo da «File».", "Diese App gibt die Datei nicht frei: Wähle sie über „Dateien“ aus."],
   ["Son illisible.", "Unreadable sound.", "Sonido ilegible.", "Suono illeggibile.", "Ton nicht lesbar."],
   ["Reconnexion en cours : son non envoyé.", "Reconnecting: sound not sent.", "Reconectando: sonido no enviado.", "Riconnessione in corso: suono non inviato.", "Verbindung wird wiederhergestellt: Ton nicht gesendet."],
   ["Mes serveurs", "My servers", "Mis servidores", "I miei server", "Meine Server"],

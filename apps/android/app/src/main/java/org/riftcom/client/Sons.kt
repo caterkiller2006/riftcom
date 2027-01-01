@@ -41,7 +41,7 @@ fun lireSon(c: Context, uri: Uri): JSONObject {
     } catch (e: Exception) {
         // Fichier abîmé, protégé, ou format que ce téléphone ne connaît pas.
         Journal.note("Son illisible ($etape) : ${e.javaClass.simpleName}, ${e.message?.replace(Regex("\\S*[/:]\\S*"), "…")} ; ${debut(copie)}")
-        JSONObject().put("error", "Son illisible.")
+        JSONObject().put("error", if (e is SecurityException) "Cette application ne donne pas accès au fichier : choisis-le depuis « Fichiers »." else "Son illisible.")
     } finally {
         pcm.delete()
         copie.delete()

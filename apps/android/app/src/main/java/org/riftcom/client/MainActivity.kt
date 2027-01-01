@@ -307,8 +307,12 @@ class MainActivity : Activity() {
         @Suppress("DEPRECATION")
         @JavascriptInterface fun choisirSon() = runOnUiThread {
             // Comme pour l'avatar : accès au seul fichier choisi. Certains téléphones rangent les .ogg hors de « audio ».
-            val i = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("audio/*", "application/ogg"))
-            if (runCatching { startActivityForResult(i, CHOIX_SON) }.isFailure) js("sonChoisi({error:'Son illisible.'})")
+            // Le sélecteur d'Android d'abord : des lecteurs de musique se proposent aussi, mais sans donner accès au fichier.
+            val ouvert = listOf(Intent.ACTION_OPEN_DOCUMENT, Intent.ACTION_GET_CONTENT).any {
+                val i = Intent(it).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("audio/*", "application/ogg"))
+                runCatching { startActivityForResult(i, CHOIX_SON) }.isSuccess
+            }
+            if (!ouvert) js("sonChoisi({error:'Son illisible.'})")
         }
         @JavascriptInterface fun choisirTheme(t: String) { this@MainActivity.serveurs.theme = t; runOnUiThread { habiller() } }
         @JavascriptInterface fun choisirLangue(l: String) { this@MainActivity.serveurs.langue = l }
