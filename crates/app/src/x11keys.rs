@@ -80,12 +80,23 @@ impl X11Keys {
                 return None;
             }
             let (mut opcode, mut event, mut error) = (0, 0, 0);
-            let (mut major, mut minor, mut id) = (2, 0, 0);
+            let (mut major, mut minor) = (2, 0);
             let xi2 = xlib::XQueryExtension(display, c"XInputExtension".as_ptr(), &mut opcode, &mut event, &mut error) != 0
-                && xinput2::XIQueryVersion(display, &mut major, &mut minor) == 0
-                && xinput2::XIGetClientPointer(display, 0, &mut id) != 0;
-            Some(X11Keys { display, pointer: xi2.then_some(id) })
+                && xinput2::XIQueryVersion(display, &mut major, &mut minor) == 0;
+            Some(X11Keys { display, pointer: if xi2 { Self::master_pointer(display) } else { None } })
         }
+    }
+
+    /// Le pointeur principal, qui réunit toutes les souris. (`XIGetClientPointer` ne répond que si un programme l'a choisi.)
+    unsafe fn master_pointer(display: *mut xlib::Display) -> Option<c_int> {
+        let mut n = 0;
+        let list = xinput2::XIQueryDevice(display, xinput2::XIAllMasterDevices, &mut n);
+        if list.is_null() {
+            return None;
+        }
+        let id = std::slice::from_raw_parts(list, n.max(0) as usize).iter().find(|d| d._use == xinput2::XIMasterPointer).map(|d| d.deviceid);
+        xinput2::XIFreeDeviceInfo(list);
+        id
     }
 
     pub fn pressed(&self) -> HashSet<String> {
