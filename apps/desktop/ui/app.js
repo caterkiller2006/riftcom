@@ -2116,7 +2116,12 @@
       }
       u.step = 'install';
       renderUpdate();
-      await invoke('update_install'); // l'application se ferme ici
+      const installed = await invoke('update_install'); // l'application se ferme ici
+      if (installed === false) { // Linux : mot de passe administrateur refusé, on peut recommencer
+        u.step = 'ready';
+        renderUpdate();
+        showUpdateBanner();
+      }
     } catch (e) {
       u.step = '';
       u.failed = true; // repli : le bouton ouvre la page de téléchargement

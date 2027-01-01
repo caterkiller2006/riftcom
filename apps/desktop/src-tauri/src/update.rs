@@ -41,11 +41,45 @@ impl UpdateState {
     }
 }
 
-/// La mise à jour en un clic n'existe que sous Windows, et seulement si la clé publique est renseignée ;
-/// sinon l'interface propose d'ouvrir la page de téléchargement.
+/// La mise à jour en un clic demande la clé publique et une forme installée que l'on sait remplacer : installeur Windows,
+/// AppImage ou paquet .deb. Sinon, l'interface propose d'ouvrir la page de téléchargement.
 pub fn available(app: &AppHandle) -> bool {
     let key = app.config().plugins.0.get("updater").and_then(|u| u.get("pubkey")).and_then(|k| k.as_str());
-    cfg!(windows) && key.is_some_and(|k| !k.trim().is_empty())
+    replaceable(app) && key.is_some_and(|k| !k.trim().is_empty())
+}
+
+#[cfg(not(target_os = "linux"))]
+fn replaceable(_: &AppHandle) -> bool {
+    cfg!(windows)
+}
+
+/// Un programme compilé à la main ou extrait de son AppImage ne se remplace pas ; un .deb demande `pkexec`.
+#[cfg(target_os = "linux")]
+fn replaceable(app: &AppHandle) -> bool {
+    use tauri::utils::{config::BundleType, platform::bundle_type};
+    match bundle_type() {
+        Some(BundleType::AppImage) => app.env().appimage.is_some(),
+        Some(BundleType::Deb) => std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()).any(|d| d.join("pkexec").is_file()),
+        _ => false,
+    }
+}
+
+/// Installe le .deb en passant par la fenêtre de mot de passe du système : Riftcom ne voit jamais ce mot de passe.
+/// `false` : l'utilisateur a refusé. (La méthode du greffon demanderait le mot de passe elle-même après un refus.)
+#[cfg(target_os = "linux")]
+fn install_deb(app: &AppHandle, bytes: &[u8]) -> Result<bool, String> {
+    let failed = |e: std::io::Error| format!("La mise à jour a échoué : {e}");
+    let dir = app.path().app_cache_dir().map_err(|e| format!("La mise à jour a échoué : {e}"))?;
+    std::fs::create_dir_all(&dir).map_err(failed)?;
+    let file = dir.join("riftcom-update.deb");
+    std::fs::write(&file, bytes).map_err(failed)?;
+    let status = std::process::Command::new("pkexec").args(["dpkg", "-i"]).arg(&file).status();
+    let _ = std::fs::remove_file(&file);
+    match status.map_err(failed)?.code() {
+        Some(0) => Ok(true),
+        Some(126) => Ok(false), // fenêtre fermée, ou compte sans droit d'administrateur
+        code => Err(format!("La mise à jour a échoué : {}", code.map_or_else(|| "pkexec".into(), |c| format!("dpkg, code {c}")))),
+    }
 }
 
 fn message(e: Error) -> String {
@@ -108,14 +142,29 @@ pub async fn update_download(app: AppHandle) -> Result<String, String> {
     Ok(version)
 }
 
-/// Lance l'installeur téléchargé : le serveur est prévenu, l'application se ferme ici et l'installeur la relance.
+/// Installe la version téléchargée. Windows : l'installeur ferme et relance l'application. Linux : le programme est remplacé,
+/// puis l'application se relance elle-même. `false` : installation refusée, la mise à jour reste prête.
 #[tauri::command]
-pub async fn update_install(app: AppHandle) -> Result<(), String> {
+pub async fn update_install(app: AppHandle) -> Result<bool, String> {
     let state = app.state::<UpdateState>();
     let Some((update, bytes)) = state.lock().ready.take() else {
         return Err("Aucune mise à jour téléchargée.".into());
     };
-    let Err(e) = update.install(bytes) else { return Ok(()) };
+    #[cfg(target_os = "linux")]
+    {
+        use tauri::utils::{config::BundleType, platform::bundle_type};
+        if bundle_type() == Some(BundleType::Deb) {
+            if !install_deb(&app, &bytes)? {
+                state.lock().ready = Some((update, bytes));
+                return Ok(false);
+            }
+        } else {
+            update.install(&bytes).map_err(message)?;
+        }
+        app.restart(); // la sortie normale prévient le serveur (`RunEvent::Exit`)
+    }
+    #[allow(unreachable_code)]
+    let Err(e) = update.install(bytes) else { return Ok(true) };
     if state.exiting.load(Ordering::Relaxed) {
         app.restart(); // tout est déjà arrêté mais l'installeur n'a pas pu démarrer : seule une relance rend l'application utilisable
     }

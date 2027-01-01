@@ -1,4 +1,4 @@
-# Publie les installeurs Windows à chaque version : git tag v0.25.0 && git push --tags
+# Publie le client, l'application serveur et le serveur Linux à chaque version : git tag v0.25.0 && git push --tags
 name: Release
 on:
   push:
@@ -47,6 +47,49 @@ jobs:
             apps/desktop/src-tauri/target/release/bundle/nsis/latest.json
             apps/server-desktop/src-tauri/target/release/bundle/nsis/*.exe
             apps/server-desktop/src-tauri/target/release/bundle/nsis/latest-server.json
+
+  # Client Linux : AppImage et .deb signés. Ubuntu 22.04 : un programme fabriqué sur une version récente ne démarrerait pas ailleurs.
+  client-linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Dépendances système
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libasound2-dev libx11-dev libxi-dev libxtst-dev libdbus-1-dev patchelf file xdg-utils
+      - run: cargo install tauri-cli --version "=2.13.1" --locked
+      - name: AppImage et .deb (signés pour la mise à jour en un clic)
+        working-directory: apps/desktop
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: cargo tauri build --config src-tauri/tauri.release.conf.json -- --locked
+      - uses: actions/upload-artifact@v7
+        with:
+          name: client-linux
+          path: |
+            apps/desktop/src-tauri/target/release/bundle/appimage/*.AppImage*
+            apps/desktop/src-tauri/target/release/bundle/deb/*.deb*
+
+  # Après Windows, dont il complète latest.json : un échec ici laisse les mises à jour Windows intactes.
+  client-linux-publish:
+    needs: [windows, client-linux]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: client-linux
+          path: bundle
+      - name: Ajouter les fichiers, puis les annoncer dans latest.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "$GITHUB_REF_NAME" bundle/appimage/*.AppImage bundle/deb/*.deb --clobber
+          gh release download "$GITHUB_REF_NAME" -p latest.json
+          bash deploy/latest-linux.sh latest.json bundle "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
+          gh release upload "$GITHUB_REF_NAME" latest.json --clobber
 
   # Serveur Linux : même programme pour l'archive et pour l'image, compilé et essayé sur chaque type de processeur.
   linux:

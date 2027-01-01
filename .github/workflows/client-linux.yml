@@ -21,7 +21,7 @@ jobs:
       - name: Dépendances système
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libasound2-dev libx11-dev libxi-dev libxtst-dev libdbus-1-dev patchelf file xdg-utils xvfb xdotool imagemagick dbus-x11 python3-gi gir1.2-webkit2-4.1
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libasound2-dev libx11-dev libxi-dev libxtst-dev libdbus-1-dev patchelf file xdg-utils xvfb xdotool imagemagick dbus-x11 python3-gi gir1.2-webkit2-4.1 jq libfuse2
       - name: Touches et boutons de souris, avec un vrai serveur X
         run: |
           set -o pipefail
@@ -39,7 +39,10 @@ jobs:
         working-directory: apps/desktop
         run: |
           set -o pipefail
-          cargo tauri build --verbose -- --locked 2>&1 | tee -a "$GITHUB_WORKSPACE/journal.txt"
+          # Clé jetable, pour l'essai de mise à jour : la vraie ne sert qu'à publier.
+          cargo tauri signer generate --ci -w "$RUNNER_TEMP/essai.key" > /dev/null
+          export TAURI_SIGNING_PRIVATE_KEY="$RUNNER_TEMP/essai.key" TAURI_SIGNING_PRIVATE_KEY_PASSWORD=""
+          cargo tauri build --verbose --config src-tauri/tauri.release.conf.json -- --locked 2>&1 | tee -a "$GITHUB_WORKSPACE/journal.txt"
       - name: Installer le .deb et ouvrir la fenêtre
         if: ${{ !cancelled() }}
         run: |
@@ -62,11 +65,16 @@ jobs:
           cd "$RUNNER_TEMP"
           "$GITHUB_WORKSPACE"/apps/desktop/src-tauri/target/release/bundle/appimage/*.AppImage --appimage-extract > /dev/null
           find squashfs-root -name 'lib*appindicator3.so*' | grep . || { echo "::error::Bibliothèque de l'icône absente."; exit 1; }
+      - name: Mise à jour en un clic, de bout en bout
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- bash apps/desktop/essais/maj.sh "$RUNNER_TEMP/essai.key.pub" 2>&1 | tee -a journal.txt
       # Lisible sans compte GitHub : les dernières lignes utiles, dans le résumé de la compilation.
       - name: Résumé de l'erreur
         if: failure()
         run: |
-          grep -nE -A6 "panicked|^error|rror:|FAILED|failed|left:|right:" journal.txt | tail -n 45 | cut -c1-300 > erreur.txt || tail -n 30 journal.txt > erreur.txt
+          grep -nE -A6 "panicked|^error|rror:|::error|FAILED|failed|left:|right:" journal.txt | tail -n 45 | cut -c1-300 > erreur.txt || tail -n 30 journal.txt > erreur.txt
           echo "::error::$(sed 's/%/%25/g' erreur.txt | awk '{printf "%s%%0A", $0}')"
       - name: Fichiers à essayer
         if: always()
