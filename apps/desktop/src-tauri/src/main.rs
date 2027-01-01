@@ -4,6 +4,8 @@
 //! Enveloppe Tauri : chaque commande appelle directement le moteur (`riftcom-app`) ;
 //! chaque événement du moteur est transmis tel quel à la page, sous le nom « riftcom ».
 
+#[path = "../../../tray_icon.rs"]
+mod tray_icon;
 mod update;
 
 use riftcom_app::{Board, config_dir, ConnectRequest, DevicesDto, Engine, EngineConfig, Settings, StateDto};
@@ -501,7 +503,7 @@ fn main() {
                     }
                 });
             // Icône simplifiée de la zone de notification (64×64, RGBA brut) ; l'icône détaillée sert au bureau et à la barre des tâches.
-            tray = tray.icon(tauri::image::Image::new(include_bytes!("../icons/tray.rgba"), 64, 64));
+            tray = tray.icon(tray_icon::tray_icon(include_bytes!("../icons/tray.rgba")));
             tray.build(app)?;
             Ok(())
         })

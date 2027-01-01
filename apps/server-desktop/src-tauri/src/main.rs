@@ -8,6 +8,8 @@
 /// Mise à jour en un clic : le même module que le client (une seule vérification de signature à maintenir).
 #[path = "../../../desktop/src-tauri/src/update.rs"]
 mod update;
+#[path = "../../../tray_icon.rs"]
+mod tray_icon;
 #[path = "../../../../crates/client/src/b64.rs"]
 #[allow(dead_code)]
 mod b64;
@@ -449,7 +451,7 @@ fn main() {
                     }
                 });
             // Icône simplifiée de la zone de notification (64×64, RGBA brut) ; l'icône détaillée sert au bureau et à la barre des tâches.
-            tray = tray.icon(tauri::image::Image::new(include_bytes!("../icons/tray.rgba"), 64, 64));
+            tray = tray.icon(tray_icon::tray_icon(include_bytes!("../icons/tray.rgba")));
             tray.build(app)?;
             Ok(())
         })
