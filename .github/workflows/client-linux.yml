@@ -23,13 +23,22 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libasound2-dev libx11-dev libxi-dev libxtst-dev libdbus-1-dev patchelf file xdg-utils xvfb xdotool imagemagick dbus-x11
       - name: Touches et boutons de souris, avec un vrai serveur X
-        run: xvfb-run -a cargo test --locked -p riftcom-app x11keys -- --include-ignored --test-threads=1
-      - run: cargo install tauri-cli --version "=2.13.1" --locked
-      - name: AppImage et .deb
-        working-directory: apps/desktop
-        run: cargo tauri build -- --locked
-      - name: Installer le .deb et ouvrir la fenêtre
         run: |
+          set -o pipefail
+          xvfb-run -a cargo test --locked -p riftcom-app --lib x11keys -- --include-ignored --test-threads=1 2>&1 | tee -a journal.txt
+      # La suite est fabriquée même si cet essai échoue : on voit tous les problèmes d'un coup.
+      - if: ${{ !cancelled() }}
+        run: cargo install tauri-cli --version "=2.13.1" --locked
+      - name: AppImage et .deb
+        if: ${{ !cancelled() }}
+        working-directory: apps/desktop
+        run: |
+          set -o pipefail
+          cargo tauri build --verbose -- --locked 2>&1 | tee -a "$GITHUB_WORKSPACE/journal.txt"
+      - name: Installer le .deb et ouvrir la fenêtre
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
           mkdir -p sortie
           sudo apt-get install -y ./apps/desktop/src-tauri/target/release/bundle/deb/*.deb
           cat > essai.sh <<'FIN'
@@ -41,12 +50,19 @@ jobs:
           xdotool search --name '^Riftcom$' > /dev/null || { echo "::error::Fenêtre introuvable."; cat sortie/journal.txt; exit 1; }
           kill "$pid"
           FIN
-          xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- bash essai.sh
+          xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- bash essai.sh 2>&1 | tee -a journal.txt
       - name: L'AppImage contient de quoi afficher l'icône de notification
+        if: ${{ !cancelled() }}
         run: |
           cd "$RUNNER_TEMP"
           "$GITHUB_WORKSPACE"/apps/desktop/src-tauri/target/release/bundle/appimage/*.AppImage --appimage-extract > /dev/null
           find squashfs-root -name 'lib*appindicator3.so*' | grep . || { echo "::error::Bibliothèque de l'icône absente."; exit 1; }
+      # Lisible sans compte GitHub : les dernières lignes utiles, dans le résumé de la compilation.
+      - name: Résumé de l'erreur
+        if: failure()
+        run: |
+          grep -nE -A6 "panicked|^error|rror:|FAILED|failed|left:|right:" journal.txt | tail -n 45 | cut -c1-300 > erreur.txt || tail -n 30 journal.txt > erreur.txt
+          echo "::error::$(sed 's/%/%25/g' erreur.txt | awk '{printf "%s%%0A", $0}')"
       - name: Fichiers à essayer
         if: always()
         uses: actions/upload-artifact@v7
