@@ -3,6 +3,7 @@ package org.riftcom.client
 import android.content.Context
 import android.media.AudioFormat
 import android.media.MediaCodec
+import android.media.MediaDataSource
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
@@ -11,29 +12,70 @@ import android.provider.OpenableColumns
 import org.json.JSONObject
 import java.io.BufferedOutputStream
 import java.io.File
+import java.io.InputStream
 import java.io.OutputStream
+import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /** Même limite que `MAX_LONG_SECONDS` du moteur, qui la vérifie aussi. */
 private const val SECONDES_MAX = 300
+/** Cinq minutes de WAV en très haute qualité tiennent dedans. */
+private const val OCTETS_MAX = 300_000_000L
 private class TropLong : Exception()
 
 /** Ajoute le fichier audio choisi aux sons du téléphone : `{sound, seconds, file}`, ou `{error}`. Bloquant. */
 fun lireSon(c: Context, uri: Uri): JSONObject {
+    val copie = File(c.cacheDir, "son.origine")
     val pcm = File(c.cacheDir, "son.pcm")
+    var etape = "accès"
     return try {
-        val frequence = BufferedOutputStream(pcm.outputStream()).use { decoder(c, uri, it) }
+        // Copié d'abord : tous les gestionnaires de fichiers ne laissent pas Android lire directement chez eux.
+        c.contentResolver.openInputStream(uri)!!.use { copier(it, copie) }
+        etape = "lecture"
+        val frequence = BufferedOutputStream(pcm.outputStream()).use { decoder(copie, it) }
+        etape = "enregistrement"
         JSONObject(Moteur.ajouterSon(c.filesDir.path, pcm.path, frequence)).put("file", nomDe(c, uri))
     } catch (e: TropLong) {
         JSONObject().put("error", "Ce son est trop long (${SECONDES_MAX / 60} minutes au plus).")
     } catch (e: Exception) {
         // Fichier abîmé, protégé, ou format que ce téléphone ne connaît pas.
-        Journal.note("Son illisible : ${e.javaClass.simpleName}")
+        Journal.note("Son illisible ($etape) : ${e.javaClass.simpleName}, ${e.message?.replace(Regex("\\S*[/:]\\S*"), "…")} ; ${debut(copie)}")
         JSONObject().put("error", "Son illisible.")
     } finally {
         pcm.delete()
+        copie.delete()
     }
+}
+
+private fun copier(source: InputStream, copie: File) = copie.outputStream().use { sortie ->
+    val bloc = ByteArray(64 * 1024)
+    var total = 0L
+    while (true) {
+        val n = source.read(bloc)
+        if (n < 0) break
+        total += n
+        if (total > OCTETS_MAX) throw TropLong()
+        sortie.write(bloc, 0, n)
+    }
+}
+
+/** Pour le journal : taille et premiers octets, qui disent le format. Jamais le nom du fichier. */
+private fun debut(f: File) = runCatching {
+    "${f.length()} octets, " + f.inputStream().use { i -> ByteArray(12).let { b -> b.take(maxOf(0, i.read(b))) } }.joinToString("") { "%02x".format(it) }
+}.getOrDefault("rien reçu")
+
+/** Android demande les octets à Riftcom, au lieu d'ouvrir lui-même le fichier. */
+private class Octets(f: File) : MediaDataSource() {
+    private val fichier = RandomAccessFile(f, "r")
+    @Synchronized override fun readAt(position: Long, bloc: ByteArray, debut: Int, taille: Int): Int {
+        if (taille == 0) return 0
+        if (position >= fichier.length()) return -1
+        fichier.seek(position)
+        return fichier.read(bloc, debut, taille)
+    }
+    override fun getSize() = fichier.length()
+    @Synchronized override fun close() = fichier.close()
 }
 
 private fun nomDe(c: Context, uri: Uri): String = runCatching {
@@ -41,11 +83,12 @@ private fun nomDe(c: Context, uri: Uri): String = runCatching {
 }.getOrNull().orEmpty()
 
 /** Décode la première piste audio en 16 bits mono, et renvoie sa fréquence. */
-private fun decoder(c: Context, uri: Uri, sortie: OutputStream): Int {
+private fun decoder(fichier: File, sortie: OutputStream): Int {
+    val octets = Octets(fichier)
     val source = MediaExtractor()
     var codec: MediaCodec? = null
     try {
-        source.setDataSource(c, uri, null)
+        source.setDataSource(octets)
         val piste = (0 until source.trackCount).first { source.getTrackFormat(it).getString(MediaFormat.KEY_MIME).orEmpty().startsWith("audio/") }
         val format = source.getTrackFormat(piste)
         // Annoncée par le fichier : évite de décoder un album entier pour rien. Le vrai compte est fait plus bas.
@@ -86,6 +129,7 @@ private fun decoder(c: Context, uri: Uri, sortie: OutputStream): Int {
         runCatching { codec?.stop() }
         codec?.release()
         source.release()
+        octets.close()
     }
 }
 
