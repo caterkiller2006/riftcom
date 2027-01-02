@@ -3,6 +3,13 @@
 # À lancer depuis la racine du dépôt, dans une session graphique.
 set -euo pipefail
 fc-cache -f
+# L'AppImage prend la bibliothèque FreeType du système : celle de Fedora est plus récente que celle d'Ubuntu 22.04, avec laquelle
+# le moteur d'affichage est compilé. Les deux essais se font donc avec une version récente.
+t=$(mktemp -d)
+curl -fsSL --retry 3 https://github.com/freetype/freetype/archive/refs/tags/VER-2-13-3.tar.gz | tar xz -C "$t"
+cmake -S "$t"/freetype-* -B "$t/b" -DBUILD_SHARED_LIBS=ON -DCMAKE_BUILD_TYPE=Release -DFT_REQUIRE_PNG=ON -DFT_DISABLE_HARFBUZZ=ON -DFT_DISABLE_BROTLI=ON > /dev/null
+cmake --build "$t/b" -j 4 > /dev/null
+ls "$t/b"/libfreetype.so.6
 # Seule police en couleur : celle de Fedora, pour être sûr que c'est elle qui est dessinée.
 cat > "$HOME/fedora.conf" <<FIN
 <?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd">
@@ -12,7 +19,7 @@ cat > "$HOME/fedora.conf" <<FIN
 </selectfont></fontconfig>
 FIN
 FONTCONFIG_FILE="$HOME/fedora.conf" fc-list ':color=true' | grep COLRv1
-before=$(FONTCONFIG_FILE="$HOME/fedora.conf" /usr/bin/python3 apps/desktop/essais/emoji.py 2> /dev/null || true)
+before=$(LD_LIBRARY_PATH="$t/b" FONTCONFIG_FILE="$HOME/fedora.conf" /usr/bin/python3 apps/desktop/essais/emoji.py 2> /dev/null || true)
 apps/desktop/src-tauri/target/release/bundle/appimage/*.AppImage > /dev/null 2>&1 &
 sleep 12
 conf="$HOME/.cache/riftcom/fonts/fonts.conf"
@@ -21,7 +28,7 @@ tr '\0' '\n' < "/proc/$web/environ" | grep -qx "FONTCONFIG_FILE=$conf" || { echo
 pkill -x riftcom-desktop || true
 fonts=$(FONTCONFIG_FILE="$conf" fc-list -f '%{file}\n' ':color=true' | sort -u)
 [ "$fonts" = "$HOME/.cache/riftcom/fonts/NotoColorEmoji.ttf" ] || { echo "::error::Polices en couleur visibles : $fonts"; exit 1; }
-after=$(FONTCONFIG_FILE="$conf" /usr/bin/python3 apps/desktop/essais/emoji.py 2> /dev/null || true)
+after=$(LD_LIBRARY_PATH="$t/b" FONTCONFIG_FILE="$conf" /usr/bin/python3 apps/desktop/essais/emoji.py 2> /dev/null || true)
 [ "$after" = OK ] && level=notice || level=error
 echo "::$level::Emojis de Fedora : sans la correction, $before ; avec, $after."
 [ "$after" = OK ]
