@@ -381,7 +381,7 @@ impl TxControls {
     pub fn is_paused(&self) -> bool {
         self.paused.load(Ordering::Relaxed)
     }
-    /// La voix envoyée arrive-t-elle saturée du système ? Répond oui une seule fois par saturation constatée.
+    /// Le son du micro arrive-t-il saturé du système ? Répond oui une seule fois par saturation constatée.
     pub fn take_clipping(&self) -> bool {
         self.clipping.swap(false, Ordering::Relaxed)
     }
@@ -508,7 +508,7 @@ pub struct Transmitter {
     whisper_tail: u32,
     /// Trames pendant lesquelles le micro reste coupé après un son : les haut-parleurs le jouent encore un peu.
     cut_tail: u32,
-    /// Monte à chaque trame saturée envoyée, redescend aux autres.
+    /// Monte à chaque trame saturée, redescend aux autres.
     clip_score: u32,
     pub packets_sent: u64,
 }
@@ -745,7 +745,8 @@ impl Transmitter {
         if !whisper_open && mic_open {
             self.hangover -= 1;
         }
-        if mic_open {
+        // Même sans rien envoyer : un micro trop fort sature déjà avec le bruit de la pièce.
+        if !cut && !self.no_mic {
             self.clip_score = if clipped { self.clip_score + CLIP_RISE } else { self.clip_score.saturating_sub(1) };
             if self.clip_score >= CLIP_SCORE {
                 self.clip_score = 0;
@@ -1014,22 +1015,26 @@ mod tests {
         }
         assert!(controls.take_clipping());
         assert!(!controls.take_clipping(), "dit une seule fois");
-        // Micro fermé : rien ne part, rien à signaler. Le niveau réglé dans Riftcom n'y change rien.
+        // Push-to-talk relâché, ou bruit de la pièce effacé par la réduction de bruit : rien ne part, mais c'est dit aussi.
         controls.set_ptt_mode(true);
+        controls.set_noise_suppression(true);
+        controls.set_gain_percent(20); // le niveau réglé dans Riftcom n'y change rien
+        let mut seed = 7;
+        for _ in 0..30 {
+            tx.feed(&noise(FRAME, 8.0, &mut seed).iter().map(|x| x.clamp(-1.0, 1.0)).collect::<Vec<_>>());
+        }
+        assert!(controls.take_clipping() && !controls.is_speaking());
+        // Micro coupé, ou qui parle dans un autre onglet : rien à signaler.
+        controls.set_paused(true);
         for _ in 0..100 {
             tx.feed(&voice(3.0));
         }
-        controls.take_clipping(); // fin de mot encore envoyée
+        controls.set_paused(false);
+        tx.set_mute_flag(Arc::new(AtomicBool::new(true)));
         for _ in 0..100 {
             tx.feed(&voice(3.0));
         }
         assert!(!controls.take_clipping());
-        controls.set_ptt_held(true);
-        controls.set_gain_percent(20);
-        for _ in 0..30 {
-            tx.feed(&voice(3.0));
-        }
-        assert!(controls.take_clipping());
     }
 
     /// Bruit large bande déterministe (générateur congruentiel), pour ne dépendre d'aucun fichier.
