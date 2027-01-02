@@ -136,6 +136,9 @@ fn has_tray() -> bool {
 
 /// Cache la fenêtre dans la zone de notification ; sans icône pour la rouvrir, elle est seulement réduite.
 fn hide_window(w: &tauri::Window) {
+    if let Some(s) = w.app_handle().try_state::<AppState>() {
+        s.engine.stop_mic_test(); // pas de micro ouvert pour une fenêtre qu'on ne voit plus
+    }
     let _ = if has_tray() { w.hide() } else { w.minimize() };
 }
 
@@ -445,14 +448,25 @@ fn preview_noise_suppression(app: State<'_, AppState>, on: bool) {
     app.engine.preview_noise_suppression(on);
 }
 
-/// Baisse d'un cran le volume du micro dans Linux, à la demande : (ancien, nouveau) en pour cent.
+/// Ouvre le micro choisi dans les Réglages pour l'essayer, hors connexion.
 #[tauri::command(async)]
-fn lower_system_mic(app: State<'_, AppState>) -> Result<(u32, u32), String> {
+fn start_mic_test(app: State<'_, AppState>, device: Option<String>, gain: u32, noise: bool) -> Result<(), String> {
+    app.engine.start_mic_test(device, gain, noise)
+}
+
+#[tauri::command(async)]
+fn stop_mic_test(app: State<'_, AppState>) {
+    app.engine.stop_mic_test();
+}
+
+/// Baisse d'un cran le volume du micro dans Linux, à la demande : (ancien, nouveau) en pour cent. `device` : micro utilisé.
+#[tauri::command(async)]
+fn lower_system_mic(device: Option<String>) -> Result<(u32, u32), String> {
     #[cfg(target_os = "linux")]
     let command = linux::system_command;
     #[cfg(not(target_os = "linux"))]
     let command = |program: &str| std::process::Command::new(program);
-    riftcom_app::mic_volume::lower(app.engine.settings().input_device.as_deref(), command)
+    riftcom_app::mic_volume::lower(device.as_deref(), command)
 }
 
 #[tauri::command]
@@ -551,6 +565,8 @@ fn main() {
             preview_mic_gain,
             preview_noise_suppression,
             lower_system_mic,
+            start_mic_test,
+            stop_mic_test,
             preview_echo_cancel,
             hub_password_set,
             hub_password_get,

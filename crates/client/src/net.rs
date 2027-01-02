@@ -475,8 +475,8 @@ impl TxControls {
 
 /// Chaîne d'émission : PCM mono (à la fréquence de la carte son) -> 48 kHz -> VAD -> Opus -> UDP.
 pub struct Transmitter {
-    sock: UdpSocket,
-    sealer: Arc<Sealer>,
+    /// Par où partent les paquets ; `None` : essai du micro, rien ne peut partir.
+    link: Option<(UdpSocket, Arc<Sealer>)>,
     /// Numérotation propre à chaque flux (voix du salon, chuchotement) : les deux peuvent être émis en même temps.
     seq_voice: u32,
     seq_whisper: u32,
@@ -531,10 +531,18 @@ const HANGOVER_FRAMES: u32 = 15;
 
 impl Transmitter {
     pub fn new(sock: UdpSocket, sealer: Arc<Sealer>, device_rate: u32, vad_threshold: f32, verbose: bool) -> Result<Self, String> {
+        Self::build(Some((sock, sealer)), device_rate, vad_threshold, verbose)
+    }
+
+    /// Pour essayer le micro sans être connecté : mêmes traitements et mêmes mesures, mais aucun accès au réseau.
+    pub fn without_network(device_rate: u32, vad_threshold: f32) -> Result<Self, String> {
+        Self::build(None, device_rate, vad_threshold, false)
+    }
+
+    fn build(link: Option<(UdpSocket, Arc<Sealer>)>, device_rate: u32, vad_threshold: f32, verbose: bool) -> Result<Self, String> {
         let resampler = (device_rate != SAMPLE_RATE).then(|| LinearResampler::new(device_rate, SAMPLE_RATE));
         Ok(Self {
-            sock,
-            sealer,
+            link,
             seq_voice: 0,
             seq_whisper: 0,
             enc: Encoder::new()?,
@@ -773,7 +781,9 @@ impl Transmitter {
             if let Some(c) = &self.controls {
                 c.speaking.store(should_send, Ordering::Relaxed);
             }
-            eprintln!("[mic] {}", if should_send { "transmission" } else { "silence" });
+            if self.link.is_some() {
+                eprintln!("[mic] {}", if should_send { "transmission" } else { "silence" });
+            }
         }
         let Some((mut sound, slot, _)) = sound else {
             if mic_open {
@@ -816,12 +826,13 @@ impl Transmitter {
     }
 
     fn send_packet(&mut self, slot: u8, payload: &[u8]) {
+        let Some((sock, sealer)) = &self.link else { return };
         let payload = payload.to_vec();
         let seq = if slot != 0 { &mut self.seq_whisper } else { &mut self.seq_voice };
         // `speaker` est ignoré par le serveur : il met l'identité authentifiée de l'émetteur.
         let pkt = if slot != 0 { Message::WhisperVoice { slot, seq: *seq, payload } } else { Message::Voice { speaker: 0, seq: *seq, payload } };
         *seq = seq.wrapping_add(1);
-        if self.sock.send(&self.sealer.seal(&pkt)).is_ok() {
+        if sock.send(&sealer.seal(&pkt)).is_ok() {
             self.packets_sent += 1;
         }
     }
@@ -1035,6 +1046,19 @@ mod tests {
             tx.feed(&voice(3.0));
         }
         assert!(!controls.take_clipping());
+    }
+
+    #[test]
+    fn trying_the_microphone_measures_it_and_sends_nothing() {
+        let mut tx = Transmitter::without_network(48_000, 0.01).unwrap();
+        let controls = TxControls::new(0.01, 32_000);
+        tx.set_controls(controls.clone());
+        let loud: Vec<f32> = (0..FRAME).map(|i| (3.0 * (i as f32 * 0.05).sin()).clamp(-1.0, 1.0)).collect();
+        for _ in 0..30 {
+            tx.feed(&loud);
+        }
+        assert!(controls.level() > 0.5 && controls.take_clipping());
+        assert_eq!(tx.packets_sent, 0);
     }
 
     /// Bruit large bande déterministe (générateur congruentiel), pour ne dépendre d'aucun fichier.

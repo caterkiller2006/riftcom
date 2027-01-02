@@ -644,18 +644,39 @@
   /** Micro saturé : le bandeau reste jusqu'à un choix ; après une baisse, il montre le résultat puis s'en va si tout va bien. */
   function clipBanner(text, seconds) {
     clearTimeout(S.clipTimer);
-    $('clip-text').textContent = text;
+    $('clip-text').textContent = $('set-clip-text').textContent = text;
     show('clip-banner');
+    show('set-clip');
     S.clipQuiet = seconds ? Date.now() + 2000 : 0; // le temps de lire le résultat, et que la baisse prenne effet
-    if (seconds) S.clipTimer = setTimeout(() => hide('clip-banner'), seconds * 1000);
+    if (seconds) S.clipTimer = setTimeout(hideClip, seconds * 1000);
+  }
+  function hideClip() {
+    clearTimeout(S.clipTimer);
+    hide('clip-banner');
+    hide('set-clip');
   }
   const warnClipping = (m) => {
     if (m.clipping && S.clipWarn && Date.now() > (S.clipQuiet || 0)) clipBanner('Ton micro sature : son volume est trop fort dans Linux. Le baisser vaut aussi pour tes autres logiciels.');
   };
 
+  const settingsOpen = () => !$('modal-settings').classList.contains('hidden');
+  /** Hors connexion, le micro n'est ouvert que le temps des Réglages, pour voir son niveau. */
+  function startMicTest() {
+    if (!settingsOpen() || S.state.connected) return;
+    invoke('start_mic_test', { device: $('set-input').value || null, gain: Number($('set-gain').value), noise: $('set-denoise').checked })
+      .then(() => { if (!settingsOpen()) invoke('stop_mic_test'); }) // fermés entre-temps
+      .catch(errToast);
+  }
+  function closeSettings() {
+    hide('modal-settings');
+    invoke('stop_mic_test').catch(() => {});
+    if (!S.state.connected) hideClip();
+  }
+
   function onMic(m) {
     S.mic = m;
     warnClipping(m);
+    if (!S.state.connected) { updateSettingsMeter(); return; }
     S.levels.push(m.level);
     if (S.levels.length > 120) S.levels.shift();
     renderVu();
@@ -1212,6 +1233,7 @@
       ? 'Les changements de périphérique sont appliqués tout de suite.'
       : 'Les changements seront appliqués à la prochaine connexion.';
     show('modal-settings');
+    startMicTest();
   }
 
   // ---- sons d'événements (joués par le moteur, sur la sortie choisie dans ces réglages)
@@ -2350,11 +2372,11 @@
       case 'update-open': runUpdate(); break;
       case 'update-later': closeUpdate(); break;
       case 'clip-lower':
-        invoke('lower_system_mic')
+        invoke('lower_system_mic', { device: settingsOpen() ? $('set-input').value || null : S.settings.input_device || null })
           .then(([from, to]) => clipBanner(`Volume du micro dans Linux : ${from} % → ${to} %. Continue à parler : Riftcom te préviendra si ça sature encore.`, 10))
           .catch(errToast);
         break;
-      case 'clip-ignore': S.clipWarn = false; clearTimeout(S.clipTimer); hide('clip-banner'); break;
+      case 'clip-ignore': S.clipWarn = false; hideClip(); break;
       case 'update-skip':
         if (S.update) invoke('save_settings', { settings: { ...S.settings, skipped_version: S.update.version } }).then(() => invoke('get_settings')).then((cfg) => { S.settings = cfg; }).catch(() => {});
         closeUpdate();
@@ -2464,7 +2486,7 @@
       case 'ctx-toggle': case 'ctx-new': case 'ctx-dm': case 'ctx-mute': case 'ctx-rename': case 'ctx-kick': case 'ctx-ban': case 'ctx-join': case 'ctx-move': case 'ctx-silence': case 'ctx-move-here': case 'ctx-edit-nick': case 'ctx-avatar-set': case 'ctx-avatar-clear': case 'ctx-move-group': case 'ctx-chan-silence': case 'ctx-bulk-prof': case 'ctx-bulk-new': case 'ctx-chan-new': case 'ctx-role-add': case 'ctx-role-del':
         onCtxAction(el.dataset.action, el);
         break;
-      case 'settings-cancel': applyTheme(S.settings.theme); hide('modal-settings'); invoke('preview_mic_gain', { percent: S.settings.mic_gain ?? 100 }).catch(() => {}); invoke('preview_noise_suppression', { on: !!S.settings.noise_suppression }).catch(() => {}); invoke('preview_echo_cancel', { on: !!S.settings.echo_cancel }).catch(() => {}); break;
+      case 'settings-cancel': applyTheme(S.settings.theme); closeSettings(); invoke('preview_mic_gain', { percent: S.settings.mic_gain ?? 100 }).catch(() => {}); invoke('preview_noise_suppression', { on: !!S.settings.noise_suppression }).catch(() => {}); invoke('preview_echo_cancel', { on: !!S.settings.echo_cancel }).catch(() => {}); break;
       case 'shortcut-pick':
         S.capturing = true;
         S.captureTarget = el.dataset.target;
@@ -2713,7 +2735,7 @@
       S.settings = await invoke('get_settings');
       applyLanguage(S.settings.language);
       applyTheme(S.settings.theme);
-      hide('modal-settings');
+      closeSettings();
       if ((S.draftMute && !S.settings.mute_key) || (S.draftDeafen && !S.settings.deafen_key) || (S.draftTab && !S.settings.tab_key)) {
         toast('Raccourci non enregistré', 'Cette touche sert déjà au push-to-talk ou à un autre profil : choisis-en une autre.', 'error');
       }
@@ -2806,6 +2828,8 @@
   window.addEventListener('resize', closeCtx);
   $('avatar-file').addEventListener('change', (e) => onAvatarFile(e.target.files && e.target.files[0]));
   $('set-vad').addEventListener('input', updateVadLabel);
+  $('set-input').addEventListener('change', startMicTest);
+  window.addEventListener('focus', startMicTest); // la fenêtre revient de la zone de notification
   $('set-theme').addEventListener('change', () => applyTheme($('set-theme').value)); // aperçu immédiat ; annulé si on ferme sans enregistrer
   // Essai en direct : agit tout de suite sur le micro ; « Annuler » rétablit le niveau enregistré.
   $('set-denoise').addEventListener('change', () => invoke('preview_noise_suppression', { on: $('set-denoise').checked }).catch(() => {}));
@@ -2851,8 +2875,7 @@
     if (updateWindow()) { closeUpdate(); return; } // les réglages restent ouverts dessous
     if (S.crop) { endCrop(false); return; } // les réglages restent ouverts dessous
     closeCtx();
-    if (!$('modal-settings').classList.contains('hidden')) { applyTheme(S.settings.theme); invoke('preview_mic_gain', { percent: S.settings.mic_gain ?? 100 }).catch(() => {}); invoke('preview_noise_suppression', { on: !!S.settings.noise_suppression }).catch(() => {}); invoke('preview_echo_cancel', { on: !!S.settings.echo_cancel }).catch(() => {}); }
-    hide('modal-settings');
+    if (!$('modal-settings').classList.contains('hidden')) { applyTheme(S.settings.theme); invoke('preview_mic_gain', { percent: S.settings.mic_gain ?? 100 }).catch(() => {}); invoke('preview_noise_suppression', { on: !!S.settings.noise_suppression }).catch(() => {}); invoke('preview_echo_cancel', { on: !!S.settings.echo_cancel }).catch(() => {}); closeSettings(); }
     hide('modal-password');
     hide('modal-welcome');
     hide('modal-prompt');

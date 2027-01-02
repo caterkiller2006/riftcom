@@ -23,6 +23,7 @@ use riftcom_protocol::{fingerprint, perm, DenyReason, PasswordChange, Secret, Si
 use serde::Deserialize;
 
 use crate::dto::*;
+use crate::mic_test::MicTest;
 use crate::ptt::{self, KeySource, PttWatcher, SystemKeys};
 use crate::volumes::Volumes;
 use crate::settings::Settings;
@@ -94,6 +95,8 @@ struct Tabs {
     same_place: [AtomicBool; TABS],
     /// Ce que jouent tous les onglets, pour l'anti-écho.
     speakers: Arc<Speakers>,
+    /// Micro ouvert pour l'essayer dans les Réglages, hors connexion.
+    mic_test: Mutex<Option<MicTest>>,
 }
 
 impl Tabs {
@@ -237,6 +240,7 @@ impl Engine {
             live: Default::default(),
             same_place: Default::default(),
             speakers: speakers.clone(),
+            mic_test: Mutex::new(None),
         });
         let settings = Arc::new(Mutex::new(settings));
         let volumes = Arc::new(Mutex::new(volumes));
@@ -763,10 +767,32 @@ impl Engine {
         Ok(())
     }
 
+    /// Ouvre ce micro pour montrer son niveau dans les Réglages, sans rien envoyer. Sans effet si une connexion s'en sert déjà.
+    pub fn start_mic_test(&self, device: Option<String>, gain: u32, noise_suppression: bool) -> Result<(), String> {
+        let mut test = lock(&self.shared.tabs.mic_test);
+        if !self.shared.cfg.audio || self.sessions().next().is_some() || test.as_ref().is_some_and(|t| t.device == device) {
+            return Ok(());
+        }
+        *test = None; // ferme l'ancien micro avant d'ouvrir le nouveau
+        let controls = TxControls::new(self.settings().vad, 0);
+        controls.set_gain_percent(gain);
+        controls.set_noise_suppression(noise_suppression);
+        let emit = self.tab().shared.clone();
+        *test = Some(MicTest::start(device, controls, MIC_PERIOD, move |m| (emit.emit)(UiEvent::Mic(m))).map_err(|e| format!("Micro indisponible : {e}"))?);
+        Ok(())
+    }
+
+    pub fn stop_mic_test(&self) {
+        *lock(&self.shared.tabs.mic_test) = None;
+    }
+
     /// Essai du niveau du micro pendant qu'on règle (non enregistré : `save_settings` le fait, et « Annuler » rétablit l'ancien).
     pub fn preview_mic_gain(&self, percent: u32) {
         for session in self.sessions() {
             session.tx_controls().set_gain_percent(percent);
+        }
+        if let Some(t) = &*lock(&self.shared.tabs.mic_test) {
+            t.controls.set_gain_percent(percent);
         }
     }
 
@@ -774,6 +800,9 @@ impl Engine {
     pub fn preview_noise_suppression(&self, on: bool) {
         for session in self.sessions() {
             session.tx_controls().set_noise_suppression(on);
+        }
+        if let Some(t) = &*lock(&self.shared.tabs.mic_test) {
+            t.controls.set_noise_suppression(on);
         }
     }
 
@@ -879,6 +908,7 @@ impl Engine {
     }
 
     pub fn shutdown(&self) {
+        self.stop_mic_test();
         // Une question d'empreinte sans réponse bloquerait le superviseur : on la refuse pour pouvoir quitter tout de suite.
         for (i, t) in self.tabs.iter().enumerate() {
             self.trust_decision_for(i, false);
@@ -917,7 +947,9 @@ impl Drop for AudioRig {
     }
 }
 
-fn start_audio(session: &Arc<Session>, settings: &Settings, speakers: &Arc<Speakers>) -> (AudioRig, Vec<String>) {
+fn start_audio(session: &Arc<Session>, settings: &Settings, tabs: &Tabs) -> (AudioRig, Vec<String>) {
+    *lock(&tabs.mic_test) = None; // le micro sert à la connexion
+    let speakers = &tabs.speakers;
     let mut warnings = Vec::new();
     let stop = Arc::new(AtomicBool::new(false));
     let mut rig = AudioRig { _input: None, _output: None, stop: stop.clone(), worker: None };
@@ -1072,7 +1104,7 @@ fn supervisor(shared: Arc<Shared>, rx: Receiver<Cmd>) {
                     r.rig = None; // arrête l'ancien avant d'ouvrir le nouveau
                     if shared.cfg.audio {
                         let settings = lock(&shared.settings).clone();
-                        let (rig, warnings) = start_audio(&r.session, &settings, &shared.tabs.speakers);
+                        let (rig, warnings) = start_audio(&r.session, &settings, &shared.tabs);
                         for w in warnings {
                             (shared.emit)(UiEvent::Notice(w));
                         }
@@ -1248,7 +1280,7 @@ fn do_connect(shared: &Arc<Shared>, req: ConnectRequest, restore: Option<Restore
     *lock(&shared.server_label) = address.clone();
     shared.set_session(Some(session.clone()));
     let (rig, ptt) = if shared.cfg.audio {
-        let (rig, warnings) = start_audio(&session, &settings, &shared.tabs.speakers);
+        let (rig, warnings) = start_audio(&session, &settings, &shared.tabs);
         for w in warnings {
             (shared.emit)(UiEvent::Notice(w));
         }

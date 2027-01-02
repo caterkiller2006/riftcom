@@ -854,7 +854,12 @@
           <div class="h-2 bg-bg-base rounded-full border border-border-subtle mt-2 overflow-hidden" title="Niveau actuel du micro, après réglage">
             <div id="set-gain-level" class="h-full bg-emerald-500/70 transition-all duration-75" style="width:0%"></div>
           </div>
-          <p class="text-[11px] text-slate-500 mt-1.5">100 % : micro tel quel. Monte si on t'entend trop faiblement, descends si le micro sature. Le réglage agit tout de suite sur la barre (une fois connecté) et sur ta voix, avec ou sans push-to-talk.</p>
+          <div id="set-clip" class="hidden mt-2 px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-3 text-xs text-amber-300" role="status">
+            <span id="set-clip-text"></span>
+            <button type="button" data-action="clip-lower" class="shrink-0 px-2.5 py-1 rounded-md bg-amber-500/10 border border-amber-500/40 text-amber-200 hover:bg-bg-hover font-semibold">Baisser le micro</button>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-1.5">Hors connexion, Riftcom écoute ton micro seulement pendant que les Réglages sont ouverts ; rien n'est envoyé.</p>
+          <p class="text-[11px] text-slate-500 mt-1.5">100 % : micro tel quel. Monte si on t'entend trop faiblement, descends si le micro sature. Le réglage agit tout de suite sur la barre et sur ta voix, avec ou sans push-to-talk.</p>
         </div>
         <div class="mb-4">
           <label class="flex items-center gap-2 text-xs font-medium text-slate-300 cursor-pointer">
@@ -878,7 +883,7 @@
             <div id="set-level" class="h-full bg-emerald-500/70 transition-all duration-75" style="width:0%"></div>
             <div id="set-threshold" class="absolute top-0 bottom-0 w-0.5 bg-amber-400" style="left:10%"></div>
           </div>
-          <p class="text-[11px] text-slate-500 mt-1.5">Parle normalement : la barre verte doit dépasser le trait orange. 0 = micro toujours ouvert. Le niveau s'affiche une fois connecté.</p>
+          <p class="text-[11px] text-slate-500 mt-1.5">Parle normalement : la barre verte doit dépasser le trait orange. 0 = micro toujours ouvert.</p>
         </div>
       </div>
       <div class="mt-5">

@@ -1361,3 +1361,39 @@ fn five_servers_at_once_with_one_of_them_twice() {
         state_of(tab, &synced);
     }
 }
+
+/// Micro ouvert depuis les Réglages, hors connexion. Le workflow « Client Linux » joue un son saturé dans le micro par défaut.
+#[test]
+#[ignore = "ouvre le micro de la machine, où un son saturé doit être joué"]
+fn the_microphone_can_be_tried_before_connecting() {
+    let dir = std::env::temp_dir().join(format!("riftcom-essai-micro-{}", std::process::id()));
+    let (tx, rx) = mpsc::channel();
+    let tx = Mutex::new(tx);
+    let engine = Engine::start(EngineConfig { config_dir: dir.clone(), audio: true }, move |_, e| {
+        if let UiEvent::Mic(m) = e {
+            let _ = tx.lock().unwrap().send(m);
+        }
+    });
+    let hear = |what: &str, cond: &dyn Fn(&riftcom_app::MicDto) -> bool| {
+        let t = Instant::now();
+        while t.elapsed() < Duration::from_secs(10) {
+            if rx.recv_timeout(Duration::from_secs(1)).is_ok_and(|m| cond(&m)) {
+                return;
+            }
+        }
+        panic!("{what}");
+    };
+    assert!(rx.recv_timeout(Duration::from_millis(500)).is_err(), "fermé tant qu'on ne demande rien");
+    engine.start_mic_test(None, 100, false).unwrap();
+    hear("niveau", &|m| m.level > 0.5);
+    hear("saturation", &|m| m.clipping);
+    engine.preview_mic_gain(0);
+    hear("le niveau réglé agit tout de suite", &|m| m.level < 0.01);
+    assert!(engine.start_mic_test(Some("aucun micro de ce nom".into()), 100, false).unwrap_err().starts_with("Micro indisponible : "));
+    engine.start_mic_test(None, 100, false).unwrap();
+    engine.stop_mic_test();
+    while rx.try_recv().is_ok() {}
+    assert!(rx.recv_timeout(Duration::from_millis(500)).is_err(), "refermé");
+    drop(engine);
+    let _ = std::fs::remove_dir_all(dir);
+}

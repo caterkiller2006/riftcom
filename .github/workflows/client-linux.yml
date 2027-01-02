@@ -21,7 +21,7 @@ jobs:
       - name: Dépendances système
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libasound2-dev libx11-dev libxi-dev libxtst-dev libdbus-1-dev patchelf file xdg-utils xvfb xdotool imagemagick dbus-x11 python3-gi gir1.2-webkit2-4.1 pulseaudio pulseaudio-utils jq libfuse2 cmake libpng-dev
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libasound2-dev libx11-dev libxi-dev libxtst-dev libdbus-1-dev patchelf file xdg-utils xvfb xdotool imagemagick dbus-x11 python3-gi gir1.2-webkit2-4.1 pulseaudio pulseaudio-utils libasound2-plugins jq libfuse2 cmake libpng-dev
       - name: Touches et boutons de souris, avec un vrai serveur X
         run: |
           set -o pipefail
@@ -31,7 +31,7 @@ jobs:
         run: |
           set -o pipefail
           dbus-run-session -- xvfb-run -a cargo test --locked -p riftcom-app --lib portal -- --include-ignored --test-threads=1 2>&1 | tee -a journal.txt
-      - name: Volume du micro, avec un vrai PulseAudio
+      - name: Essai et volume du micro, avec un vrai PulseAudio
         if: ${{ !cancelled() }}
         run: |
           set -o pipefail
@@ -41,6 +41,12 @@ jobs:
           pactl load-module module-null-sink sink_name=essai
           pactl set-default-source essai.monitor
           pactl set-source-volume essai.monitor 100%
+          printf 'pcm.!default pulse\nctl.!default pulse\n' > ~/.asoundrc
+          /usr/bin/python3 -c "
+          import math, struct, sys
+          while True: sys.stdout.buffer.write(b''.join(struct.pack('<h', int(max(-1, min(1, 3 * math.sin(i * 0.05 * math.pi))) * 32767)) for i in range(4800)))
+          " | pacat --playback --device=essai --format=s16le --rate=48000 --channels=1 &
+          cargo test --locked -p riftcom-app --test engine microphone_can_be_tried -- --include-ignored
           cargo test --locked -p riftcom-app --lib mic_volume -- --include-ignored --test-threads=1
           pulseaudio --kill
           FIN
