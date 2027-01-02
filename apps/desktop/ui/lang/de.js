@@ -791,4 +791,11 @@ window.OV_LANGS.de = {
   'Cadrer l\'icône': 'Symbol zuschneiden',
   'Il sera envoyé à ta prochaine connexion.': 'Er wird bei deiner nächsten Verbindung gesendet.',
   'Mon avatar': 'Mein Avatar',
+  'Ton micro sature : son volume est trop fort dans Linux. Le baisser vaut aussi pour tes autres logiciels.': 'Dein Mikrofon übersteuert: Seine Lautstärke ist in Linux zu hoch. Das Verringern gilt auch für deine anderen Programme.',
+  'Baisser le micro': 'Mikrofon leiser stellen',
+  'Ignorer': 'Ignorieren',
+  'Jusqu\'au prochain lancement de Riftcom': 'Bis zum nächsten Start von Riftcom',
+  'Volume du micro dans Linux : {0} % → {1} %. Continue à parler : Riftcom te préviendra si ça sature encore.': 'Mikrofonlautstärke in Linux: {0} % → {1} %. Sprich weiter: Riftcom meldet sich, falls es noch übersteuert.',
+  'Riftcom ne peut pas régler ce micro. Baisse le volume d\'entrée dans les paramètres de son de Linux.': 'Riftcom kann dieses Mikrofon nicht einstellen. Verringere die Eingangslautstärke in den Klangeinstellungen von Linux.',
+  'Le micro est déjà presque au plus bas dans Linux.': 'Das Mikrofon ist in Linux bereits fast auf dem niedrigsten Wert.',
 };

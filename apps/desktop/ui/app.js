@@ -396,7 +396,7 @@
         toastDm(d);
         break;
       case 'notice': toast(tabName(i), d, 'info'); break;
-      case 'mic': break;
+      case 'mic': warnClipping(d); break;
       default: return false;
     }
     renderServerTabs();
@@ -641,8 +641,21 @@
     $('welcome-close').focus();
   }
 
+  /** Micro saturé : le bandeau reste jusqu'à un choix ; après une baisse, il montre le résultat puis s'en va si tout va bien. */
+  function clipBanner(text, seconds) {
+    clearTimeout(S.clipTimer);
+    $('clip-text').textContent = text;
+    show('clip-banner');
+    S.clipQuiet = seconds ? Date.now() + 2000 : 0; // le temps de lire le résultat, et que la baisse prenne effet
+    if (seconds) S.clipTimer = setTimeout(() => hide('clip-banner'), seconds * 1000);
+  }
+  const warnClipping = (m) => {
+    if (m.clipping && S.clipWarn && Date.now() > (S.clipQuiet || 0)) clipBanner('Ton micro sature : son volume est trop fort dans Linux. Le baisser vaut aussi pour tes autres logiciels.');
+  };
+
   function onMic(m) {
     S.mic = m;
+    warnClipping(m);
     S.levels.push(m.level);
     if (S.levels.length > 120) S.levels.shift();
     renderVu();
@@ -2336,6 +2349,12 @@
       case 'insp-toggle': toggleInspector(); break;
       case 'update-open': runUpdate(); break;
       case 'update-later': closeUpdate(); break;
+      case 'clip-lower':
+        invoke('lower_system_mic')
+          .then(([from, to]) => clipBanner(`Volume du micro dans Linux : ${from} % → ${to} %. Continue à parler : Riftcom te préviendra si ça sature encore.`, 10))
+          .catch(errToast);
+        break;
+      case 'clip-ignore': S.clipWarn = false; clearTimeout(S.clipTimer); hide('clip-banner'); break;
       case 'update-skip':
         if (S.update) invoke('save_settings', { settings: { ...S.settings, skipped_version: S.update.version } }).then(() => invoke('get_settings')).then((cfg) => { S.settings = cfg; }).catch(() => {});
         closeUpdate();
@@ -3830,6 +3849,7 @@
     try {
       const info = await invoke('app_info');
       S.autoUpdate = !!info.auto_update;
+      S.clipWarn = !!info.linux; // ailleurs, le système règle bien le micro
       $('ptt-help').classList.toggle('hidden', !!info.linux);
       $('ptt-help-linux').classList.toggle('hidden', !info.linux || !!info.limited_keys || !!info.system_shortcuts);
       $('ptt-help-wayland').classList.toggle('hidden', !info.limited_keys);

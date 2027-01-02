@@ -21,7 +21,7 @@ jobs:
       - name: Dépendances système
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libasound2-dev libx11-dev libxi-dev libxtst-dev libdbus-1-dev patchelf file xdg-utils xvfb xdotool imagemagick dbus-x11 python3-gi gir1.2-webkit2-4.1 jq libfuse2 cmake libpng-dev
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libasound2-dev libx11-dev libxi-dev libxtst-dev libdbus-1-dev patchelf file xdg-utils xvfb xdotool imagemagick dbus-x11 python3-gi gir1.2-webkit2-4.1 pulseaudio pulseaudio-utils jq libfuse2 cmake libpng-dev
       - name: Touches et boutons de souris, avec un vrai serveur X
         run: |
           set -o pipefail
@@ -31,6 +31,20 @@ jobs:
         run: |
           set -o pipefail
           dbus-run-session -- xvfb-run -a cargo test --locked -p riftcom-app --lib portal -- --include-ignored --test-threads=1 2>&1 | tee -a journal.txt
+      - name: Volume du micro, avec un vrai PulseAudio
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          cat > son.sh <<'FIN'
+          set -e
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=essai
+          pactl set-default-source essai.monitor
+          pactl set-source-volume essai.monitor 100%
+          cargo test --locked -p riftcom-app --lib mic_volume -- --include-ignored --test-threads=1
+          pulseaudio --kill
+          FIN
+          dbus-run-session -- bash son.sh 2>&1 | tee -a journal.txt
       - name: Cadrage des images, dans le moteur d'affichage de Linux
         if: ${{ !cancelled() }}
         run: |

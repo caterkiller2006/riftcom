@@ -188,6 +188,8 @@ pub struct MicDto {
     pub speaking: bool,
     /// Micro coupé le temps d'un son du soundboard.
     pub cut: bool,
+    /// La voix arrive saturée du système (dit une fois à chaque constat).
+    pub clipping: bool,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]

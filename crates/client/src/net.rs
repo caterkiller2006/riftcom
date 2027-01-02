@@ -348,6 +348,8 @@ pub struct TxControls {
     mic_cut: AtomicBool,
     /// Le micro parle dans l'autre onglet : rien n'en part ici (un son du soundboard déjà lancé, lui, se termine).
     paused: AtomicBool,
+    /// Le son du micro arrive saturé du système (lu une fois par l'interface).
+    clipping: AtomicBool,
 }
 
 impl TxControls {
@@ -366,6 +368,7 @@ impl TxControls {
             sending_slot: AtomicU8::new(0),
             mic_cut: AtomicBool::new(false),
             paused: AtomicBool::new(false),
+            clipping: AtomicBool::new(false),
         })
     }
     /// Profil de chuchotement réellement en cours d'émission, fin de mot comprise (0 : aucun).
@@ -377,6 +380,10 @@ impl TxControls {
     }
     pub fn is_paused(&self) -> bool {
         self.paused.load(Ordering::Relaxed)
+    }
+    /// La voix envoyée arrive-t-elle saturée du système ? Répond oui une seule fois par saturation constatée.
+    pub fn take_clipping(&self) -> bool {
+        self.clipping.swap(false, Ordering::Relaxed)
     }
     /// Un son du soundboard retient-il le micro en ce moment (le son, puis un court instant après) ?
     pub fn mic_cut(&self) -> bool {
@@ -501,8 +508,18 @@ pub struct Transmitter {
     whisper_tail: u32,
     /// Trames pendant lesquelles le micro reste coupé après un son : les haut-parleurs le jouent encore un peu.
     cut_tail: u32,
+    /// Monte à chaque trame saturée envoyée, redescend aux autres.
+    clip_score: u32,
     pub packets_sent: u64,
 }
+
+/// Au-delà, le système est au maximum de ce qu'il peut transmettre : le haut du son est coupé.
+const CLIP_LEVEL: f32 = 0.97;
+/// Échantillons à ce niveau pour dire une trame saturée (un pic isolé ne compte pas).
+const CLIP_SAMPLES: usize = 5;
+const CLIP_RISE: u32 = 4;
+/// Environ 0,4 s de trames saturées ; jamais atteint si moins d'une trame sur cinq l'est.
+const CLIP_SCORE: u32 = 80;
 
 /// En push-to-talk, on prolonge de 120 ms après le relâchement pour ne pas couper la fin du mot.
 const PTT_TAIL_FRAMES: u32 = 6;
@@ -542,6 +559,7 @@ impl Transmitter {
             whisper_latch: 0,
             whisper_tail: 0,
             cut_tail: 0,
+            clip_score: 0,
             packets_sent: 0,
         })
     }
@@ -643,6 +661,7 @@ impl Transmitter {
         };
         let paused = self.controls.as_ref().is_some_and(|c| c.is_paused());
         let cut = cut_by_sound || paused;
+        let clipped = frame.iter().filter(|x| x.abs() >= CLIP_LEVEL).count() >= CLIP_SAMPLES; // avant tout traitement
         // Anti-écho en tout premier : il compare le micro tel quel à ce qui vient d'être joué.
         let cleaned: Vec<f32>;
         let frame: &[f32] = match self.speakers.as_ref().filter(|s| s.enabled() && !paused && !self.no_mic) {
@@ -725,6 +744,15 @@ impl Transmitter {
         let mic_open = !cut && (whisper_open || self.hangover > 0);
         if !whisper_open && mic_open {
             self.hangover -= 1;
+        }
+        if mic_open {
+            self.clip_score = if clipped { self.clip_score + CLIP_RISE } else { self.clip_score.saturating_sub(1) };
+            if self.clip_score >= CLIP_SCORE {
+                self.clip_score = 0;
+                if let Some(c) = &self.controls {
+                    c.clipping.store(true, Ordering::Relaxed);
+                }
+            }
         }
         let mic_slot = if whisper_open && !cut { self.whisper_latch } else { 0 };
         // Micro resté ouvert et deux chuchotements à la fois : ils partageraient le même flux. La voix en direct l'emporte.
@@ -967,6 +995,41 @@ mod tests {
         let loud: Vec<f32> = vec![0.9; FRAME];
         tx.feed(&loud);
         assert!(controls.level() <= 1.0 + f32::EPSILON);
+    }
+
+    #[test]
+    fn a_saturated_microphone_is_noticed_but_not_a_few_loud_peaks() {
+        let (a, _b, client, _server) = pair();
+        let mut tx = Transmitter::new(a, Arc::new(client.sealer), 48_000, 0.01, false).unwrap();
+        let controls = TxControls::new(0.01, 32_000);
+        tx.set_controls(controls.clone());
+        let voice = |amp: f32| -> Vec<f32> { (0..FRAME).map(|i| (amp * (i as f32 * 0.05).sin()).clamp(-1.0, 1.0)).collect() };
+        // Voix forte mais saine, avec une trame saturée sur dix (rire, choc sur la table).
+        for i in 0..500 {
+            tx.feed(&voice(if i % 10 == 0 { 3.0 } else { 0.8 }));
+        }
+        assert!(!controls.take_clipping());
+        for _ in 0..30 {
+            tx.feed(&voice(3.0));
+        }
+        assert!(controls.take_clipping());
+        assert!(!controls.take_clipping(), "dit une seule fois");
+        // Micro fermé : rien ne part, rien à signaler. Le niveau réglé dans Riftcom n'y change rien.
+        controls.set_ptt_mode(true);
+        for _ in 0..100 {
+            tx.feed(&voice(3.0));
+        }
+        controls.take_clipping(); // fin de mot encore envoyée
+        for _ in 0..100 {
+            tx.feed(&voice(3.0));
+        }
+        assert!(!controls.take_clipping());
+        controls.set_ptt_held(true);
+        controls.set_gain_percent(20);
+        for _ in 0..30 {
+            tx.feed(&voice(3.0));
+        }
+        assert!(controls.take_clipping());
     }
 
     /// Bruit large bande déterministe (générateur congruentiel), pour ne dépendre d'aucun fichier.

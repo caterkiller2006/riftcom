@@ -790,4 +790,11 @@ window.OV_LANGS.it = {
   'Cadrer l\'icône': 'Inquadra l\'icona',
   'Il sera envoyé à ta prochaine connexion.': 'Verrà inviato alla prossima connessione.',
   'Mon avatar': 'Il mio avatar',
+  'Ton micro sature : son volume est trop fort dans Linux. Le baisser vaut aussi pour tes autres logiciels.': 'Il tuo microfono satura: il suo volume è troppo alto in Linux. Abbassarlo vale anche per gli altri programmi.',
+  'Baisser le micro': 'Abbassa il microfono',
+  'Ignorer': 'Ignora',
+  'Jusqu\'au prochain lancement de Riftcom': 'Fino al prossimo avvio di Riftcom',
+  'Volume du micro dans Linux : {0} % → {1} %. Continue à parler : Riftcom te préviendra si ça sature encore.': 'Volume del microfono in Linux: {0} % → {1} %. Continua a parlare: Riftcom ti avviserà se satura ancora.',
+  'Riftcom ne peut pas régler ce micro. Baisse le volume d\'entrée dans les paramètres de son de Linux.': 'Riftcom non può regolare questo microfono. Abbassa il volume di ingresso nelle impostazioni audio di Linux.',
+  'Le micro est déjà presque au plus bas dans Linux.': 'Il microfono è già quasi al minimo in Linux.',
 };

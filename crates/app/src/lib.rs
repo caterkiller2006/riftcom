@@ -11,6 +11,7 @@ pub mod dto;
 pub mod engine;
 #[cfg(target_os = "linux")]
 mod portal;
+pub mod mic_volume;
 pub mod ptt;
 pub mod secrets;
 pub mod servers;

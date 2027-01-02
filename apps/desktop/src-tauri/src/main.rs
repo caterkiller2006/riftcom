@@ -445,6 +445,16 @@ fn preview_noise_suppression(app: State<'_, AppState>, on: bool) {
     app.engine.preview_noise_suppression(on);
 }
 
+/// Baisse d'un cran le volume du micro dans Linux, à la demande : (ancien, nouveau) en pour cent.
+#[tauri::command(async)]
+fn lower_system_mic(app: State<'_, AppState>) -> Result<(u32, u32), String> {
+    #[cfg(target_os = "linux")]
+    let command = linux::system_command;
+    #[cfg(not(target_os = "linux"))]
+    let command = |program: &str| std::process::Command::new(program);
+    riftcom_app::mic_volume::lower(app.engine.settings().input_device.as_deref(), command)
+}
+
 #[tauri::command]
 fn preview_echo_cancel(app: State<'_, AppState>, on: bool) {
     app.engine.preview_echo_cancel(on);
@@ -540,6 +550,7 @@ fn main() {
             hide_to_tray,
             preview_mic_gain,
             preview_noise_suppression,
+            lower_system_mic,
             preview_echo_cancel,
             hub_password_set,
             hub_password_get,
