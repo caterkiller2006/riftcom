@@ -5,6 +5,12 @@
     "category": "SocialNetworking",
     "shortDescription": "Salon vocal Riftcom",
     "linux": {
+      "appimage": {
+        "files": {
+          "/usr/share/riftcom/NotoColorEmoji.ttf": "target/fonts/NotoColorEmoji.ttf",
+          "/usr/share/riftcom/NotoColorEmoji-LICENSE": "target/fonts/LICENSE"
+        }
+      },
       "deb": {
         "depends": ["libayatana-appindicator3-1", "libasound2 | libasound2t64", "libdbus-1-3", "libxi6", "xdg-utils"],
         "section": "sound"

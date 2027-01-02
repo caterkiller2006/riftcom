@@ -4,6 +4,8 @@
 //! Enveloppe Tauri : chaque commande appelle directement le moteur (`riftcom-app`) ;
 //! chaque événement du moteur est transmis tel quel à la page, sous le nom « riftcom ».
 
+#[cfg(target_os = "linux")]
+mod linux;
 #[path = "../../../tray_icon.rs"]
 mod tray_icon;
 mod update;
@@ -74,7 +76,7 @@ fn browse(url: &str) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     let r = std::process::Command::new("open").arg(url).spawn();
     #[cfg(all(unix, not(target_os = "macos")))]
-    let r = std::process::Command::new("xdg-open").arg(url).spawn();
+    let r = linux::system_command("xdg-open").arg(url).spawn();
     r.map(|_| ()).map_err(|e| format!("Impossible d'ouvrir le navigateur : {e}"))
 }
 
@@ -100,7 +102,11 @@ fn open_themes_dir() -> Result<String, String> {
     let opener = "open";
     #[cfg(all(unix, not(target_os = "macos")))]
     let opener = "xdg-open";
-    std::process::Command::new(opener).arg(&dir).spawn().map_err(|e| format!("Impossible d'ouvrir le dossier : {e}"))?;
+    #[cfg(target_os = "linux")]
+    let mut opener = linux::system_command(opener);
+    #[cfg(not(target_os = "linux"))]
+    let mut opener = std::process::Command::new(opener);
+    opener.arg(&dir).spawn().map_err(|e| format!("Impossible d'ouvrir le dossier : {e}"))?;
     Ok(dir.display().to_string())
 }
 
@@ -482,12 +488,8 @@ fn app_info(app: AppHandle) -> serde_json::Value {
 }
 
 fn main() {
-    // Session Wayland : la fenêtre passe par XWayland, sinon même les touches tapées dans Riftcom seraient illisibles.
-    // `GDK_BACKEND`, s'il est déjà choisi par l'utilisateur, est respecté.
     #[cfg(target_os = "linux")]
-    if riftcom_app::ptt::keys_are_limited() && std::env::var_os("DISPLAY").is_some() && std::env::var_os("GDK_BACKEND").is_none() {
-        std::env::set_var("GDK_BACKEND", "x11"); // avant tout autre thread
-    }
+    linux::prepare();
     let app = tauri::Builder::default()
         // Une seule instance : relancer l'application depuis le menu Démarrer ramène la fenêtre cachée.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))

@@ -39,6 +39,9 @@ jobs:
       # La suite est fabriquée même si cet essai échoue : on voit tous les problèmes d'un coup.
       - if: ${{ !cancelled() }}
         run: cargo install tauri-cli --version "=2.13.1" --locked
+      - name: Police d'emojis de l'AppImage, et celle de Fedora pour l'essai
+        if: ${{ !cancelled() }}
+        run: bash deploy/linux/emoji.sh ~/.fonts
       - name: AppImage et .deb
         if: ${{ !cancelled() }}
         working-directory: apps/desktop
@@ -71,6 +74,11 @@ jobs:
           cd "$RUNNER_TEMP"
           "$GITHUB_WORKSPACE"/apps/desktop/src-tauri/target/release/bundle/appimage/*.AppImage --appimage-extract > /dev/null
           find squashfs-root -name 'lib*appindicator3.so*' | grep . || { echo "::error::Bibliothèque de l'icône absente."; exit 1; }
+      - name: Emojis de Fedora
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- bash apps/desktop/essais/emoji.sh 2>&1 | tee -a journal.txt
       - name: Mise à jour en un clic, de bout en bout
         if: ${{ !cancelled() }}
         run: |
