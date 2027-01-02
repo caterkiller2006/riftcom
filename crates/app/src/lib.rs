@@ -9,6 +9,8 @@ pub use riftcom_client::avatars;
 pub use riftcom_client::b64;
 pub mod dto;
 pub mod engine;
+#[cfg(target_os = "linux")]
+mod portal;
 pub mod ptt;
 pub mod secrets;
 pub mod servers;

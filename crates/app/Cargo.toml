@@ -21,6 +21,8 @@ keyring = { version = "3", default-features = false, features = ["windows-native
 [target.'cfg(target_os = "linux")'.dependencies]
 keyring = { version = "3", default-features = false, features = ["sync-secret-service", "crypto-rust"] }
 x11 = { version = "2.21", features = ["xlib", "xinput"] }
+# Raccourcis globaux sous Wayland, par le portail du bureau.
+zbus = "5"
 
 [dev-dependencies]
 riftcom-server = { path = "../server" }

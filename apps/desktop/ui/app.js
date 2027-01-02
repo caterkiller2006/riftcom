@@ -3831,8 +3831,9 @@
       const info = await invoke('app_info');
       S.autoUpdate = !!info.auto_update;
       $('ptt-help').classList.toggle('hidden', !!info.linux);
-      $('ptt-help-linux').classList.toggle('hidden', !info.linux || !!info.limited_keys);
+      $('ptt-help-linux').classList.toggle('hidden', !info.linux || !!info.limited_keys || !!info.system_shortcuts);
       $('ptt-help-wayland').classList.toggle('hidden', !info.limited_keys);
+      $('ptt-help-portal').classList.toggle('hidden', !info.system_shortcuts);
       $('app-version').textContent = `v${info.version}`;
       $('app-version').title = `Version de l'application — protocole réseau ${info.protocol}`;
     } catch (_) { /* version non affichée : sans gravité */ }

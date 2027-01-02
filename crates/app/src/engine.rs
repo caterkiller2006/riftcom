@@ -1256,11 +1256,13 @@ fn do_connect(shared: &Arc<Shared>, req: ConnectRequest, restore: Option<Restore
         let wants_ptt = lock(&shared.ptt_key).is_some() || !lock(&shared.shortcuts).is_empty();
         let shortcut_session = session.clone();
         let shortcut_shared = shared.clone();
-        if wants_ptt && ptt::keys_are_limited() {
+        let wants_keys = wants_ptt || !lock(&shared.whisper_keys).is_empty();
+        if wants_keys && ptt::keys_are_limited() && !ptt::system_shortcuts() {
             (shared.emit)(UiEvent::Notice(ptt::LIMITED_KEYS.into()));
         }
+        let refused_emit = shared.emit.clone();
         let watcher = Some(PttWatcher::spawn(
-            || SystemKeys::new().map(|s| Box::new(s) as Box<dyn KeySource>),
+            move || SystemKeys::watching(move |text| refused_emit(UiEvent::Notice(text.into()))).map(|s| Box::new(s) as Box<dyn KeySource>),
             move || {
                 if wants_ptt {
                     notice_emit(UiEvent::Notice("Push-to-talk et raccourcis indisponibles : le clavier ne peut pas être lu sur ce système.".into()));

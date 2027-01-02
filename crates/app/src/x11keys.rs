@@ -127,16 +127,29 @@ impl X11Keys {
         }
     }
 
-    /// Ce qui est inscrit sur la touche avec la disposition en cours (« A » pour `Q` sur un AZERTY).
-    pub fn label(&self, name: &str) -> Option<String> {
+    /// Symbole de la touche avec la disposition en cours ; `level` 1 : avec Maj (ou Verr. num. pour le pavé numérique).
+    fn keysym(&self, name: &str, level: c_int) -> Option<u64> {
         let code = KEYS.iter().find(|(_, n)| *n == name)?.0 + 8;
         let sym = unsafe {
             let mut state: xlib::_XkbStateRec = std::mem::zeroed();
             let group = if xlib::XkbGetState(self.display, 0x100, &mut state) == 0 { state.group } else { 0 }; // 0x100 : clavier principal
-            xlib::XkbKeycodeToKeysym(self.display, code, group as c_int, 0)
+            xlib::XkbKeycodeToKeysym(self.display, code, group as c_int, level)
         };
+        Some(sym as u64)
+    }
+
+    /// Nom X11 du symbole (« v », « ampersand », « KP_7 »), celui qu'attendent les raccourcis du bureau.
+    pub fn keysym_name(&self, name: &str) -> Option<String> {
+        let sym = self.keysym(name, name.starts_with("Numpad") as c_int)?;
+        let text = unsafe { xlib::XKeysymToString(sym as xlib::KeySym) };
+        (!text.is_null()).then(|| unsafe { std::ffi::CStr::from_ptr(text) }.to_string_lossy().into_owned())
+    }
+
+    /// Ce qui est inscrit sur la touche avec la disposition en cours (« A » pour `Q` sur un AZERTY).
+    pub fn label(&self, name: &str) -> Option<String> {
+        let sym = self.keysym(name, 0)?;
         // « ß » en majuscule donnerait « SS » : on ne garde que les majuscules d'un seul caractère.
-        let c = keysym_char(sym as u64)?;
+        let c = keysym_char(sym)?;
         let mut up = c.to_uppercase();
         Some(if up.len() == 1 { up.next().unwrap_or(c) } else { c }.to_string())
     }
@@ -209,6 +222,8 @@ mod tests {
         xdo(&["mousedown", "3"]);
         assert_eq!(keys.pressed(), HashSet::new(), "le clic droit ne compte pas");
         xdo(&["mouseup", "3"]);
+        assert_eq!(keys.keysym_name("V").as_deref(), Some("v"));
+        assert_eq!(keys.keysym_name("Numpad7").as_deref(), Some("KP_7"));
         assert_eq!(keys.label("Q").as_deref(), Some("Q"), "clavier américain de Xvfb");
     }
 }

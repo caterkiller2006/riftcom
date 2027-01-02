@@ -26,6 +26,11 @@ jobs:
         run: |
           set -o pipefail
           xvfb-run -a cargo test --locked -p riftcom-app --lib x11keys -- --include-ignored --test-threads=1 2>&1 | tee -a journal.txt
+      - name: Raccourcis Wayland, avec un faux portail
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          dbus-run-session -- xvfb-run -a cargo test --locked -p riftcom-app --lib portal -- --include-ignored --test-threads=1 2>&1 | tee -a journal.txt
       - name: Cadrage des images, dans le moteur d'affichage de Linux
         if: ${{ !cancelled() }}
         run: |
@@ -49,6 +54,7 @@ jobs:
           set -o pipefail
           mkdir -p sortie
           sudo apt-get install -y ./apps/desktop/src-tauri/target/release/bundle/deb/*.deb
+          [ -f /usr/share/applications/Riftcom.desktop ] || { echo "::error::Fichier .desktop attendu par les raccourcis Wayland absent (portal.rs)."; exit 1; }
           cat > essai.sh <<'FIN'
           riftcom-desktop > sortie/journal.txt 2>&1 &
           pid=$!

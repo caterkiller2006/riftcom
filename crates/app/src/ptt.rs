@@ -20,31 +20,88 @@ use riftcom_client::net::TxControls;
 pub trait KeySource {
     /// Noms des touches et boutons enfoncés à l'instant : « LControl », « V », « F5 », « Mouse4 »…
     fn pressed(&mut self) -> HashSet<String>;
+    /// Ce qui va être surveillé, redonné à chaque lecture : certaines sources doivent le demander au système.
+    fn watch(&mut self, _wanted: &[Watched]) {}
+}
+
+/// À quoi sert une combinaison surveillée.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Role {
+    Talk,
+    /// Profil de chuchotement (1 à 8).
+    Whisper(u8),
+    Shortcut(Shortcut),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Watched {
+    pub role: Role,
+    pub combo: String,
 }
 
 /// Message affiché à la connexion quand `keys_are_limited`.
-pub const LIMITED_KEYS: &str = "Session Wayland : le push-to-talk et les raccourcis peuvent ne pas répondre quand une autre fenêtre est au premier plan. Utilise la détection de voix, ou une session X11.";
+pub const LIMITED_KEYS: &str = "Session Wayland : le push-to-talk et les raccourcis peuvent ne pas répondre quand une autre fenêtre est au premier plan. Utilise la détection de voix, ou choisis une session Xorg (X11) à l'écran de connexion.";
 
 /// Sous Wayland, les touches ne sont lisibles que lorsque la fenêtre au premier plan est Riftcom ou un programme X11.
 pub fn keys_are_limited() -> bool {
     cfg!(target_os = "linux") && std::env::var_os("WAYLAND_DISPLAY").is_some_and(|v| !v.is_empty())
 }
 
+/// Sous Wayland, le bureau peut-il signaler lui-même les raccourcis ?
+pub fn system_shortcuts() -> bool {
+    #[cfg(target_os = "linux")]
+    return keys_are_limited() && crate::portal::available();
+    #[cfg(not(target_os = "linux"))]
+    false
+}
+
+/// Langue des raccourcis présentés par le bureau (sans effet ailleurs que sous Linux).
+pub fn set_language(lang: &str) {
+    #[cfg(target_os = "linux")]
+    crate::portal::set_language(lang);
+    #[cfg(not(target_os = "linux"))]
+    let _ = lang;
+}
+
+/// X11 pour toutes les touches ; en plus, sous Wayland, les raccourcis du bureau.
 #[cfg(target_os = "linux")]
-pub struct SystemKeys(crate::x11keys::X11Keys);
+pub struct SystemKeys {
+    x11: Option<crate::x11keys::X11Keys>,
+    portal: Option<crate::portal::PortalKeys>,
+}
 
 #[cfg(target_os = "linux")]
 impl SystemKeys {
-    /// `None` sans serveur X (ni XWayland).
+    /// Pour choisir une touche. `None` sans serveur X (ni XWayland).
     pub fn new() -> Option<Self> {
-        crate::x11keys::X11Keys::new().map(SystemKeys)
+        Some(SystemKeys { x11: Some(crate::x11keys::X11Keys::new()?), portal: None })
+    }
+
+    /// Pour surveiller les touches configurées. `notice` : message à montrer si le bureau les refuse.
+    pub fn watching(notice: impl Fn(&str) + Send + 'static) -> Option<Self> {
+        if system_shortcuts() { Self::with_portal(Box::new(notice)) } else { Self::new() }
+    }
+
+    pub(crate) fn with_portal(notice: Box<dyn Fn(&str) + Send>) -> Option<Self> {
+        Some(SystemKeys { x11: crate::x11keys::X11Keys::new(), portal: Some(crate::portal::PortalKeys::new(notice)) })
     }
 }
 
 #[cfg(target_os = "linux")]
 impl KeySource for SystemKeys {
     fn pressed(&mut self) -> HashSet<String> {
-        self.0.pressed()
+        // Le bureau garde pour lui les touches de ses raccourcis : X11 ne les voit plus, même pour en choisir une.
+        let mut set = crate::portal::pressed();
+        if let Some(x11) = &self.x11 {
+            set.extend(x11.pressed());
+        }
+        set
+    }
+
+    fn watch(&mut self, wanted: &[Watched]) {
+        if let Some(portal) = &mut self.portal {
+            portal.watch(wanted);
+        }
     }
 }
 
@@ -56,6 +113,10 @@ impl SystemKeys {
     /// `None` si le système ne permet pas de lire le clavier (session sans affichage, par exemple).
     pub fn new() -> Option<Self> {
         DeviceState::checked_new().map(SystemKeys)
+    }
+
+    pub fn watching(_notice: impl Fn(&str) + Send + 'static) -> Option<Self> {
+        Self::new()
     }
 }
 
@@ -293,6 +354,12 @@ impl PttWatcher {
                     let wanted = key.lock().unwrap_or_else(|e| e.into_inner()).clone();
                     let whispers = whisper_keys.lock().unwrap_or_else(|e| e.into_inner()).clone();
                     let toggles = shortcuts.lock().unwrap_or_else(|e| e.into_inner()).clone();
+                    let watched: Vec<Watched> = wanted.iter().map(|k| (Role::Talk, k))
+                        .chain(whispers.iter().map(|(n, k)| (Role::Whisper(*n), k)))
+                        .chain(toggles.iter().map(|(s, k)| (Role::Shortcut(*s), k)))
+                        .map(|(role, k)| Watched { role, combo: k.clone() })
+                        .collect();
+                    source.watch(&watched);
                     if wanted.is_none() && whispers.is_empty() && toggles.is_empty() {
                         controls.set_ptt_mode(false);
                         controls.set_ptt_held(false);

@@ -44,6 +44,7 @@ fn tray_labels(lang: &str) -> (&'static str, &'static str) {
 /// L'interface annonce la langue choisie : le menu de l'icône suit.
 #[tauri::command]
 fn set_ui_language(app: AppHandle, lang: String) {
+    riftcom_app::ptt::set_language(&lang);
     if let Some(items) = app.try_state::<TrayItems>() {
         let (open, quit) = tray_labels(&lang);
         let _ = items.open.set_text(open);
@@ -477,7 +478,7 @@ fn hub_password_forget(address: String) {
 
 #[tauri::command]
 fn app_info(app: AppHandle) -> serde_json::Value {
-    serde_json::json!({ "version": riftcom_app::VERSION, "protocol": riftcom_app::PROTOCOL, "auto_update": update::available(&app), "linux": cfg!(target_os = "linux"), "limited_keys": riftcom_app::ptt::keys_are_limited() })
+    serde_json::json!({ "version": riftcom_app::VERSION, "protocol": riftcom_app::PROTOCOL, "auto_update": update::available(&app), "linux": cfg!(target_os = "linux"), "limited_keys": riftcom_app::ptt::keys_are_limited() && !riftcom_app::ptt::system_shortcuts(), "system_shortcuts": riftcom_app::ptt::system_shortcuts() })
 }
 
 fn main() {
