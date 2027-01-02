@@ -37,6 +37,8 @@ pub fn system_command(program: &str) -> Command {
 
 /// Le moteur d'affichage embarqué dans l'AppImage plante en dessinant les emojis au format COLRv1, celui de Fedora : la page
 /// disparaît. On lui cache toutes les polices en couleur du système et on lui donne la nôtre, dans l'ancien format.
+/// Il ne reconnaît pas non plus les emojis récents comme tels et prendrait une police en noir et blanc : on cache aussi celles
+/// qui dessinent l'un d'eux (le cœur rose, U+1FA77).
 fn own_emoji_font(app: &Path) -> io::Result<()> {
     let cache = env::var_os("XDG_CACHE_HOME").filter(|d| !d.is_empty()).map(PathBuf::from);
     let cache = cache.or_else(|| Some(PathBuf::from(env::var_os("HOME")?).join(".cache"))).ok_or(io::ErrorKind::NotFound)?;
@@ -65,6 +67,7 @@ fn font_config(system: &Path, dir: &Path, font: &Path) -> String {
   <dir>{}</dir>
   <selectfont>
     <rejectfont><pattern><patelt name="color"><bool>true</bool></patelt></pattern></rejectfont>
+    <rejectfont><pattern><patelt name="charset"><charset><int>0x1FA77</int></charset></patelt></pattern></rejectfont>
     <acceptfont><pattern><patelt name="file"><string>{}</string></patelt></pattern></acceptfont>
   </selectfont>
 </fontconfig>

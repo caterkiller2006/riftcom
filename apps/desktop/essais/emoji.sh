@@ -29,6 +29,13 @@ pkill -x riftcom-desktop || true
 fonts=$(FONTCONFIG_FILE="$conf" fc-list -f '%{file}\n' ':color=true' | sort -u)
 [ "$fonts" = "$HOME/.cache/riftcom/fonts/NotoColorEmoji.ttf" ] || { echo "::error::Polices en couleur visibles : $fonts"; exit 1; }
 after=$(LD_LIBRARY_PATH="$t/b" FONTCONFIG_FILE="$conf" /usr/bin/python3 apps/desktop/essais/emoji.py 2> /dev/null || true)
+# Emoji récent : en couleur, et non avec la police en noir et blanc (ce qui arrive sans la règle « charset » de linux.rs).
+grep -v 0x1FA77 "$conf" > "$HOME/sans-regle.conf"
+heart() { LD_LIBRARY_PATH="$t/b" FONTCONFIG_FILE="$1" /usr/bin/python3 apps/desktop/essais/emoji.py 🩷 2> /dev/null || true; }
+mono=$(heart "$HOME/sans-regle.conf") colour=$(heart "$conf")
+[ "$colour" = OK ] && level=notice || level=error
+echo "::$level::Cœur rose : sans la règle, $mono ; avec, $colour."
+[ "$colour" = OK ]
 [ "$after" = OK ] && level=notice || level=error
 echo "::$level::Emojis de Fedora : sans la correction, $before ; avec, $after."
 [ "$after" = OK ]
