@@ -3,7 +3,16 @@
 # À lancer depuis la racine du dépôt, dans une session graphique.
 set -euo pipefail
 fc-cache -f
-before=$(/usr/bin/python3 apps/desktop/essais/emoji.py 2> /dev/null || true)
+# Seule police en couleur : celle de Fedora, pour être sûr que c'est elle qui est dessinée.
+cat > "$HOME/fedora.conf" <<FIN
+<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+<fontconfig><include>/etc/fonts/fonts.conf</include><dir>$HOME/.fonts</dir><selectfont>
+<rejectfont><pattern><patelt name="color"><bool>true</bool></patelt></pattern></rejectfont>
+<acceptfont><pattern><patelt name="file"><string>$HOME/.fonts/Noto-COLRv1.ttf</string></patelt></pattern></acceptfont>
+</selectfont></fontconfig>
+FIN
+FONTCONFIG_FILE="$HOME/fedora.conf" fc-list ':color=true' | grep COLRv1
+before=$(FONTCONFIG_FILE="$HOME/fedora.conf" /usr/bin/python3 apps/desktop/essais/emoji.py 2> /dev/null || true)
 apps/desktop/src-tauri/target/release/bundle/appimage/*.AppImage > /dev/null 2>&1 &
 sleep 12
 conf="$HOME/.cache/riftcom/fonts/fonts.conf"
