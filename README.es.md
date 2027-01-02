@@ -209,7 +209,7 @@ Para conectarte **dos veces al mismo servidor**, tu rol necesita el permiso `dou
 
 - **Detección de voz** (umbral ajustable con una barra de nivel) o **push-to-talk**: una tecla, una combinación de teclas (hasta 4) o un botón del ratón (del 3 al 5).
   Funciona incluso con un juego en primer plano. Si el juego se ejecuta «como administrador», ejecuta también Riftcom como administrador.
-- **Nivel del micrófono** (0 a 300 %) y **reducción de ruido** (calculada en tu ordenador, desactivada por defecto): vista previa en directo mientras ajustas, «Cancelar» restablece el estado anterior.
+- **Nivel del micrófono** (0 a 300 %) y **reducción de ruido** (calculada en tu ordenador, activada por defecto): vista previa en directo mientras ajustas, «Cancelar» restablece el estado anterior.
 - **Cancelación de eco** (desactivada por defecto): si escuchas por altavoces, quita de tu micrófono las voces y los sonidos que reproduce Riftcom. No actúa sobre el sonido de los juegos ni de otros programas; con auriculares, déjala desactivada.
 - **Atajos para silenciar el micrófono y ensordecer (auriculares)**, con una tecla o una combinación. Una misma combinación solo puede usarse para una acción; los nombres de las teclas siguen la distribución de tu teclado (AZERTY incluido).
 - **Reconexión automática**: si el servidor deja de responder durante 8 segundos, Riftcom lo reintenta solo (con esperas crecientes), te devuelve a tu canal con tu estado de silencio y se detiene si

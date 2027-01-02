@@ -209,7 +209,7 @@ Pour te connecter **deux fois au même serveur**, ton rôle doit avoir la permis
 
 - **Détection de voix** (seuil réglable, avec barre de niveau) ou **push-to-talk** : une touche, une combinaison de touches (jusqu'à 4) ou un bouton de souris (3 à 5).
   Il fonctionne même quand un jeu est au premier plan. Si le jeu est lancé « en tant qu'administrateur », lance Riftcom en administrateur aussi.
-- **Niveau du micro** (0 à 300 %) et **réduction de bruit** (calculée sur ton ordinateur, désactivée par défaut) : essai en direct pendant le réglage, « Annuler » rétablit l'ancien état.
+- **Niveau du micro** (0 à 300 %) et **réduction de bruit** (calculée sur ton ordinateur, activée par défaut) : essai en direct pendant le réglage, « Annuler » rétablit l'ancien état.
 - **Anti-écho** (désactivé par défaut) : si tu écoutes sur haut-parleurs, il retire de ton micro les voix et les sons joués par Riftcom. Il n'agit pas sur le son des jeux ou d'autres logiciels ; avec un casque, laisse-le désactivé.
 - **Raccourcis Couper le micro et Sourdine (casque)**, avec une touche ou une combinaison. Une même combinaison ne peut servir qu'à une action ; les noms de touches suivent ton clavier (AZERTY compris).
 - **Reconnexion automatique** : si le serveur ne répond plus pendant 8 secondes, Riftcom réessaie seul (de plus en plus espacé), te remet dans ton salon avec ton état muet/sourd, et s'arrête si

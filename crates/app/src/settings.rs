@@ -132,7 +132,7 @@ pub struct Settings {
     pub vad: f32,
     /// Niveau du micro en pour cent (100 = inchangé), 0 à 300.
     pub mic_gain: u32,
-    /// Réduction de bruit du micro (RNNoise) ; désactivée par défaut.
+    /// Réduction de bruit du micro (RNNoise) ; activée par défaut : sous Linux surtout, le micro est souvent réglé très fort.
     pub noise_suppression: bool,
     /// Anti-écho, pour qui joue le son sur haut-parleurs ; désactivé par défaut.
     pub echo_cancel: bool,
@@ -182,7 +182,7 @@ impl Default for Settings {
             output_device: None,
             vad: 0.01,
             mic_gain: 100,
-            noise_suppression: false,
+            noise_suppression: true,
             echo_cancel: false,
             master_volume: 100,
             ptt_enabled: false,
@@ -424,9 +424,10 @@ mod tests {
         let s = Settings::load(&dir);
         assert_eq!((s.vad, s.master_volume, s.input_device), (0.01, 100, None));
         assert_eq!(s.mic_gain, 100, "réglage absent (ancienne version) : micro inchangé");
-        assert!(!s.noise_suppression, "réglage absent : pas de réduction de bruit");
+        assert!(s.noise_suppression, "réglage absent : réduction de bruit active");
         assert!(!s.echo_cancel, "réglage absent : pas d'anti-écho");
-        fs::write(dir.join(FILE), r#"{ "mic_gain": 9000 }"#).unwrap();
+        fs::write(dir.join(FILE), r#"{ "noise_suppression": false, "mic_gain": 9000 }"#).unwrap();
+        assert!(!Settings::load(&dir).noise_suppression, "coupée par l'utilisateur : elle le reste");
         assert_eq!(Settings::load(&dir).mic_gain, 300, "plafonné à 300 %");
         let _ = fs::remove_dir_all(&dir);
     }

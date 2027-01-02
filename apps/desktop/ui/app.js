@@ -19,7 +19,7 @@
 
   const S = {
     state: emptyState(),
-    settings: { nick: '', address: '', input_device: null, output_device: null, vad: 0.01, mic_gain: 100, noise_suppression: false, echo_cancel: false, master_volume: 100, ptt_enabled: false, ptt_key: null, mute_key: null, deafen_key: null, whisper_profiles: [] },
+    settings: { nick: '', address: '', input_device: null, output_device: null, vad: 0.01, mic_gain: 100, noise_suppression: true, echo_cancel: false, master_volume: 100, ptt_enabled: false, ptt_key: null, mute_key: null, deafen_key: null, whisper_profiles: [] },
     draftKey: null,           // touche de push-to-talk choisie dans la fenêtre de réglages
     draftMute: null,          // raccourci « micro coupé / rétabli » choisi dans la fenêtre de réglages
     draftDeafen: null,        // raccourci « sourdine » idem

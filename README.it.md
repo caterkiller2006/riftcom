@@ -209,7 +209,7 @@ Per connetterti **due volte allo stesso server**, il tuo ruolo deve avere il per
 
 - **Rilevamento della voce** (soglia regolabile con una barra di livello) oppure **push-to-talk**: un tasto, una combinazione di tasti (fino a 4) o un pulsante del mouse (da 3 a 5).
   Funziona anche con un gioco in primo piano. Se il gioco è eseguito «come amministratore», esegui anche Riftcom come amministratore.
-- **Livello del microfono** (da 0 a 300 %) e **riduzione del rumore** (calcolata sul tuo computer, disattivata per impostazione predefinita): anteprima dal vivo durante la regolazione, «Annulla» ripristina lo stato precedente.
+- **Livello del microfono** (da 0 a 300 %) e **riduzione del rumore** (calcolata sul tuo computer, attivata per impostazione predefinita): anteprima dal vivo durante la regolazione, «Annulla» ripristina lo stato precedente.
 - **Cancellazione dell'eco** (disattivata per impostazione predefinita): se ascolti dagli altoparlanti, toglie dal tuo microfono le voci e i suoni riprodotti da Riftcom. Non agisce sull'audio dei giochi o di altri programmi; con le cuffie, lasciala disattivata.
 - **Scorciatoie per disattivare il microfono e l'audio (cuffie)**, con un tasto o una combinazione. Una stessa combinazione può servire per una sola azione; i nomi dei tasti seguono il layout della tua tastiera (AZERTY compreso).
 - **Riconnessione automatica**: se il server smette di rispondere per 8 secondi, Riftcom riprova da solo (con attese crescenti), ti rimette nel tuo canale con lo stato di microfono e cuffie e si ferma se
